@@ -1,3 +1,20 @@
 <resources>
     <string name="app_name">WeekDish</string>
+
+    <string name="nav_recipes">Recettes</string>
+    <string name="nav_planner">Planning</string>
+    <string name="nav_shopping">Courses</string>
+    <string name="nav_pantry">Stocks</string>
+
+    <string name="recipes_empty_title">Aucune recette pour le moment</string>
+    <string name="recipes_empty_subtitle">Vos recettes ajoutées ou importées apparaîtront ici.</string>
+
+    <string name="planner_empty_title">Planning de la semaine</string>
+    <string name="planner_empty_subtitle">Planifiez vos repas de la semaine à partir de vos recettes.</string>
+
+    <string name="shopping_empty_title">Liste de courses vide</string>
+    <string name="shopping_empty_subtitle">Les ingrédients à acheter seront calculés selon votre planning et vos stocks.</string>
+
+    <string name="pantry_empty_title">Garde-manger vide</string>
+    <string name="pantry_empty_subtitle">Suivez ici les produits disponibles dans votre cuisine.</string>
 </resources>

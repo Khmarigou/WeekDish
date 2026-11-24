@@ -1,0 +1,21 @@
+package com.khmarigou.weekdish.di
+
+import android.app.Application
+import android.content.Context
+import com.khmarigou.weekdish.core.di.appModule
+import org.junit.Test
+import org.koin.core.annotation.KoinExperimentalAPI
+import org.koin.test.verify.verify
+
+@OptIn(KoinExperimentalAPI::class)
+class KoinModulesTest {
+    @Test
+    fun checkAllKoinModules() {
+        appModule.verify(
+            extraTypes = listOf(
+                Context::class,
+                Application::class
+            )
+        )
+    }
+}
