@@ -1,0 +1,190 @@
+package com.khmarigou.weekdish.feature.recipes.edit
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.khmarigou.weekdish.core.units.IngredientParser
+import com.khmarigou.weekdish.domain.model.Ingredient
+import com.khmarigou.weekdish.domain.model.Recipe
+import com.khmarigou.weekdish.domain.model.RecipeIngredient
+import com.khmarigou.weekdish.domain.model.RecipeStep
+import com.khmarigou.weekdish.domain.repository.RecipeRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+class RecipeEditViewModel(
+    private val recipeId: Long,
+    private val recipeRepository: RecipeRepository
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(
+        RecipeEditUiState(
+            isLoading = recipeId > 0L,
+            isEditMode = recipeId > 0L
+        )
+    )
+    val uiState: StateFlow<RecipeEditUiState> = _uiState.asStateFlow()
+
+    private var existingImageUri: String? = null
+    private var existingSourceUrl: String? = null
+
+    init {
+        viewModelScope.launch {
+            recipeRepository.observeAllTags().collect { tags ->
+                _uiState.update { it.copy(existingTags = tags) }
+            }
+        }
+        if (recipeId > 0L) {
+            viewModelScope.launch {
+                val recipe = recipeRepository.observeRecipe(recipeId).first()
+                if (recipe != null) {
+                    existingImageUri = recipe.imageUri
+                    existingSourceUrl = recipe.sourceUrl
+                    _uiState.update { state ->
+                        state.copy(
+                            isLoading = false,
+                            title = recipe.title,
+                            ingredientsText = recipe.ingredients.joinToString("\n") { item ->
+                                IngredientParser.formatLine(
+                                    quantity = item.quantity,
+                                    unit = item.unit,
+                                    name = item.ingredient.name,
+                                    note = item.note
+                                )
+                            },
+                            stepsText = recipe.steps.joinToString("\n") { it.instruction },
+                            description = recipe.description,
+                            baseServings = recipe.baseServings,
+                            prepTimeText = recipe.prepTimeMinutes.takeIf { it > 0 }?.toString().orEmpty(),
+                            cookTimeText = recipe.cookTimeMinutes.takeIf { it > 0 }?.toString().orEmpty(),
+                            selectedTags = recipe.tags
+                        )
+                    }
+                } else {
+                    _uiState.update { it.copy(isLoading = false) }
+                }
+            }
+        }
+    }
+
+    fun onTitleChange(value: String) {
+        _uiState.update { it.copy(title = value, showTitleError = false) }
+    }
+
+    fun onIngredientsTextChange(value: String) {
+        _uiState.update { it.copy(ingredientsText = value) }
+    }
+
+    fun onStepsTextChange(value: String) {
+        _uiState.update { it.copy(stepsText = value) }
+    }
+
+    fun onDescriptionChange(value: String) {
+        _uiState.update { it.copy(description = value) }
+    }
+
+    fun onIncrementServings() {
+        _uiState.update { it.copy(baseServings = (it.baseServings + 1).coerceAtMost(50)) }
+    }
+
+    fun onDecrementServings() {
+        _uiState.update { it.copy(baseServings = (it.baseServings - 1).coerceAtLeast(1)) }
+    }
+
+    fun onPrepTimeChange(value: String) {
+        _uiState.update { it.copy(prepTimeText = value.filter(Char::isDigit).take(4)) }
+    }
+
+    fun onCookTimeChange(value: String) {
+        _uiState.update { it.copy(cookTimeText = value.filter(Char::isDigit).take(4)) }
+    }
+
+    fun onToggleTag(tag: String) {
+        val trimmed = tag.trim()
+        if (trimmed.isEmpty()) return
+        _uiState.update { state ->
+            val exists = state.selectedTags.any { it.equals(trimmed, ignoreCase = true) }
+            val updated = if (exists) {
+                state.selectedTags.filterNot { it.equals(trimmed, ignoreCase = true) }
+            } else {
+                state.selectedTags + trimmed
+            }
+            state.copy(selectedTags = updated)
+        }
+    }
+
+    fun onCustomTagInputChange(value: String) {
+        _uiState.update { it.copy(customTagInput = value) }
+    }
+
+    fun onAddCustomTag() {
+        val trimmed = _uiState.value.customTagInput.trim()
+        if (trimmed.isEmpty()) return
+        _uiState.update { state ->
+            val alreadySelected = state.selectedTags.any { it.equals(trimmed, ignoreCase = true) }
+            val updatedTags = if (alreadySelected) state.selectedTags else state.selectedTags + trimmed
+            state.copy(
+                selectedTags = updatedTags,
+                customTagInput = ""
+            )
+        }
+    }
+
+    fun onSave() {
+        val current = _uiState.value
+        if (current.isSaving) return
+        if (current.title.isBlank()) {
+            _uiState.update { it.copy(showTitleError = true) }
+            return
+        }
+
+        _uiState.update { it.copy(isSaving = true) }
+        val recipe = buildRecipe(current)
+        viewModelScope.launch {
+            val savedId = recipeRepository.saveRecipe(recipe)
+            _uiState.update { it.copy(isSaving = false, savedRecipeId = savedId) }
+        }
+    }
+
+    private fun buildRecipe(state: RecipeEditUiState): Recipe {
+        val domainIngredients = IngredientParser.parseLines(state.ingredientsText).map { parsed ->
+            RecipeIngredient(
+                ingredient = Ingredient(
+                    name = parsed.name,
+                    defaultUnit = parsed.unit
+                ),
+                quantity = parsed.quantity,
+                unit = parsed.unit,
+                note = parsed.note
+            )
+        }
+
+        val domainSteps = state.stepsText.lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .mapIndexed { index, instruction ->
+                RecipeStep(
+                    position = index + 1,
+                    instruction = instruction
+                )
+            }
+            .toList()
+
+        return Recipe(
+            id = recipeId,
+            title = state.title.trim(),
+            description = state.description.trim(),
+            baseServings = state.baseServings.coerceAtLeast(1),
+            prepTimeMinutes = state.prepTimeText.toIntOrNull() ?: 0,
+            cookTimeMinutes = state.cookTimeText.toIntOrNull() ?: 0,
+            tags = state.selectedTags,
+            ingredients = domainIngredients,
+            steps = domainSteps,
+            imageUri = existingImageUri,
+            sourceUrl = existingSourceUrl
+        )
+    }
+}

@@ -1,0 +1,127 @@
+package com.khmarigou.weekdish.feature.recipes
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.khmarigou.weekdish.core.theme.WeekDishTheme
+import com.khmarigou.weekdish.core.units.MeasurementUnit
+import com.khmarigou.weekdish.domain.model.Recipe
+import com.khmarigou.weekdish.domain.model.RecipeStep
+import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailContent
+import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailUiState
+import com.khmarigou.weekdish.feature.recipes.detail.ScaledIngredientUi
+import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditContent
+import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditUiState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
+class RecipeScreensUiTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun `RecipesScreenContent shows empty state and grid cards`() {
+        var addClicked = false
+        composeRule.setContent {
+            WeekDishTheme {
+                RecipesScreenContent(
+                    uiState = RecipesUiState(),
+                    onSearchQueryChange = {},
+                    onTagSelected = {},
+                    onRecipeClick = {},
+                    onAddRecipeClick = { addClicked = true }
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Aucune recette").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Ajouter une recette").performClick()
+        assertTrue(addClicked)
+    }
+
+    @Test
+    fun `RecipeDetailContent displays scaled ingredients bullet steps and increments servings`() {
+        var incremented = false
+        composeRule.setContent {
+            WeekDishTheme {
+                RecipeDetailContent(
+                    uiState = RecipeDetailUiState(
+                        isLoading = false,
+                        recipe = Recipe(
+                            id = 1L,
+                            title = "Crêpes",
+                            baseServings = 4,
+                            steps = listOf(RecipeStep(1L, 1, "Mélanger le tout."))
+                        ),
+                        desiredServings = 6,
+                        scaledIngredients = listOf(
+                            ScaledIngredientUi("Farine", 300.0, MeasurementUnit.GRAM, null)
+                        )
+                    ),
+                    onBackClick = {},
+                    onEditClick = {},
+                    onDeleteClick = {},
+                    onDismissDelete = {},
+                    onConfirmDelete = {},
+                    onIncrementServings = { incremented = true },
+                    onDecrementServings = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("300 g · Farine").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Mélanger le tout.").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Augmenter le nombre de personnes").performClick()
+        assertTrue(incremented)
+    }
+
+    @Test
+    fun `RecipeEditContent accepts title multiline ingredients and steps and triggers save`() {
+        var uiState by mutableStateOf(RecipeEditUiState())
+        var saved = false
+        composeRule.setContent {
+            WeekDishTheme {
+                RecipeEditContent(
+                    uiState = uiState,
+                    onBackClick = {},
+                    onSaveClick = { saved = true },
+                    onTitleChange = { uiState = uiState.copy(title = it) },
+                    onIngredientsTextChange = { uiState = uiState.copy(ingredientsText = it) },
+                    onStepsTextChange = {},
+                    onDescriptionChange = {},
+                    onIncrementServings = {},
+                    onDecrementServings = {},
+                    onPrepTimeChange = {},
+                    onCookTimeChange = {},
+                    onToggleTag = {},
+                    onCustomTagInputChange = {},
+                    onAddCustomTag = {}
+                )
+            }
+        }
+
+        val textFields = composeRule.onAllNodes(hasSetTextAction())
+        textFields[0].performTextInput("Tarte aux pommes")
+        textFields[1].performTextInput("3 pommes")
+        composeRule.onNodeWithText("Enregistrer").performClick()
+        assertEquals("Tarte aux pommes", uiState.title)
+        assertEquals("3 pommes", uiState.ingredientsText)
+        assertTrue(saved)
+    }
+}

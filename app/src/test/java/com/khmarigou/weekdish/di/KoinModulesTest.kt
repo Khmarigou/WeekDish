@@ -3,8 +3,11 @@ package com.khmarigou.weekdish.di
 import android.app.Application
 import android.content.Context
 import com.khmarigou.weekdish.core.di.appModule
+import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailViewModel
+import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditViewModel
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
+import org.koin.test.verify.definition
 import org.koin.test.verify.verify
 
 @OptIn(KoinExperimentalAPI::class)
@@ -15,6 +18,10 @@ class KoinModulesTest {
             extraTypes = listOf(
                 Context::class,
                 Application::class
+            ),
+            injections = listOf(
+                definition<RecipeDetailViewModel>(Long::class),
+                definition<RecipeEditViewModel>(Long::class)
             )
         )
     }

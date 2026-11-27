@@ -1,0 +1,423 @@
+package com.khmarigou.weekdish.feature.recipes.detail
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.khmarigou.weekdish.R
+import com.khmarigou.weekdish.core.theme.WeekDishTheme
+import com.khmarigou.weekdish.core.units.MeasurementUnit
+import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
+import com.khmarigou.weekdish.core.ui.formatIngredientMeasure
+import com.khmarigou.weekdish.core.ui.labelRes
+import com.khmarigou.weekdish.core.ui.recipeTitleScrimBrush
+import com.khmarigou.weekdish.domain.model.Recipe
+import com.khmarigou.weekdish.domain.model.RecipeStep
+import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+@Composable
+fun RecipeDetailScreen(
+    recipeId: Long,
+    onBackClick: () -> Unit,
+    onEditClick: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: RecipeDetailViewModel = koinViewModel(key = "detail_$recipeId") {
+        parametersOf(recipeId)
+    }
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState.isDeleted) {
+        if (uiState.isDeleted) {
+            onBackClick()
+        }
+    }
+
+    RecipeDetailContent(
+        uiState = uiState,
+        onBackClick = onBackClick,
+        onEditClick = { onEditClick(recipeId) },
+        onDeleteClick = viewModel::onRequestDelete,
+        onDismissDelete = viewModel::onDismissDelete,
+        onConfirmDelete = viewModel::onConfirmDelete,
+        onIncrementServings = viewModel::onIncrementServings,
+        onDecrementServings = viewModel::onDecrementServings,
+        modifier = modifier
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun RecipeDetailContent(
+    uiState: RecipeDetailUiState,
+    onBackClick: () -> Unit,
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit,
+    onDismissDelete: () -> Unit,
+    onConfirmDelete: () -> Unit,
+    onIncrementServings: () -> Unit,
+    onDecrementServings: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val recipe = uiState.recipe
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = {},
+                navigationIcon = {
+                    IconButton(onClick = onBackClick) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.recipe_detail_back_cd)
+                        )
+                    }
+                },
+                actions = {
+                    if (recipe != null) {
+                        IconButton(onClick = onEditClick) {
+                            Icon(
+                                imageVector = Icons.Outlined.Edit,
+                                contentDescription = stringResource(R.string.recipe_detail_edit_cd)
+                            )
+                        }
+                        IconButton(onClick = onDeleteClick) {
+                            Icon(
+                                imageVector = Icons.Outlined.Delete,
+                                contentDescription = stringResource(R.string.recipe_detail_delete_cd)
+                            )
+                        }
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+        when {
+            uiState.isLoading -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+            recipe == null -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(stringResource(R.string.recipe_detail_not_found))
+                }
+            }
+            else -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(190.dp)
+                            .clip(RoundedCornerShape(28.dp))
+                    ) {
+                        RecipeVisualBackground(seed = recipe.id)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(110.dp)
+                                .align(Alignment.BottomCenter)
+                                .background(recipeTitleScrimBrush())
+                        )
+                        Text(
+                            text = recipe.title,
+                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White,
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(20.dp)
+                        )
+                    }
+
+                    if (recipe.description.isNotBlank()) {
+                        Text(
+                            text = recipe.description,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    if (recipe.prepTimeMinutes > 0 || recipe.cookTimeMinutes > 0 || recipe.tags.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (recipe.prepTimeMinutes > 0) {
+                                AssistChip(
+                                    onClick = {},
+                                    shape = CircleShape,
+                                    label = {
+                                        Text(stringResource(R.string.recipe_detail_prep_time, recipe.prepTimeMinutes))
+                                    }
+                                )
+                            }
+                            if (recipe.cookTimeMinutes > 0) {
+                                AssistChip(
+                                    onClick = {},
+                                    shape = CircleShape,
+                                    label = {
+                                        Text(stringResource(R.string.recipe_detail_cook_time, recipe.cookTimeMinutes))
+                                    }
+                                )
+                            }
+                            recipe.tags.forEach { tag ->
+                                AssistChip(
+                                    onClick = {},
+                                    shape = CircleShape,
+                                    label = { Text(tag) }
+                                )
+                            }
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = stringResource(R.string.recipe_detail_servings_label),
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = onDecrementServings,
+                                    enabled = uiState.desiredServings > 1
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Remove,
+                                        contentDescription = stringResource(R.string.recipe_detail_decrease_servings_cd)
+                                    )
+                                }
+                                Text(
+                                    text = uiState.desiredServings.toString(),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.padding(horizontal = 8.dp)
+                                )
+                                IconButton(onClick = onIncrementServings) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Add,
+                                        contentDescription = stringResource(R.string.recipe_detail_increase_servings_cd)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = stringResource(R.string.recipe_detail_ingredients_section),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    if (uiState.scaledIngredients.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.recipe_detail_no_ingredients),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        Surface(
+                            shape = RoundedCornerShape(24.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)) {
+                                uiState.scaledIngredients.forEachIndexed { index, item ->
+                                    val measure = formatIngredientMeasure(
+                                        quantity = item.quantity,
+                                        unit = item.unit,
+                                        unitLabel = stringResource(item.unit.labelRes())
+                                    )
+                                    val line = buildString {
+                                        if (measure.isNotEmpty()) {
+                                            append(measure)
+                                            append(" · ")
+                                        }
+                                        append(item.name)
+                                        if (!item.note.isNullOrBlank()) {
+                                            append(" (")
+                                            append(item.note)
+                                            append(")")
+                                        }
+                                    }
+                                    Text(
+                                        text = line,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        modifier = Modifier.padding(vertical = 8.dp)
+                                    )
+                                    if (index < uiState.scaledIngredients.lastIndex) {
+                                        HorizontalDivider(
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = stringResource(R.string.recipe_detail_steps_section),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    if (recipe.steps.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.recipe_detail_no_steps),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        ) {
+                            recipe.steps.forEach { step ->
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(top = 9.dp)
+                                            .size(7.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.primary)
+                                    )
+                                    Text(
+                                        text = step.instruction,
+                                        style = MaterialTheme.typography.bodyLarge
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
+            }
+        }
+    }
+
+    if (uiState.showDeleteDialog && recipe != null) {
+        AlertDialog(
+            onDismissRequest = onDismissDelete,
+            title = { Text(stringResource(R.string.recipe_detail_delete_title)) },
+            text = { Text(stringResource(R.string.recipe_detail_delete_message, recipe.title)) },
+            confirmButton = {
+                TextButton(onClick = onConfirmDelete) {
+                    Text(stringResource(R.string.recipe_detail_delete_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissDelete) {
+                    Text(stringResource(R.string.recipe_detail_delete_cancel))
+                }
+            }
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun RecipeDetailPreview() {
+    WeekDishTheme {
+        RecipeDetailContent(
+            uiState = RecipeDetailUiState(
+                isLoading = false,
+                desiredServings = 6,
+                recipe = Recipe(
+                    id = 1L,
+                    title = "Quiche aux légumes",
+                    description = "Idéale pour un dîner rapide.",
+                    baseServings = 4,
+                    prepTimeMinutes = 15,
+                    cookTimeMinutes = 30,
+                    tags = listOf("Rapide", "Végétarien"),
+                    steps = listOf(
+                        RecipeStep(1L, 1, "Préchauffer le four à 180 °C."),
+                        RecipeStep(2L, 2, "Mélanger les œufs et la crème, puis verser sur la pâte.")
+                    )
+                ),
+                scaledIngredients = listOf(
+                    ScaledIngredientUi("Farine", 300.0, MeasurementUnit.GRAM, null),
+                    ScaledIngredientUi("Œufs", 4.5, MeasurementUnit.PIECE, null),
+                    ScaledIngredientUi("Sel", null, MeasurementUnit.PINCH, "au goût")
+                )
+            ),
+            onBackClick = {},
+            onEditClick = {},
+            onDeleteClick = {},
+            onDismissDelete = {},
+            onConfirmDelete = {},
+            onIncrementServings = {},
+            onDecrementServings = {}
+        )
+    }
+}

@@ -1,0 +1,97 @@
+package com.khmarigou.weekdish.feature.recipes.detail
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.khmarigou.weekdish.core.units.UnitConverter
+import com.khmarigou.weekdish.domain.model.Recipe
+import com.khmarigou.weekdish.domain.repository.RecipeRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class RecipeDetailViewModel(
+    private val recipeId: Long,
+    private val recipeRepository: RecipeRepository
+) : ViewModel() {
+
+    private val desiredServingsOverride = MutableStateFlow<Int?>(null)
+    private val showDeleteDialog = MutableStateFlow(false)
+    private val isDeleted = MutableStateFlow(false)
+
+    val uiState: StateFlow<RecipeDetailUiState> = combine(
+        recipeRepository.observeRecipe(recipeId),
+        desiredServingsOverride,
+        showDeleteDialog,
+        isDeleted
+    ) { recipe, servingsOverride, deleteDialog, deleted ->
+        if (recipe == null) {
+            RecipeDetailUiState(
+                isLoading = false,
+                recipe = null,
+                showDeleteDialog = deleteDialog,
+                isDeleted = deleted
+            )
+        } else {
+            val targetServings = (servingsOverride ?: recipe.baseServings).coerceAtLeast(1)
+            RecipeDetailUiState(
+                isLoading = false,
+                recipe = recipe,
+                desiredServings = targetServings,
+                scaledIngredients = scaleIngredients(recipe, targetServings),
+                showDeleteDialog = deleteDialog,
+                isDeleted = deleted
+            )
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = RecipeDetailUiState()
+    )
+
+    fun onIncrementServings() {
+        val current = uiState.value.desiredServings
+        desiredServingsOverride.value = (current + 1).coerceAtMost(50)
+    }
+
+    fun onDecrementServings() {
+        val current = uiState.value.desiredServings
+        if (current > 1) {
+            desiredServingsOverride.value = current - 1
+        }
+    }
+
+    fun onRequestDelete() {
+        showDeleteDialog.value = true
+    }
+
+    fun onDismissDelete() {
+        showDeleteDialog.value = false
+    }
+
+    fun onConfirmDelete() {
+        showDeleteDialog.value = false
+        viewModelScope.launch {
+            recipeRepository.deleteRecipe(recipeId)
+            isDeleted.value = true
+        }
+    }
+
+    private fun scaleIngredients(recipe: Recipe, targetServings: Int): List<ScaledIngredientUi> =
+        recipe.ingredients.map { item ->
+            val scaled = UnitConverter.scale(
+                quantity = item.quantity,
+                unit = item.unit,
+                baseServings = recipe.baseServings,
+                targetServings = targetServings
+            )
+            ScaledIngredientUi(
+                name = item.ingredient.name,
+                quantity = scaled.quantity,
+                unit = scaled.unit,
+                note = item.note
+            )
+        }
+}

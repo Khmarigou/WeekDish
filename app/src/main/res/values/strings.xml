@@ -6,8 +6,74 @@
     <string name="nav_shopping">Courses</string>
     <string name="nav_pantry">Stocks</string>
 
-    <string name="recipes_empty_title">Aucune recette pour le moment</string>
-    <string name="recipes_empty_subtitle">Vos recettes ajoutées ou importées apparaîtront ici.</string>
+    <string name="recipes_empty_title">Aucune recette</string>
+    <string name="recipes_empty_subtitle">Appuyez sur + pour ajouter votre première recette.</string>
+    <string name="recipes_empty_filtered_title">Aucun résultat</string>
+    <string name="recipes_empty_filtered_subtitle">Essayez de modifier votre recherche ou vos filtres.</string>
+    <string name="recipes_search_placeholder">Rechercher…</string>
+    <string name="recipes_clear_search">Effacer la recherche</string>
+    <string name="recipes_add_cd">Ajouter une recette</string>
+    <string name="recipes_filter_all">Tout</string>
+
+    <string name="recipe_detail_title">Recette</string>
+    <string name="recipe_detail_not_found">Recette introuvable</string>
+    <string name="recipe_detail_back_cd">Retour</string>
+    <string name="recipe_detail_edit_cd">Modifier la recette</string>
+    <string name="recipe_detail_delete_cd">Supprimer la recette</string>
+    <string name="recipe_detail_servings_label">Personnes</string>
+    <string name="recipe_detail_decrease_servings_cd">Diminuer le nombre de personnes</string>
+    <string name="recipe_detail_increase_servings_cd">Augmenter le nombre de personnes</string>
+    <string name="recipe_detail_prep_time">Prépa %1$d min</string>
+    <string name="recipe_detail_cook_time">Cuisson %1$d min</string>
+    <string name="recipe_detail_ingredients_section">Ingrédients</string>
+    <string name="recipe_detail_steps_section">Préparation</string>
+    <string name="recipe_detail_no_ingredients">Aucun ingrédient renseigné.</string>
+    <string name="recipe_detail_no_steps">Aucune étape renseignée.</string>
+    <string name="recipe_detail_delete_title">Supprimer la recette ?</string>
+    <string name="recipe_detail_delete_message">« %1$s » sera définitivement supprimée.</string>
+    <string name="recipe_detail_delete_confirm">Supprimer</string>
+    <string name="recipe_detail_delete_cancel">Annuler</string>
+
+    <string name="recipe_edit_new_title">Nouvelle recette</string>
+    <string name="recipe_edit_existing_title">Modifier</string>
+    <string name="recipe_edit_save">Enregistrer</string>
+    <string name="recipe_edit_title_placeholder">Titre de la recette *</string>
+    <string name="recipe_edit_title_error">Le titre est obligatoire</string>
+    <string name="recipe_edit_ingredients_section">Ingrédients</string>
+    <string name="recipe_edit_ingredients_hint">Un ingrédient par ligne (ex. 200 g de farine)</string>
+    <string name="recipe_edit_steps_section">Étapes</string>
+    <string name="recipe_edit_steps_hint">Une étape par ligne…</string>
+    <string name="recipe_edit_details_section">Infos complémentaires</string>
+    <string name="recipe_edit_description_placeholder">Description (optionnelle)</string>
+    <string name="recipe_edit_servings_label">Portions</string>
+    <string name="recipe_edit_prep_minutes_label">Prépa (min)</string>
+    <string name="recipe_edit_cook_minutes_label">Cuisson (min)</string>
+    <string name="recipe_edit_tags_section">Tags</string>
+    <string name="recipe_edit_custom_tag_placeholder">Ajouter un tag</string>
+    <string name="recipe_edit_add_tag_cd">Ajouter le tag</string>
+
+    <string name="unit_gram">g</string>
+    <string name="unit_kilogram">kg</string>
+    <string name="unit_milliliter">ml</string>
+    <string name="unit_centiliter">cl</string>
+    <string name="unit_liter">l</string>
+    <string name="unit_teaspoon">c. à café</string>
+    <string name="unit_tablespoon">c. à soupe</string>
+    <string name="unit_piece">pièce</string>
+    <string name="unit_clove">gousse</string>
+    <string name="unit_slice">tranche</string>
+    <string name="unit_bunch">botte</string>
+    <string name="unit_can">boîte</string>
+    <string name="unit_sachet">sachet</string>
+    <string name="unit_pinch">pincée</string>
+    <string name="unit_none">Sans unité</string>
+
+    <string name="tag_quick">Rapide</string>
+    <string name="tag_healthy">Healthy</string>
+    <string name="tag_vegetarian">Végétarien</string>
+    <string name="tag_party">Fête</string>
+    <string name="tag_budget">Économique</string>
+    <string name="tag_comfort">Réconfortant</string>
 
     <string name="planner_empty_title">Planning de la semaine</string>
     <string name="planner_empty_subtitle">Planifiez vos repas de la semaine à partir de vos recettes.</string>

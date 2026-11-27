@@ -1,7 +1,30 @@
 package com.khmarigou.weekdish.core.di
 
+import com.khmarigou.weekdish.data.repository.RoomRecipeRepository
+import com.khmarigou.weekdish.domain.repository.RecipeRepository
+import com.khmarigou.weekdish.feature.recipes.RecipesViewModel
+import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailViewModel
+import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditViewModel
+import org.koin.core.module.dsl.viewModel
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 val appModule = module {
     includes(databaseModule)
+
+    single<RecipeRepository> { RoomRecipeRepository(database = get(), recipeDao = get()) }
+
+    viewModelOf(::RecipesViewModel)
+    viewModel { (recipeId: Long) ->
+        RecipeDetailViewModel(
+            recipeId = recipeId,
+            recipeRepository = get()
+        )
+    }
+    viewModel { (recipeId: Long) ->
+        RecipeEditViewModel(
+            recipeId = recipeId,
+            recipeRepository = get()
+        )
+    }
 }

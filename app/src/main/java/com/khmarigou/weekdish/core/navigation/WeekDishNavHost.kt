@@ -2,28 +2,27 @@ package com.khmarigou.weekdish.core.navigation
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.khmarigou.weekdish.feature.pantry.PantryScreen
 import com.khmarigou.weekdish.feature.planner.PlannerScreen
 import com.khmarigou.weekdish.feature.recipes.RecipesScreen
+import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailScreen
+import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditScreen
 import com.khmarigou.weekdish.feature.shopping.ShoppingScreen
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WeekDishApp(
     modifier: Modifier = Modifier,
@@ -31,29 +30,30 @@ fun WeekDishApp(
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
-    val activeTab = TopLevelDestination.entries.firstOrNull { destination ->
+    val activeTopLevel = TopLevelDestination.entries.firstOrNull { destination ->
         currentDestination?.hierarchy?.any { it.hasRoute(destination.routeClass) } == true
-    } ?: TopLevelDestination.RECIPES
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                title = { Text(text = stringResource(activeTab.labelRes)) }
-            )
-        },
         bottomBar = {
-            WeekDishBottomBar(
-                currentDestination = currentDestination,
-                onSelectDestination = { destination ->
-                    navController.navigateToTopLevel(destination)
-                }
-            )
+            if (activeTopLevel != null) {
+                WeekDishBottomBar(
+                    currentDestination = currentDestination,
+                    onSelectDestination = { destination ->
+                        navController.navigateToTopLevel(destination)
+                    }
+                )
+            }
         }
     ) { innerPadding ->
         WeekDishNavHost(
             navController = navController,
-            modifier = Modifier.padding(innerPadding)
+            modifier = if (activeTopLevel != null) {
+                Modifier.padding(innerPadding)
+            } else {
+                Modifier
+            }
         )
     }
 }
@@ -69,7 +69,32 @@ fun WeekDishNavHost(
         modifier = modifier
     ) {
         composable<RecipesRoute> {
-            RecipesScreen()
+            RecipesScreen(
+                onRecipeClick = { recipeId ->
+                    navController.navigate(RecipeDetailRoute(recipeId))
+                },
+                onAddRecipeClick = {
+                    navController.navigate(RecipeEditRoute())
+                }
+            )
+        }
+        composable<RecipeDetailRoute> { backStackEntry ->
+            val route = backStackEntry.toRoute<RecipeDetailRoute>()
+            RecipeDetailScreen(
+                recipeId = route.recipeId,
+                onBackClick = { navController.popBackStack() },
+                onEditClick = { recipeId ->
+                    navController.navigate(RecipeEditRoute(recipeId))
+                }
+            )
+        }
+        composable<RecipeEditRoute> { backStackEntry ->
+            val route = backStackEntry.toRoute<RecipeEditRoute>()
+            RecipeEditScreen(
+                recipeId = route.recipeId,
+                onBackClick = { navController.popBackStack() },
+                onSaved = { navController.popBackStack() }
+            )
         }
         composable<PlannerRoute> {
             PlannerScreen()
@@ -85,7 +110,7 @@ fun WeekDishNavHost(
 
 private fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
     val startDestinationId = graph.findStartDestination().id
-    val navOptions: androidx.navigation.NavOptionsBuilder.() -> Unit = {
+    val navOptions: NavOptionsBuilder.() -> Unit = {
         popUpTo(startDestinationId) {
             saveState = true
         }
