@@ -36,8 +36,9 @@ class RecipeScreensUiTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun `RecipesScreenContent shows empty state and grid cards`() {
-        var addClicked = false
+    fun `RecipesScreenContent add button opens menu for manual and web import`() {
+        var manualClicked = false
+        var importClicked = false
         composeRule.setContent {
             WeekDishTheme {
                 RecipesScreenContent(
@@ -45,14 +46,21 @@ class RecipeScreensUiTest {
                     onSearchQueryChange = {},
                     onTagSelected = {},
                     onRecipeClick = {},
-                    onAddRecipeClick = { addClicked = true }
+                    onAddRecipeClick = { manualClicked = true },
+                    onOpenImportClick = { importClicked = true }
                 )
             }
         }
 
         composeRule.onNodeWithText("Aucune recette").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Ajouter une recette").performClick()
-        assertTrue(addClicked)
+        composeRule.onNodeWithText("Nouvelle recette").assertIsDisplayed()
+        composeRule.onNodeWithText("Importer depuis un lien").assertIsDisplayed().performClick()
+        assertTrue(importClicked)
+
+        composeRule.onNodeWithContentDescription("Ajouter une recette").performClick()
+        composeRule.onNodeWithText("Nouvelle recette").performClick()
+        assertTrue(manualClicked)
     }
 
     @Test

@@ -22,7 +22,10 @@ data object RecipesRoute
 data class RecipeDetailRoute(val recipeId: Long)
 
 @Serializable
-data class RecipeEditRoute(val recipeId: Long = 0L)
+data class RecipeEditRoute(
+    val recipeId: Long = 0L,
+    val fromImport: Boolean = false
+)
 
 @Serializable
 data object PlannerRoute

@@ -10,7 +10,7 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 val appModule = module {
-    includes(databaseModule)
+    includes(databaseModule, networkModule)
 
     single<RecipeRepository> { RoomRecipeRepository(database = get(), recipeDao = get()) }
 
@@ -21,10 +21,12 @@ val appModule = module {
             recipeRepository = get()
         )
     }
-    viewModel { (recipeId: Long) ->
+    viewModel { (recipeId: Long, fromImport: Boolean) ->
         RecipeEditViewModel(
             recipeId = recipeId,
-            recipeRepository = get()
+            fromImport = fromImport,
+            recipeRepository = get(),
+            pendingImportStore = get()
         )
     }
 }

@@ -13,7 +13,21 @@
     <string name="recipes_search_placeholder">Rechercher…</string>
     <string name="recipes_clear_search">Effacer la recherche</string>
     <string name="recipes_add_cd">Ajouter une recette</string>
+    <string name="recipes_add_manual">Nouvelle recette</string>
+    <string name="recipes_add_import">Importer depuis un lien</string>
     <string name="recipes_filter_all">Tout</string>
+
+    <string name="import_dialog_title">Importer une recette</string>
+    <string name="import_url_placeholder">Coller le lien de la recette (https://…)</string>
+    <string name="import_action">Importer</string>
+    <string name="import_cancel">Annuler</string>
+    <string name="import_loading">Analyse de la recette…</string>
+    <string name="import_manual_fallback">Saisir manuellement</string>
+    <string name="import_error_invalid_url">Veuillez saisir une adresse web valide (http:// ou https://).</string>
+    <string name="import_error_network">Impossible de récupérer la page. Vérifiez votre connexion ou le lien.</string>
+    <string name="import_error_no_recipe">Aucune recette exploitable détectée sur cette page.</string>
+
+    <string name="recipe_detail_source_label">Voir la recette d’origine</string>
 
     <string name="recipe_detail_title">Recette</string>
     <string name="recipe_detail_not_found">Recette introuvable</string>

@@ -13,16 +13,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import kotlin.math.absoluteValue
 
 /**
- * Displays a themed visual placeholder for a recipe until real images are supported.
+ * Displays a themed visual placeholder and overlays the recipe's remote image when available.
  */
 @Composable
 fun RecipeVisualBackground(
     seed: Long,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    imageUri: String? = null,
+    contentDescription: String? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val palettes = listOf(
@@ -48,6 +52,14 @@ fun RecipeVisualBackground(
             modifier = Modifier.size(56.dp),
             tint = colorScheme.onPrimaryContainer.copy(alpha = 0.22f)
         )
+        if (!imageUri.isNullOrBlank()) {
+            AsyncImage(
+                model = imageUri,
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
     }
 }
 

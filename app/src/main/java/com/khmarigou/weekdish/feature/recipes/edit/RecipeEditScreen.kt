@@ -54,11 +54,12 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun RecipeEditScreen(
     recipeId: Long,
+    fromImport: Boolean,
     onBackClick: () -> Unit,
     onSaved: (Long) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: RecipeEditViewModel = koinViewModel(key = "edit_$recipeId") {
-        parametersOf(recipeId)
+    viewModel: RecipeEditViewModel = koinViewModel(key = "edit_${recipeId}_$fromImport") {
+        parametersOf(recipeId, fromImport)
     }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()

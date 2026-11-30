@@ -3,6 +3,7 @@ package com.khmarigou.weekdish.feature.recipes.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.khmarigou.weekdish.core.units.IngredientParser
+import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
 import com.khmarigou.weekdish.domain.model.Ingredient
 import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.model.RecipeIngredient
@@ -17,7 +18,9 @@ import kotlinx.coroutines.launch
 
 class RecipeEditViewModel(
     private val recipeId: Long,
-    private val recipeRepository: RecipeRepository
+    fromImport: Boolean,
+    private val recipeRepository: RecipeRepository,
+    pendingImportStore: PendingRecipeImportStore
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -65,6 +68,23 @@ class RecipeEditViewModel(
                     }
                 } else {
                     _uiState.update { it.copy(isLoading = false) }
+                }
+            }
+        } else if (fromImport) {
+            pendingImportStore.consume()?.let { draft ->
+                existingImageUri = draft.imageUri
+                existingSourceUrl = draft.sourceUrl
+                _uiState.update { state ->
+                    state.copy(
+                        title = draft.title,
+                        ingredientsText = draft.rawIngredientLines.joinToString("\n"),
+                        stepsText = draft.steps.joinToString("\n"),
+                        description = draft.description,
+                        baseServings = draft.baseServings,
+                        prepTimeText = draft.prepTimeMinutes.takeIf { it > 0 }?.toString().orEmpty(),
+                        cookTimeText = draft.cookTimeMinutes.takeIf { it > 0 }?.toString().orEmpty(),
+                        selectedTags = draft.tags
+                    )
                 }
             }
         }

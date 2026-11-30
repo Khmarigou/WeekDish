@@ -21,7 +21,7 @@ class KoinModulesTest {
             ),
             injections = listOf(
                 definition<RecipeDetailViewModel>(Long::class),
-                definition<RecipeEditViewModel>(Long::class)
+                definition<RecipeEditViewModel>(Long::class, Boolean::class)
             )
         )
     }

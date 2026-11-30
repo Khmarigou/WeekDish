@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -19,25 +21,41 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Clear
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -48,6 +66,7 @@ import com.khmarigou.weekdish.core.ui.EmptyTabContent
 import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
 import com.khmarigou.weekdish.core.ui.SoftTextField
 import com.khmarigou.weekdish.core.ui.recipeTitleScrimBrush
+import com.khmarigou.weekdish.domain.model.ImportFailureReason
 import com.khmarigou.weekdish.domain.model.Recipe
 import org.koin.androidx.compose.koinViewModel
 
@@ -55,16 +74,29 @@ import org.koin.androidx.compose.koinViewModel
 fun RecipesScreen(
     onRecipeClick: (Long) -> Unit,
     onAddRecipeClick: () -> Unit,
+    onImportedPreviewClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: RecipesViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState.navigateToImportedPreview) {
+        if (uiState.navigateToImportedPreview) {
+            viewModel.onImportPreviewNavigated()
+            onImportedPreviewClick()
+        }
+    }
+
     RecipesScreenContent(
         uiState = uiState,
         onSearchQueryChange = viewModel::onSearchQueryChange,
         onTagSelected = viewModel::onTagSelected,
         onRecipeClick = onRecipeClick,
         onAddRecipeClick = onAddRecipeClick,
+        onOpenImportClick = viewModel::onOpenImportDialog,
+        onDismissImportDialog = viewModel::onDismissImportDialog,
+        onImportUrlChange = viewModel::onImportUrlChange,
+        onSubmitImport = viewModel::onSubmitImport,
         modifier = modifier
     )
 }
@@ -76,8 +108,14 @@ fun RecipesScreenContent(
     onTagSelected: (String?) -> Unit,
     onRecipeClick: (Long) -> Unit,
     onAddRecipeClick: () -> Unit,
+    onOpenImportClick: () -> Unit = {},
+    onDismissImportDialog: () -> Unit = {},
+    onImportUrlChange: (String) -> Unit = {},
+    onSubmitImport: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    var addMenuExpanded by remember { mutableStateOf(false) }
+
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             if (uiState.hasAnyRecipes || uiState.searchQuery.isNotEmpty() || uiState.selectedTag != null) {
@@ -171,19 +209,143 @@ fun RecipesScreenContent(
             }
         }
 
-        FloatingActionButton(
-            onClick = onAddRecipeClick,
-            shape = RoundedCornerShape(20.dp),
+        Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(16.dp)
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Add,
-                contentDescription = stringResource(R.string.recipes_add_cd)
-            )
+            FloatingActionButton(
+                onClick = { addMenuExpanded = true },
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = stringResource(R.string.recipes_add_cd)
+                )
+            }
+
+            DropdownMenu(
+                expanded = addMenuExpanded,
+                onDismissRequest = { addMenuExpanded = false },
+                shape = RoundedCornerShape(22.dp)
+            ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.recipes_add_manual)) },
+                    leadingIcon = {
+                        Icon(imageVector = Icons.Outlined.Edit, contentDescription = null)
+                    },
+                    onClick = {
+                        addMenuExpanded = false
+                        onAddRecipeClick()
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.recipes_add_import)) },
+                    leadingIcon = {
+                        Icon(imageVector = Icons.Outlined.Link, contentDescription = null)
+                    },
+                    onClick = {
+                        addMenuExpanded = false
+                        onOpenImportClick()
+                    }
+                )
+            }
         }
     }
+
+    if (uiState.showImportDialog) {
+        ImportRecipeDialog(
+            url = uiState.importUrl,
+            isImporting = uiState.isImporting,
+            error = uiState.importError,
+            onUrlChange = onImportUrlChange,
+            onDismiss = onDismissImportDialog,
+            onSubmit = onSubmitImport,
+            onManualFallback = {
+                onDismissImportDialog()
+                onAddRecipeClick()
+            }
+        )
+    }
+}
+
+@Composable
+private fun ImportRecipeDialog(
+    url: String,
+    isImporting: Boolean,
+    error: ImportFailureReason?,
+    onUrlChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onSubmit: () -> Unit,
+    onManualFallback: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
+        title = { Text(stringResource(R.string.import_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SoftTextField(
+                    value = url,
+                    onValueChange = onUrlChange,
+                    placeholder = stringResource(R.string.import_url_placeholder),
+                    isError = error != null,
+                    singleLine = true,
+                    shape = RoundedCornerShape(20.dp),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                if (isImporting) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Text(
+                            text = stringResource(R.string.import_loading),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else if (error != null) {
+                    val errorRes = when (error) {
+                        ImportFailureReason.INVALID_URL -> R.string.import_error_invalid_url
+                        ImportFailureReason.NETWORK_ERROR -> R.string.import_error_network
+                        ImportFailureReason.NO_RECIPE_FOUND -> R.string.import_error_no_recipe
+                    }
+                    Text(
+                        text = stringResource(errorRes),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    if (error != ImportFailureReason.INVALID_URL) {
+                        TextButton(onClick = onManualFallback) {
+                            Text(stringResource(R.string.import_manual_fallback))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onSubmit,
+                enabled = !isImporting && url.isNotBlank(),
+                shape = CircleShape
+            ) {
+                Text(stringResource(R.string.import_action))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isImporting) {
+                Text(stringResource(R.string.import_cancel))
+            }
+        }
+    )
 }
 
 @Composable
@@ -200,7 +362,10 @@ private fun RecipeGridCard(
             .clip(cardShape)
             .clickable(onClick = onClick)
     ) {
-        RecipeVisualBackground(seed = recipe.id)
+        RecipeVisualBackground(
+            seed = recipe.id,
+            imageUri = recipe.imageUri
+        )
 
         Box(
             modifier = Modifier

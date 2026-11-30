@@ -75,6 +75,9 @@ fun WeekDishNavHost(
                 },
                 onAddRecipeClick = {
                     navController.navigate(RecipeEditRoute())
+                },
+                onImportedPreviewClick = {
+                    navController.navigate(RecipeEditRoute(fromImport = true))
                 }
             )
         }
@@ -92,6 +95,7 @@ fun WeekDishNavHost(
             val route = backStackEntry.toRoute<RecipeEditRoute>()
             RecipeEditScreen(
                 recipeId = route.recipeId,
+                fromImport = route.fromImport,
                 onBackClick = { navController.popBackStack() },
                 onSaved = { navController.popBackStack() }
             )

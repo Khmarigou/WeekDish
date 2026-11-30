@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
@@ -43,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -174,7 +176,11 @@ fun RecipeDetailContent(
                             .height(190.dp)
                             .clip(RoundedCornerShape(28.dp))
                     ) {
-                        RecipeVisualBackground(seed = recipe.id)
+                        RecipeVisualBackground(
+                            seed = recipe.id,
+                            imageUri = recipe.imageUri,
+                            contentDescription = recipe.title
+                        )
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -358,6 +364,22 @@ fun RecipeDetailContent(
                                 }
                             }
                         }
+                    }
+                    val sourceUrl = recipe.sourceUrl
+                    if (!sourceUrl.isNullOrBlank()) {
+                        val uriHandler = LocalUriHandler.current
+                        AssistChip(
+                            onClick = { runCatching { uriHandler.openUri(sourceUrl) } },
+                            shape = CircleShape,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.OpenInNew,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            label = { Text(stringResource(R.string.recipe_detail_source_label)) }
+                        )
                     }
                     Spacer(modifier = Modifier.height(24.dp))
                 }

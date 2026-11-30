@@ -1,0 +1,28 @@
+package com.khmarigou.weekdish.core.di
+
+import com.khmarigou.weekdish.data.remote.OkHttpWebRecipeImporter
+import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
+import com.khmarigou.weekdish.data.remote.RecipeHtmlExtractor
+import com.khmarigou.weekdish.domain.repository.WebRecipeImporter
+import okhttp3.OkHttpClient
+import org.koin.dsl.module
+import java.util.concurrent.TimeUnit
+
+val networkModule = module {
+    single {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .callTimeout(20, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .build()
+    }
+    single { RecipeHtmlExtractor() }
+    single { PendingRecipeImportStore() }
+    single<WebRecipeImporter> {
+        OkHttpWebRecipeImporter(
+            httpClient = get(),
+            htmlExtractor = get()
+        )
+    }
+}

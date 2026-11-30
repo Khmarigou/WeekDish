@@ -2,10 +2,15 @@ package com.khmarigou.weekdish.feature.recipes
 
 import app.cash.turbine.test
 import com.khmarigou.weekdish.core.units.MeasurementUnit
+import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
+import com.khmarigou.weekdish.domain.model.ImportFailureReason
+import com.khmarigou.weekdish.domain.model.ImportedRecipeDraft
 import com.khmarigou.weekdish.domain.model.Ingredient
 import com.khmarigou.weekdish.domain.model.Recipe
+import com.khmarigou.weekdish.domain.model.RecipeImportResult
 import com.khmarigou.weekdish.domain.model.RecipeIngredient
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
+import com.khmarigou.weekdish.domain.repository.WebRecipeImporter
 import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailViewModel
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditViewModel
 import io.mockk.coEvery
@@ -68,8 +73,10 @@ class RecipesViewModelsTest {
             every { observeRecipes() } returns flowOf(sampleRecipes)
             every { observeAllTags() } returns flowOf(listOf("Healthy", "Rapide", "Réconfortant"))
         }
+        val importer = mockk<WebRecipeImporter>()
+        val importStore = PendingRecipeImportStore()
 
-        val viewModel = RecipesViewModel(repository)
+        val viewModel = RecipesViewModel(repository, importer, importStore)
         viewModel.uiState.test {
             skipItems(1)
             val initial = awaitItem()
@@ -85,6 +92,50 @@ class RecipesViewModelsTest {
             viewModel.onTagSelected("Healthy")
             val byTag = awaitItem()
             assertEquals(listOf("Salade César"), byTag.recipes.map { it.title })
+        }
+    }
+
+    @Test
+    fun `RecipesViewModel handles import failure and success preview navigation`() = runTest {
+        val repository = mockk<RecipeRepository> {
+            every { observeRecipes() } returns flowOf(emptyList())
+            every { observeAllTags() } returns flowOf(emptyList())
+        }
+        val draft = ImportedRecipeDraft(
+            title = "Risotto aux champignons",
+            rawIngredientLines = listOf("300 g de riz arborio"),
+            steps = listOf("Faire revenir le riz."),
+            sourceUrl = "https://example.com/risotto"
+        )
+        val importer = mockk<WebRecipeImporter> {
+            coEvery { importFromUrl("bad") } returns RecipeImportResult.Failure(ImportFailureReason.INVALID_URL)
+            coEvery { importFromUrl("https://example.com/risotto") } returns RecipeImportResult.Success(draft)
+        }
+        val importStore = PendingRecipeImportStore()
+
+        val viewModel = RecipesViewModel(repository, importer, importStore)
+        viewModel.uiState.test {
+            // Empty repository data combines into a state equal to the initial one, so StateFlow emits once.
+            awaitItem()
+
+            viewModel.onOpenImportDialog()
+            assertTrue(awaitItem().showImportDialog)
+
+            viewModel.onImportUrlChange("bad")
+            awaitItem()
+            viewModel.onSubmitImport()
+            advanceUntilIdle()
+            val errorState = expectMostRecentItem()
+            assertEquals(ImportFailureReason.INVALID_URL, errorState.importError)
+
+            viewModel.onImportUrlChange("https://example.com/risotto")
+            awaitItem()
+            viewModel.onSubmitImport()
+            advanceUntilIdle()
+            val successState = expectMostRecentItem()
+            assertFalse(successState.showImportDialog)
+            assertTrue(successState.navigateToImportedPreview)
+            assertEquals(draft, importStore.consume())
         }
     }
 
@@ -129,13 +180,62 @@ class RecipesViewModelsTest {
     }
 
     @Test
+    fun `RecipeEditViewModel preloads imported draft and preserves sourceUrl and imageUri`() = runTest {
+        val repository = mockk<RecipeRepository> {
+            every { observeAllTags() } returns flowOf(emptyList())
+            coEvery { saveRecipe(any()) } returns 99L
+        }
+        val importStore = PendingRecipeImportStore().apply {
+            set(
+                ImportedRecipeDraft(
+                    title = "Tarte tatin",
+                    baseServings = 6,
+                    prepTimeMinutes = 20,
+                    cookTimeMinutes = 35,
+                    tags = listOf("Dessert"),
+                    rawIngredientLines = listOf("6 pommes", "100 g de sucre"),
+                    steps = listOf("Caraméliser les pommes.", "Cuire au four."),
+                    imageUri = "https://example.com/tatin.jpg",
+                    sourceUrl = "https://example.com/tatin"
+                )
+            )
+        }
+
+        val viewModel = RecipeEditViewModel(
+            recipeId = 0L,
+            fromImport = true,
+            recipeRepository = repository,
+            pendingImportStore = importStore
+        )
+
+        assertEquals("Tarte tatin", viewModel.uiState.value.title)
+        assertEquals(6, viewModel.uiState.value.baseServings)
+        assertEquals("6 pommes\n100 g de sucre", viewModel.uiState.value.ingredientsText)
+
+        viewModel.onSave()
+        advanceUntilIdle()
+
+        assertEquals(99L, viewModel.uiState.value.savedRecipeId)
+        coVerify {
+            repository.saveRecipe(match { saved ->
+                saved.title == "Tarte tatin" &&
+                    saved.imageUri == "https://example.com/tatin.jpg" &&
+                    saved.sourceUrl == "https://example.com/tatin" &&
+                    saved.ingredients.size == 2 &&
+                    saved.steps.size == 2
+            })
+        }
+    }
+
+    @Test
     fun `RecipeEditViewModel parses multiline ingredients and steps and adds custom tags`() = runTest {
         val repository = mockk<RecipeRepository> {
             every { observeAllTags() } returns flowOf(listOf("Rapide"))
             coEvery { saveRecipe(any()) } returns 42L
         }
+        val importStore = PendingRecipeImportStore()
 
-        val viewModel = RecipeEditViewModel(0L, repository)
+        val viewModel = RecipeEditViewModel(0L, false, repository, importStore)
         viewModel.onSave()
         assertTrue(viewModel.uiState.value.showTitleError)
 
