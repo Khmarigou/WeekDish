@@ -169,6 +169,30 @@ class RecipeHtmlExtractorTest {
     }
 
     @Test
+    fun `extract strips html tags kept or encoded in JSON-LD strings`() {
+        // Regression: <em>, <a>, <br>... from site markup ended up in titles, ingredients and steps.
+        val html = requireNotNull(javaClass.getResource("/fixtures/recipe_with_markup.html")).readText()
+
+        val draft = requireNotNull(extractor.extract(html, "https://example.com/crepes"))
+
+        assertEquals("Crêpes faciles", draft.title)
+        assertEquals("Une recette rapide et inratable.", draft.description)
+        assertEquals(
+            listOf(
+                "250 g de farine",
+                "50 cl de lait",
+                "1 pincée de sel",
+                "sucre (un peu moins de 50 g < 1 tasse)"
+            ),
+            draft.rawIngredientLines
+        )
+        assertEquals(
+            listOf("Mélanger la farine.", "Ajouter le lait.", "Laisser reposer.", "Servir chaud."),
+            draft.steps
+        )
+    }
+
+    @Test
     fun `extract returns null when page contains no recipe`() {
         val html = "<html><body><h1>Article quelconque</h1><p>Bonjour.</p></body></html>"
         assertNull(extractor.extract(html, "https://example.com/article"))

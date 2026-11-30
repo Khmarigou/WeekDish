@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,10 +37,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -154,7 +158,10 @@ fun ShoppingScreenContent(
             when {
                 uiState.isLoading -> Unit
                 uiState.rows.isNotEmpty() -> LazyColumn(
-                    modifier = Modifier.weight(1f),
+                    state = rememberStableListState(rows = uiState.rows, resetKey = uiState.weekStart),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag(SHOPPING_LIST_TAG),
                     contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 104.dp)
                 ) {
                     items(uiState.rows, key = { it.id }) { row ->
@@ -199,6 +206,37 @@ fun ShoppingScreenContent(
                 .padding(bottom = 88.dp, start = 16.dp, end = 16.dp)
         )
     }
+}
+
+const val SHOPPING_LIST_TAG = "shopping_list"
+
+private class ListSnapshot(var rows: List<ShoppingRowUi>? = null, var resetKey: Any? = null)
+
+/**
+ * Keeps the viewport still when the rows change, e.g. a checked line moving to the bottom.
+ * By default a LazyColumn follows the key of its first visible item, so checking the top line
+ * would scroll the list down with it. Changing [resetKey] (the week) goes back to the top.
+ */
+@Composable
+private fun rememberStableListState(rows: List<ShoppingRowUi>, resetKey: Any): LazyListState {
+    val listState = rememberLazyListState()
+    val previous = remember { ListSnapshot() }
+    if (previous.rows !== rows) {
+        if (previous.rows != null) {
+            // requestScrollToItem only applies to the next remeasure, which also applies these rows.
+            if (previous.resetKey == resetKey) {
+                val (index, offset) = Snapshot.withoutReadObservation {
+                    listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+                }
+                listState.requestScrollToItem(index, offset)
+            } else {
+                listState.requestScrollToItem(0)
+            }
+        }
+        previous.rows = rows
+        previous.resetKey = resetKey
+    }
+    return listState
 }
 
 @Composable

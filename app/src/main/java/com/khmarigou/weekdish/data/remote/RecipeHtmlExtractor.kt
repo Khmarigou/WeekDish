@@ -116,6 +116,8 @@ class RecipeHtmlExtractor {
 
     private fun extractInstructions(element: JsonElement?): List<String> = when (element) {
         is JsonPrimitive -> element.contentOrNull
+            ?.let { Parser.unescapeEntities(it, false) }
+            ?.replace(lineBreakTagsRegex, "\n")
             ?.lineSequence()
             ?.map { it.trim() }
             ?.filter { it.isNotEmpty() }
@@ -248,9 +250,27 @@ class RecipeHtmlExtractor {
         }.getOrNull()
     }
 
-    private fun String.cleanHtml(): String =
-        Parser.unescapeEntities(this, false)
+    /**
+     * Turns a JSON-LD or HTML fragment into plain text: decodes entities and drops tags such as
+     * `<em>`, `<a>` or `<br>`. Repeated because some sites encode their markup twice (`&amp;lt;em&amp;gt;`).
+     */
+    private fun String.cleanHtml(): String {
+        var text = this
+        for (pass in 1..MAX_DECODING_PASSES) {
+            val decoded = Jsoup.parse(text).text()
+            if (decoded == text) break
+            text = decoded
+        }
+        return text
             .replace('\u00A0', ' ')
-            .replace(Regex("\\s+"), " ")
+            .replace(whitespaceRegex, " ")
             .trim()
+    }
+
+    private companion object {
+        const val MAX_DECODING_PASSES = 3
+        val whitespaceRegex = Regex("\\s+")
+        // Tags that separate steps when a site puts all instructions in one string.
+        val lineBreakTagsRegex = Regex("(?i)<br\\s*/?>|</p>|</li>")
+    }
 }
