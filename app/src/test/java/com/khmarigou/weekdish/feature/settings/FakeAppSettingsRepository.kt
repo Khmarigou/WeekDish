@@ -1,6 +1,7 @@
 package com.khmarigou.weekdish.feature.settings
 
 import com.khmarigou.weekdish.domain.model.AppSettings
+import com.khmarigou.weekdish.domain.model.RecipeViewMode
 import com.khmarigou.weekdish.domain.model.ThemeMode
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
 import kotlinx.coroutines.flow.Flow
@@ -17,4 +18,6 @@ class FakeAppSettingsRepository(initial: AppSettings = AppSettings()) : AppSetti
     override suspend fun setDynamicColor(enabled: Boolean) = settings.update { it.copy(dynamicColor = enabled) }
 
     override suspend fun setDefaultServings(servings: Int) = settings.update { it.copy(defaultServings = servings) }
+
+    override suspend fun setRecipeViewMode(mode: RecipeViewMode) = settings.update { it.copy(recipeViewMode = mode) }
 }

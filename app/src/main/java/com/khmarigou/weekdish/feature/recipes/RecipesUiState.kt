@@ -2,6 +2,7 @@ package com.khmarigou.weekdish.feature.recipes
 
 import com.khmarigou.weekdish.domain.model.ImportFailureReason
 import com.khmarigou.weekdish.domain.model.Recipe
+import com.khmarigou.weekdish.domain.model.RecipeViewMode
 
 data class RecipesUiState(
     val recipes: List<Recipe> = emptyList(),
@@ -9,6 +10,7 @@ data class RecipesUiState(
     val searchQuery: String = "",
     val selectedTag: String? = null,
     val hasAnyRecipes: Boolean = false,
+    val viewMode: RecipeViewMode = RecipeViewMode.GRID,
     val showImportDialog: Boolean = false,
     val importUrl: String = "",
     val isImporting: Boolean = false,

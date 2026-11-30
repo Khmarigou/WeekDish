@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.khmarigou.weekdish.domain.model.AppSettings
+import com.khmarigou.weekdish.domain.model.RecipeViewMode
 import com.khmarigou.weekdish.domain.model.ThemeMode
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
 import kotlinx.coroutines.flow.Flow
@@ -26,7 +27,10 @@ class DataStoreAppSettingsRepository(
                     ?: defaults.themeMode,
                 dynamicColor = preferences[DYNAMIC_COLOR] ?: defaults.dynamicColor,
                 defaultServings = preferences[DEFAULT_SERVINGS]?.coerceIn(MIN_SERVINGS, MAX_SERVINGS)
-                    ?: defaults.defaultServings
+                    ?: defaults.defaultServings,
+                recipeViewMode = preferences[RECIPE_VIEW_MODE]
+                    ?.let { runCatching { RecipeViewMode.valueOf(it) }.getOrNull() }
+                    ?: defaults.recipeViewMode
             )
         }
         .distinctUntilChanged()
@@ -43,11 +47,16 @@ class DataStoreAppSettingsRepository(
         dataStore.edit { it[DEFAULT_SERVINGS] = servings.coerceIn(MIN_SERVINGS, MAX_SERVINGS) }
     }
 
+    override suspend fun setRecipeViewMode(mode: RecipeViewMode) {
+        dataStore.edit { it[RECIPE_VIEW_MODE] = mode.name }
+    }
+
     private companion object {
         const val MIN_SERVINGS = 1
         const val MAX_SERVINGS = 50
         val THEME_MODE = stringPreferencesKey("settings_theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("settings_dynamic_color")
         val DEFAULT_SERVINGS = intPreferencesKey("settings_default_servings")
+        val RECIPE_VIEW_MODE = stringPreferencesKey("settings_recipe_view_mode")
     }
 }

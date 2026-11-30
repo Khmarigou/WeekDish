@@ -12,8 +12,11 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -24,8 +27,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.outlined.Search
@@ -69,6 +74,7 @@ import com.khmarigou.weekdish.core.ui.SoftTextField
 import com.khmarigou.weekdish.core.ui.recipeTitleScrimBrush
 import com.khmarigou.weekdish.domain.model.ImportFailureReason
 import com.khmarigou.weekdish.domain.model.Recipe
+import com.khmarigou.weekdish.domain.model.RecipeViewMode
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -100,6 +106,7 @@ fun RecipesScreen(
         onImportUrlChange = viewModel::onImportUrlChange,
         onSubmitImport = viewModel::onSubmitImport,
         onSettingsClick = onSettingsClick,
+        onToggleViewMode = viewModel::onToggleViewMode,
         modifier = modifier
     )
 }
@@ -116,7 +123,8 @@ fun RecipesScreenContent(
     onDismissImportDialog: () -> Unit = {},
     onImportUrlChange: (String) -> Unit = {},
     onSubmitImport: () -> Unit = {},
-    onSettingsClick: () -> Unit = {}
+    onSettingsClick: () -> Unit = {},
+    onToggleViewMode: () -> Unit = {}
 ) {
     var addMenuExpanded by remember { mutableStateOf(false) }
 
@@ -156,6 +164,18 @@ fun RecipesScreenContent(
                     )
                 } else {
                     Spacer(modifier = Modifier.weight(1f))
+                }
+                if (uiState.hasAnyRecipes) {
+                    IconButton(onClick = onToggleViewMode) {
+                        // The icon shows the layout the button switches to.
+                        val showGrid = uiState.viewMode == RecipeViewMode.LIST
+                        Icon(
+                            imageVector = if (showGrid) Icons.Outlined.GridView else Icons.AutoMirrored.Outlined.ViewList,
+                            contentDescription = stringResource(
+                                if (showGrid) R.string.recipes_view_grid_cd else R.string.recipes_view_list_cd
+                            )
+                        )
+                    }
                 }
                 IconButton(onClick = onSettingsClick) {
                     Icon(
@@ -207,23 +227,36 @@ fun RecipesScreenContent(
                     modifier = Modifier.weight(1f)
                 )
             } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 6.dp,
-                        bottom = 96.dp
-                    ),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(uiState.recipes, key = { it.id }) { recipe ->
-                        RecipeGridCard(
-                            recipe = recipe,
-                            onClick = { onRecipeClick(recipe.id) }
-                        )
+                when (uiState.viewMode) {
+                    RecipeViewMode.GRID -> LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 6.dp,
+                            bottom = 96.dp
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(uiState.recipes, key = { it.id }) { recipe ->
+                            RecipeGridCard(
+                                recipe = recipe,
+                                onClick = { onRecipeClick(recipe.id) }
+                            )
+                        }
+                    }
+                    RecipeViewMode.LIST -> LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 96.dp)
+                    ) {
+                        items(uiState.recipes, key = { it.id }) { recipe ->
+                            RecipeListRow(
+                                recipe = recipe,
+                                onClick = { onRecipeClick(recipe.id) }
+                            )
+                        }
                     }
                 }
             }
@@ -410,6 +443,40 @@ private fun RecipeGridCard(
     }
 }
 
+@Composable
+private fun RecipeListRow(
+    recipe: Recipe,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+        ) {
+            RecipeVisualBackground(seed = recipe.id, imageUri = recipe.imageUri)
+        }
+        Spacer(modifier = Modifier.width(14.dp))
+        Text(
+            text = recipe.title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun RecipesScreenEmptyPreview() {
@@ -435,6 +502,28 @@ private fun RecipesScreenGridPreview() {
                 recipes = listOf(
                     Recipe(id = 1L, title = "Pâtes aux légumes grillés"),
                     Recipe(id = 2L, title = "Quiche lorraine maison"),
+                    Recipe(id = 3L, title = "Velouté de potimarron")
+                )
+            ),
+            onSearchQueryChange = {},
+            onTagSelected = {},
+            onRecipeClick = {},
+            onAddRecipeClick = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun RecipesScreenListPreview() {
+    WeekDishTheme {
+        RecipesScreenContent(
+            uiState = RecipesUiState(
+                hasAnyRecipes = true,
+                viewMode = RecipeViewMode.LIST,
+                recipes = listOf(
+                    Recipe(id = 1L, title = "Pâtes aux légumes grillés"),
+                    Recipe(id = 2L, title = "Quiche lorraine maison avec une salade verte et des noix"),
                     Recipe(id = 3L, title = "Velouté de potimarron")
                 )
             ),

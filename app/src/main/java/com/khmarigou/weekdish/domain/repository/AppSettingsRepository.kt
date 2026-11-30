@@ -1,6 +1,7 @@
 package com.khmarigou.weekdish.domain.repository
 
 import com.khmarigou.weekdish.domain.model.AppSettings
+import com.khmarigou.weekdish.domain.model.RecipeViewMode
 import com.khmarigou.weekdish.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 
@@ -12,4 +13,6 @@ interface AppSettingsRepository {
     suspend fun setDynamicColor(enabled: Boolean)
 
     suspend fun setDefaultServings(servings: Int)
+
+    suspend fun setRecipeViewMode(mode: RecipeViewMode)
 }

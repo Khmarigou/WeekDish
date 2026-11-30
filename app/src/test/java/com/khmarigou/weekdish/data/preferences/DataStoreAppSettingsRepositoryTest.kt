@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import com.khmarigou.weekdish.domain.model.AppSettings
+import com.khmarigou.weekdish.domain.model.RecipeViewMode
 import com.khmarigou.weekdish.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,9 +43,11 @@ class DataStoreAppSettingsRepositoryTest {
         repository.setThemeMode(ThemeMode.DARK)
         repository.setDynamicColor(false)
         repository.setDefaultServings(120)
+        repository.setRecipeViewMode(RecipeViewMode.LIST)
         excluded.setExcludedTags(setOf("Dessert"))
 
         val saved = repository.observeSettings().first()
+        assertEquals(RecipeViewMode.LIST, saved.recipeViewMode)
         assertEquals(ThemeMode.DARK, saved.themeMode)
         assertFalse(saved.dynamicColor)
         assertEquals(50, saved.defaultServings)

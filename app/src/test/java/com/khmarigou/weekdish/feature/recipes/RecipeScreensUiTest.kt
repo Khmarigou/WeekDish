@@ -16,6 +16,7 @@ import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.units.MeasurementUnit
 import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.model.RecipeStep
+import com.khmarigou.weekdish.domain.model.RecipeViewMode
 import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailContent
 import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailUiState
 import com.khmarigou.weekdish.feature.recipes.detail.ScaledIngredientUi
@@ -34,6 +35,37 @@ class RecipeScreensUiTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun `RecipesScreenContent list mode shows one line per recipe and toggles back to grid`() {
+        var toggled = false
+        var openedId: Long? = null
+        composeRule.setContent {
+            WeekDishTheme {
+                RecipesScreenContent(
+                    uiState = RecipesUiState(
+                        hasAnyRecipes = true,
+                        viewMode = RecipeViewMode.LIST,
+                        recipes = listOf(
+                            Recipe(id = 7L, title = "Velouté de potimarron"),
+                            Recipe(id = 8L, title = "Quiche lorraine")
+                        )
+                    ),
+                    onSearchQueryChange = {},
+                    onTagSelected = {},
+                    onRecipeClick = { openedId = it },
+                    onAddRecipeClick = {},
+                    onToggleViewMode = { toggled = true }
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Velouté de potimarron").assertIsDisplayed().performClick()
+        assertEquals(7L, openedId)
+
+        composeRule.onNodeWithContentDescription("Afficher les recettes en grille").performClick()
+        assertTrue(toggled)
+    }
 
     @Test
     fun `RecipesScreenContent add button opens menu for manual and web import`() {
