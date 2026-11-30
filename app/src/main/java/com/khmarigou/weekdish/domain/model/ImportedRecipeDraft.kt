@@ -6,7 +6,6 @@ data class ImportedRecipeDraft(
     val baseServings: Int = 4,
     val prepTimeMinutes: Int = 0,
     val cookTimeMinutes: Int = 0,
-    val tags: List<String> = emptyList(),
     val rawIngredientLines: List<String> = emptyList(),
     val steps: List<String> = emptyList(),
     val imageUri: String? = null,

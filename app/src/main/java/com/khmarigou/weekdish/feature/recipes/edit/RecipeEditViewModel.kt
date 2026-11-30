@@ -82,8 +82,7 @@ class RecipeEditViewModel(
                         description = draft.description,
                         baseServings = draft.baseServings,
                         prepTimeText = draft.prepTimeMinutes.takeIf { it > 0 }?.toString().orEmpty(),
-                        cookTimeText = draft.cookTimeMinutes.takeIf { it > 0 }?.toString().orEmpty(),
-                        selectedTags = draft.tags
+                        cookTimeText = draft.cookTimeMinutes.takeIf { it > 0 }?.toString().orEmpty()
                     )
                 }
             }

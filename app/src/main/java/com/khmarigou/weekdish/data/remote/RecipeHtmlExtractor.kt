@@ -100,7 +100,6 @@ class RecipeHtmlExtractor {
 
         val imageUri = extractImageUrl(obj["image"], sourceUrl)
             ?: extractOgImage(document, sourceUrl)
-        val tags = extractTags(obj)
 
         return ImportedRecipeDraft(
             title = title,
@@ -108,7 +107,6 @@ class RecipeHtmlExtractor {
             baseServings = servings,
             prepTimeMinutes = prepMinutes,
             cookTimeMinutes = cookMinutes,
-            tags = tags,
             rawIngredientLines = ingredients,
             steps = steps,
             imageUri = imageUri,
@@ -148,18 +146,6 @@ class RecipeHtmlExtractor {
             candidate.takeIf { it.isNotBlank() }?.let { resolveUrl(it, baseUrl) }
         }
         else -> null
-    }
-
-    private fun extractTags(obj: JsonObject): List<String> {
-        val categories = extractStringList(obj["recipeCategory"])
-        val cuisines = extractStringList(obj["recipeCuisine"])
-        val keywords = extractStringList(obj["keywords"])
-            .flatMap { it.split(',') }
-        return (categories + cuisines + keywords)
-            .map { it.cleanHtml() }
-            .filter { it.length in 2..28 }
-            .distinctBy { it.lowercase() }
-            .take(5)
     }
 
     private fun extractString(element: JsonElement?): String = when (element) {
@@ -217,7 +203,6 @@ class RecipeHtmlExtractor {
             baseServings = servings,
             prepTimeMinutes = prepMinutes,
             cookTimeMinutes = cookMinutes,
-            tags = emptyList(),
             rawIngredientLines = ingredients,
             steps = steps,
             imageUri = imageUri,

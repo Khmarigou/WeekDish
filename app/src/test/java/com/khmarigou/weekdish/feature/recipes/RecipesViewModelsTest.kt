@@ -216,7 +216,6 @@ class RecipesViewModelsTest {
                     baseServings = 6,
                     prepTimeMinutes = 20,
                     cookTimeMinutes = 35,
-                    tags = listOf("Dessert"),
                     rawIngredientLines = listOf("6 pommes", "100 g de sucre"),
                     steps = listOf("Caraméliser les pommes.", "Cuire au four."),
                     imageUri = "https://example.com/tatin.jpg",
@@ -235,6 +234,8 @@ class RecipesViewModelsTest {
         assertEquals("Tarte tatin", viewModel.uiState.value.title)
         assertEquals(6, viewModel.uiState.value.baseServings)
         assertEquals("6 pommes\n100 g de sucre", viewModel.uiState.value.ingredientsText)
+        // Site tags are no longer imported: the user picks their own.
+        assertTrue(viewModel.uiState.value.selectedTags.isEmpty())
 
         viewModel.onSave()
         advanceUntilIdle()

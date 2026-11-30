@@ -61,7 +61,6 @@ class RecipeHtmlExtractorTest {
             listOf("Préchauffer le four à 180 °C.", "Mélanger tous les ingrédients."),
             draft.steps
         )
-        assertEquals(listOf("Plat principal", "Rapide", "Végétarien"), draft.tags)
     }
 
     @Test
