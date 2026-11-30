@@ -153,6 +153,20 @@ class MealPlanDaoAndMigrationTest {
     }
 
     @Test
+    fun `meal servings override is stored, clamped and cleared`() = runTest {
+        val gratin = recipeRepository.saveRecipe(Recipe(title = "Gratin"))
+        repository.setMeal(week, mondayDinner, gratin, locked = false, servingsOverride = 6)
+        val meal = repository.observeWeek(week).first().meals.single()
+        assertEquals(6, meal.servingsOverride)
+
+        repository.setMealServings(meal.id, 99)
+        assertEquals(50, repository.observeWeek(week).first().meals.single().servingsOverride)
+
+        repository.setMealServings(meal.id, null)
+        assertEquals(null, repository.observeWeek(week).first().meals.single().servingsOverride)
+    }
+
+    @Test
     fun `removing a meal or deleting its recipe clears the slot`() = runTest {
         val gratin = recipeRepository.saveRecipe(Recipe(title = "Gratin"))
         val risotto = recipeRepository.saveRecipe(Recipe(title = "Risotto"))

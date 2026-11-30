@@ -8,6 +8,7 @@ import com.khmarigou.weekdish.domain.model.PlannedMeal
 import com.khmarigou.weekdish.domain.planner.GenerateWeekPlanUseCase
 import com.khmarigou.weekdish.domain.planner.GenerationOutcome
 import com.khmarigou.weekdish.domain.planner.MealPlanFilters
+import com.khmarigou.weekdish.domain.planner.ReplaceMealUseCase
 import com.khmarigou.weekdish.domain.planner.startOfWeek
 import com.khmarigou.weekdish.domain.repository.MealPlanRepository
 import com.khmarigou.weekdish.domain.repository.PlannerPreferencesRepository
@@ -31,6 +32,7 @@ class PlannerViewModel(
     recipeRepository: RecipeRepository,
     private val plannerPreferences: PlannerPreferencesRepository,
     private val generateWeekPlan: GenerateWeekPlanUseCase,
+    private val replaceMeal: ReplaceMealUseCase,
     clock: Clock
 ) : ViewModel() {
 
@@ -216,6 +218,31 @@ class PlannerViewModel(
 
     fun onToggleLock(meal: PlannedMeal) {
         launchSafely { mealPlanRepository.setMealLocked(meal.id, !meal.locked) }
+    }
+
+    fun onReplaceRandomly(meal: PlannedMeal) {
+        selectedMealId.value = null
+        val targetWeek = uiState.value.weekStart
+        launchSafely {
+            if (!replaceMeal(targetWeek, meal)) {
+                message.value = PlannerMessage.NO_OTHER_RECIPE
+            }
+        }
+    }
+
+    fun onIncrementMealServings(meal: PlannedMeal) = changeMealServings(meal, 1)
+
+    fun onDecrementMealServings(meal: PlannedMeal) = changeMealServings(meal, -1)
+
+    /** Stores an override only when it differs from the week default, so the meal keeps following it otherwise. */
+    private fun changeMealServings(meal: PlannedMeal, delta: Int) {
+        val weekDefault = uiState.value.defaultServings
+        val current = meal.servingsOverride ?: weekDefault
+        val target = (current + delta).coerceIn(1, 50)
+        if (target == current) return
+        launchSafely {
+            mealPlanRepository.setMealServings(meal.id, target.takeIf { it != weekDefault })
+        }
     }
 
     fun onRemoveMeal(meal: PlannedMeal) {

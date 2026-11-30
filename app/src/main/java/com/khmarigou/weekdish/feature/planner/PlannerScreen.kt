@@ -31,12 +31,15 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Button
@@ -60,13 +63,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -106,6 +113,10 @@ data class PlannerActions(
     val onDismissMealSheet: () -> Unit = {},
     val onToggleLock: (PlannedMeal) -> Unit = {},
     val onRemoveMeal: (PlannedMeal) -> Unit = {},
+    val onOpenRecipe: (PlannedMeal) -> Unit = {},
+    val onReplaceRandomly: (PlannedMeal) -> Unit = {},
+    val onIncrementMealServings: (PlannedMeal) -> Unit = {},
+    val onDecrementMealServings: (PlannedMeal) -> Unit = {},
     val onEmptySlotClick: (MealSlot) -> Unit = {},
     val onChooseOtherRecipe: (PlannedMeal) -> Unit = {},
     val onPickerQueryChange: (String) -> Unit = {},
@@ -117,11 +128,21 @@ data class PlannerActions(
 @Composable
 fun PlannerScreen(
     modifier: Modifier = Modifier,
+    onOpenRecipe: (recipeId: Long, servings: Int) -> Unit = { _, _ -> },
     viewModel: PlannerViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val currentOnOpenRecipe by rememberUpdatedState(onOpenRecipe)
     val actions = remember(viewModel) {
         PlannerActions(
+            onOpenRecipe = { meal ->
+                val servings = viewModel.uiState.value.servingsFor(meal)
+                viewModel.onDismissMealSheet()
+                currentOnOpenRecipe(meal.recipeId, servings)
+            },
+            onReplaceRandomly = viewModel::onReplaceRandomly,
+            onIncrementMealServings = viewModel::onIncrementMealServings,
+            onDecrementMealServings = viewModel::onDecrementMealServings,
             onPreviousWeek = viewModel::onPreviousWeek,
             onNextWeek = viewModel::onNextWeek,
             onGoToCurrentWeek = viewModel::onGoToCurrentWeek,
@@ -233,7 +254,12 @@ fun PlannerScreenContent(
                 enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
             )
         ) {
-            MealActionsSheetContent(meal = selectedMeal, actions = actions)
+            MealActionsSheetContent(
+                meal = selectedMeal,
+                servings = uiState.servingsFor(selectedMeal),
+                weekDefaultServings = uiState.defaultServings,
+                actions = actions
+            )
         }
     }
 
@@ -398,6 +424,14 @@ private fun MealCard(
                     .align(Alignment.BottomStart)
                     .padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
             )
+            meal.servingsOverride?.let { servings ->
+                ServingsBadge(
+                    servings = servings,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(10.dp)
+                )
+            }
             IconButton(
                 onClick = onToggleLock,
                 modifier = Modifier.align(Alignment.TopEnd)
@@ -420,6 +454,28 @@ private fun MealCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ServingsBadge(servings: Int, modifier: Modifier = Modifier) {
+    val description = pluralStringResource(R.plurals.planner_servings_badge_cd, servings, servings)
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = 0.55f))
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+            .semantics(mergeDescendants = true) { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Person,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(14.dp)
+        )
+        Spacer(modifier = Modifier.width(2.dp))
+        Text(text = servings.toString(), style = MaterialTheme.typography.labelMedium, color = Color.White)
     }
 }
 
@@ -642,9 +698,15 @@ private fun SectionLabel(@StringRes textRes: Int) {
 }
 
 @Composable
-private fun MealActionsSheetContent(meal: PlannedMeal, actions: PlannerActions) {
+fun MealActionsSheetContent(
+    meal: PlannedMeal,
+    servings: Int,
+    weekDefaultServings: Int,
+    actions: PlannerActions,
+    modifier: Modifier = Modifier
+) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(bottom = 24.dp)
             .navigationBarsPadding()
@@ -653,6 +715,51 @@ private fun MealActionsSheetContent(meal: PlannedMeal, actions: PlannerActions) 
             text = meal.recipeTitle,
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.planner_meal_servings),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                if (meal.servingsOverride != null) {
+                    Text(
+                        text = stringResource(R.string.planner_meal_servings_default, weekDefaultServings),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            IconButton(onClick = { actions.onDecrementMealServings(meal) }, enabled = servings > 1) {
+                Icon(
+                    imageVector = Icons.Rounded.Remove,
+                    contentDescription = stringResource(R.string.planner_meal_decrease_servings_cd)
+                )
+            }
+            Text(text = servings.toString(), style = MaterialTheme.typography.titleMedium)
+            IconButton(onClick = { actions.onIncrementMealServings(meal) }) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = stringResource(R.string.planner_meal_increase_servings_cd)
+                )
+            }
+        }
+
+        SheetAction(
+            icon = Icons.Outlined.RestaurantMenu,
+            label = stringResource(R.string.planner_open_recipe),
+            onClick = { actions.onOpenRecipe(meal) }
+        )
+        SheetAction(
+            icon = Icons.Rounded.Casino,
+            label = stringResource(R.string.planner_replace_random),
+            onClick = { actions.onReplaceRandomly(meal) }
         )
         SheetAction(
             icon = Icons.Rounded.SwapHoriz,
@@ -832,6 +939,7 @@ private fun PlannerMessage.textRes(): Int = when (this) {
     PlannerMessage.GENERATED -> R.string.planner_message_generated
     PlannerMessage.GENERATED_WITH_DUPLICATES -> R.string.planner_message_duplicates
     PlannerMessage.NO_RECIPES -> R.string.planner_message_no_recipes
+    PlannerMessage.NO_OTHER_RECIPE -> R.string.planner_message_no_other_recipe
     PlannerMessage.ERROR -> R.string.planner_message_error
 }
 
@@ -870,6 +978,19 @@ private fun PlannerScreenPreview() {
                 weekStart = previewWeekStart,
                 meals = previewMeals
             ),
+            actions = PlannerActions()
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun MealActionsSheetPreview() {
+    WeekDishTheme {
+        MealActionsSheetContent(
+            meal = previewMeals.values.first().copy(servingsOverride = 6),
+            servings = 6,
+            weekDefaultServings = 2,
             actions = PlannerActions()
         )
     }

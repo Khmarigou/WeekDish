@@ -68,8 +68,9 @@ fun RecipeDetailScreen(
     onBackClick: () -> Unit,
     onEditClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: RecipeDetailViewModel = koinViewModel(key = "detail_$recipeId") {
-        parametersOf(recipeId)
+    initialServings: Int = 0,
+    viewModel: RecipeDetailViewModel = koinViewModel(key = "detail_${recipeId}_$initialServings") {
+        parametersOf(recipeId, initialServings)
     }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()

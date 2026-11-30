@@ -19,7 +19,9 @@ data class PlannerUiState(
     val selectedMeal: PlannedMeal? = null,
     val picker: RecipePickerState? = null,
     val message: PlannerMessage? = null
-)
+) {
+    fun servingsFor(meal: PlannedMeal): Int = meal.servingsOverride ?: defaultServings
+}
 
 data class RecipePickerState(
     val slot: MealSlot,
@@ -40,5 +42,6 @@ enum class PlannerMessage {
     GENERATED,
     GENERATED_WITH_DUPLICATES,
     NO_RECIPES,
+    NO_OTHER_RECIPE,
     ERROR
 }

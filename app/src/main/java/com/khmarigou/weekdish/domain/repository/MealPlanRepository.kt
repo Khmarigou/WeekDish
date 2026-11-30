@@ -22,9 +22,18 @@ interface MealPlanRepository {
     )
 
     /** Puts [recipeId] in [slot] of the week, replacing any meal already planned there. */
-    suspend fun setMeal(weekStart: LocalDate, slot: MealSlot, recipeId: Long, locked: Boolean)
+    suspend fun setMeal(
+        weekStart: LocalDate,
+        slot: MealSlot,
+        recipeId: Long,
+        locked: Boolean,
+        servingsOverride: Int? = null
+    )
 
     suspend fun setMealLocked(mealId: Long, locked: Boolean)
+
+    /** [servings] overrides the week's default for this meal; null goes back to the default. */
+    suspend fun setMealServings(mealId: Long, servings: Int?)
 
     suspend fun removeMeal(mealId: Long)
 }

@@ -48,6 +48,9 @@ interface MealPlanDao {
     @Query("UPDATE planned_meals SET locked = :locked WHERE id = :mealId")
     suspend fun setLocked(mealId: Long, locked: Boolean)
 
+    @Query("UPDATE planned_meals SET servingsOverride = :servings WHERE id = :mealId")
+    suspend fun setServingsOverride(mealId: Long, servings: Int?)
+
     @Query("DELETE FROM planned_meals WHERE id = :mealId")
     suspend fun deleteMeal(mealId: Long)
 }

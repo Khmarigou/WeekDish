@@ -14,10 +14,11 @@ import kotlinx.coroutines.launch
 
 class RecipeDetailViewModel(
     private val recipeId: Long,
+    initialServings: Int,
     private val recipeRepository: RecipeRepository
 ) : ViewModel() {
 
-    private val desiredServingsOverride = MutableStateFlow<Int?>(null)
+    private val desiredServingsOverride = MutableStateFlow(initialServings.takeIf { it > 0 })
     private val showDeleteDialog = MutableStateFlow(false)
     private val isDeleted = MutableStateFlow(false)
 

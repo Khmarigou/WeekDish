@@ -112,6 +112,18 @@
     <string name="planner_generator_excluded_tags">Tags à exclure</string>
     <string name="planner_generator_excluded_hint">Ces recettes ne seront jamais proposées (ex. desserts). Choix mémorisé.</string>
     <string name="planner_choose_other_recipe">Choisir un autre plat</string>
+    <string name="planner_open_recipe">Voir la recette</string>
+    <string name="planner_replace_random">Remplacer au hasard</string>
+    <string name="planner_meal_servings">Personnes pour ce repas</string>
+    <string name="planner_meal_servings_default">Par défaut pour la semaine : %1$d</string>
+    <string name="planner_meal_decrease_servings_cd">Diminuer le nombre de personnes pour ce repas</string>
+    <string name="planner_meal_increase_servings_cd">Augmenter le nombre de personnes pour ce repas</string>
+    <string name="planner_message_no_other_recipe">Aucune autre recette disponible.</string>
+    <plurals name="planner_servings_badge_cd">
+        <item quantity="one">%1$d personne</item>
+        <item quantity="many">%1$d personnes</item>
+        <item quantity="other">%1$d personnes</item>
+    </plurals>
     <string name="planner_picker_title">Choisir un plat</string>
     <string name="planner_picker_slot">%1$s · %2$s</string>
     <string name="planner_picker_search">Rechercher une recette…</string>

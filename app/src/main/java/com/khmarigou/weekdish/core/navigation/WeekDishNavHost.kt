@@ -85,6 +85,7 @@ fun WeekDishNavHost(
             val route = backStackEntry.toRoute<RecipeDetailRoute>()
             RecipeDetailScreen(
                 recipeId = route.recipeId,
+                initialServings = route.servings,
                 onBackClick = { navController.popBackStack() },
                 onEditClick = { recipeId ->
                     navController.navigate(RecipeEditRoute(recipeId))
@@ -101,7 +102,11 @@ fun WeekDishNavHost(
             )
         }
         composable<PlannerRoute> {
-            PlannerScreen()
+            PlannerScreen(
+                onOpenRecipe = { recipeId, servings ->
+                    navController.navigate(RecipeDetailRoute(recipeId, servings))
+                }
+            )
         }
         composable<ShoppingRoute> {
             ShoppingScreen()

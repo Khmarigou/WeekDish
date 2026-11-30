@@ -5,6 +5,7 @@ import com.khmarigou.weekdish.data.repository.RoomPantryRepository
 import com.khmarigou.weekdish.data.repository.RoomRecipeRepository
 import com.khmarigou.weekdish.domain.planner.GenerateWeekPlanUseCase
 import com.khmarigou.weekdish.domain.planner.MealPlanGenerator
+import com.khmarigou.weekdish.domain.planner.ReplaceMealUseCase
 import com.khmarigou.weekdish.domain.repository.MealPlanRepository
 import com.khmarigou.weekdish.domain.repository.PantryRepository
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
@@ -38,13 +39,15 @@ val appModule = module {
     single<Random> { Random.Default }
     singleOf(::MealPlanGenerator)
     factoryOf(::GenerateWeekPlanUseCase)
+    factoryOf(::ReplaceMealUseCase)
 
     viewModelOf(::RecipesViewModel)
     viewModelOf(::PantryViewModel)
     viewModelOf(::PlannerViewModel)
-    viewModel { (recipeId: Long) ->
+    viewModel { (recipeId: Long, initialServings: Int) ->
         RecipeDetailViewModel(
             recipeId = recipeId,
+            initialServings = initialServings,
             recipeRepository = get()
         )
     }

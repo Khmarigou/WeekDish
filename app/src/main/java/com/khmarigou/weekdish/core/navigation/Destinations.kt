@@ -19,7 +19,11 @@ import kotlin.reflect.KClass
 data object RecipesRoute
 
 @Serializable
-data class RecipeDetailRoute(val recipeId: Long)
+data class RecipeDetailRoute(
+    val recipeId: Long,
+    /** Servings to display initially, e.g. those of a planned meal; 0 uses the recipe's base servings. */
+    val servings: Int = 0
+)
 
 @Serializable
 data class RecipeEditRoute(

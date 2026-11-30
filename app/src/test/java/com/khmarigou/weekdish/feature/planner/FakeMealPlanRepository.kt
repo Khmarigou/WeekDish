@@ -48,7 +48,13 @@ class FakeMealPlanRepository(
         }
     }
 
-    override suspend fun setMeal(weekStart: LocalDate, slot: MealSlot, recipeId: Long, locked: Boolean) {
+    override suspend fun setMeal(
+        weekStart: LocalDate,
+        slot: MealSlot,
+        recipeId: Long,
+        locked: Boolean,
+        servingsOverride: Int?
+    ) {
         weeks.update { all ->
             val current = weekOf(weekStart, all)
             val meal = PlannedMeal(
@@ -56,6 +62,7 @@ class FakeMealPlanRepository(
                 slot = slot,
                 recipeId = recipeId,
                 recipeTitle = recipeTitles[recipeId].orEmpty(),
+                servingsOverride = servingsOverride,
                 locked = locked
             )
             val meals = (current.meals.filterNot { it.slot == slot } + meal).sortedBy { it.slot }
@@ -65,6 +72,10 @@ class FakeMealPlanRepository(
 
     override suspend fun setMealLocked(mealId: Long, locked: Boolean) = updateMeals { meals ->
         meals.map { if (it.id == mealId) it.copy(locked = locked) else it }
+    }
+
+    override suspend fun setMealServings(mealId: Long, servings: Int?) = updateMeals { meals ->
+        meals.map { if (it.id == mealId) it.copy(servingsOverride = servings) else it }
     }
 
     override suspend fun removeMeal(mealId: Long) = updateMeals { meals -> meals.filterNot { it.id == mealId } }

@@ -155,7 +155,7 @@ class RecipesViewModelsTest {
             coEvery { deleteRecipe(10L) } returns Unit
         }
 
-        val viewModel = RecipeDetailViewModel(10L, repository)
+        val viewModel = RecipeDetailViewModel(10L, 0, repository)
         viewModel.uiState.test {
             skipItems(1)
             val loaded = awaitItem()
@@ -176,6 +176,30 @@ class RecipesViewModelsTest {
             val deletedState = expectMostRecentItem()
             assertTrue(deletedState.isDeleted)
             coVerify { repository.deleteRecipe(10L) }
+        }
+    }
+
+    @Test
+    fun `RecipeDetailViewModel starts with the servings of a planned meal`() = runTest {
+        val recipe = Recipe(
+            id = 11L,
+            title = "Gratin",
+            baseServings = 4,
+            ingredients = listOf(
+                RecipeIngredient(ingredient = Ingredient(name = "Pommes de terre"), quantity = 1000.0, unit = MeasurementUnit.GRAM)
+            )
+        )
+        val repository = mockk<RecipeRepository> {
+            every { observeRecipe(11L) } returns MutableStateFlow(recipe)
+        }
+
+        val viewModel = RecipeDetailViewModel(11L, 6, repository)
+        viewModel.uiState.test {
+            skipItems(1)
+            val loaded = awaitItem()
+            assertEquals(6, loaded.desiredServings)
+            assertEquals(1.5, requireNotNull(loaded.scaledIngredients.single().quantity), 0.001)
+            assertEquals(MeasurementUnit.KILOGRAM, loaded.scaledIngredients.single().unit)
         }
     }
 

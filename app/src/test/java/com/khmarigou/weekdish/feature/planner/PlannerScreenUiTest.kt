@@ -16,6 +16,7 @@ import com.khmarigou.weekdish.domain.model.MealType
 import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.planner.GenerateWeekPlanUseCase
 import com.khmarigou.weekdish.domain.planner.MealPlanGenerator
+import com.khmarigou.weekdish.domain.planner.ReplaceMealUseCase
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
 import io.mockk.every
 import io.mockk.mockk
@@ -53,6 +54,7 @@ class PlannerScreenUiTest {
             recipeRepository = recipeRepository,
             plannerPreferences = FakePlannerPreferencesRepository(),
             generateWeekPlan = GenerateWeekPlanUseCase(recipeRepository, mealPlanRepository, MealPlanGenerator(Random(2))),
+            replaceMeal = ReplaceMealUseCase(recipeRepository, mealPlanRepository, FakePlannerPreferencesRepository(), MealPlanGenerator(Random(2))),
             clock = Clock.fixed(Instant.parse("2026-12-02T10:00:00Z"), ZoneOffset.UTC)
         )
 
@@ -99,6 +101,7 @@ class PlannerScreenUiTest {
             recipeRepository = recipeRepository,
             plannerPreferences = FakePlannerPreferencesRepository(),
             generateWeekPlan = GenerateWeekPlanUseCase(recipeRepository, mealPlanRepository, MealPlanGenerator(Random(2))),
+            replaceMeal = ReplaceMealUseCase(recipeRepository, mealPlanRepository, FakePlannerPreferencesRepository(), MealPlanGenerator(Random(2))),
             clock = Clock.fixed(Instant.parse("2026-12-02T10:00:00Z"), ZoneOffset.UTC)
         )
         composeRule.setContent {

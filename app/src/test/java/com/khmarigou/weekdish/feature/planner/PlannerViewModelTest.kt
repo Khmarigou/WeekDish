@@ -5,6 +5,7 @@ import com.khmarigou.weekdish.domain.model.MealType
 import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.planner.GenerateWeekPlanUseCase
 import com.khmarigou.weekdish.domain.planner.MealPlanGenerator
+import com.khmarigou.weekdish.domain.planner.ReplaceMealUseCase
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
 import io.mockk.every
 import io.mockk.mockk
@@ -71,6 +72,7 @@ class PlannerViewModelTest {
             recipeRepository = recipeRepository,
             plannerPreferences = preferences,
             generateWeekPlan = GenerateWeekPlanUseCase(recipeRepository, mealPlanRepository, MealPlanGenerator(Random(11))),
+            replaceMeal = ReplaceMealUseCase(recipeRepository, mealPlanRepository, preferences, MealPlanGenerator(Random(11))),
             clock = clock
         )
         viewModel.uiState.launchIn(backgroundScope)
@@ -265,5 +267,65 @@ class PlannerViewModelTest {
 
         val week = repository.weeks.value.getValue(currentWeek)
         assertEquals(listOf(1L), week.meals.filter { it.slot == saturdayLunch }.map { it.recipeId })
+    }
+
+    @Test
+    fun `random replacement picks another allowed recipe and keeps lock and servings`() = runTest {
+        val withDessert = recipes + Recipe(id = 4L, title = "Fondant", tags = listOf("Dessert"))
+        val preferences = FakePlannerPreferencesRepository(initialExcluded = setOf("Dessert"))
+        val (viewModel, repository) = createViewModel(availableRecipes = withDessert, preferences = preferences)
+        val mondayDinner = MealSlot(DayOfWeek.MONDAY, MealType.DINNER)
+        val tuesdayDinner = MealSlot(DayOfWeek.TUESDAY, MealType.DINNER)
+        repository.setMeal(currentWeek, mondayDinner, 1L, locked = true, servingsOverride = 5)
+        repository.setMeal(currentWeek, tuesdayDinner, 2L, locked = false)
+        advanceUntilIdle()
+
+        viewModel.onReplaceRandomly(viewModel.uiState.value.meals.getValue(mondayDinner))
+        advanceUntilIdle()
+
+        val replaced = viewModel.uiState.value.meals.getValue(mondayDinner)
+        // 1 is the current recipe, 2 is already planned this week and 4 is an excluded dessert.
+        assertEquals(3L, replaced.recipeId)
+        assertTrue(replaced.locked)
+        assertEquals(5, replaced.servingsOverride)
+    }
+
+    @Test
+    fun `random replacement without alternative shows a message`() = runTest {
+        val single = listOf(Recipe(id = 1L, title = "Gratin"))
+        val (viewModel, repository) = createViewModel(availableRecipes = single)
+        val mondayDinner = MealSlot(DayOfWeek.MONDAY, MealType.DINNER)
+        repository.setMeal(currentWeek, mondayDinner, 1L, locked = false)
+        advanceUntilIdle()
+
+        viewModel.onReplaceRandomly(viewModel.uiState.value.meals.getValue(mondayDinner))
+        advanceUntilIdle()
+
+        assertEquals(PlannerMessage.NO_OTHER_RECIPE, viewModel.uiState.value.message)
+        assertEquals(1L, viewModel.uiState.value.meals.getValue(mondayDinner).recipeId)
+    }
+
+    @Test
+    fun `meal servings override only differs from the week default`() = runTest {
+        val (viewModel, repository) = createViewModel()
+        val mondayDinner = MealSlot(DayOfWeek.MONDAY, MealType.DINNER)
+        repository.setMeal(currentWeek, mondayDinner, 1L, locked = false)
+        advanceUntilIdle()
+        fun meal() = viewModel.uiState.value.meals.getValue(mondayDinner)
+
+        assertEquals(2, viewModel.uiState.value.servingsFor(meal()))
+        viewModel.onIncrementMealServings(meal())
+        advanceUntilIdle()
+        assertEquals(3, meal().servingsOverride)
+        assertEquals(3, viewModel.uiState.value.servingsFor(meal()))
+
+        viewModel.onDecrementMealServings(meal())
+        advanceUntilIdle()
+        assertNull(meal().servingsOverride)
+
+        // Without an override the meal follows the week default.
+        viewModel.onIncrementServings()
+        advanceUntilIdle()
+        assertEquals(3, viewModel.uiState.value.servingsFor(meal()))
     }
 }

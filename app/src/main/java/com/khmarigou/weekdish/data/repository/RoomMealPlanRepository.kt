@@ -60,18 +60,33 @@ class RoomMealPlanRepository(
         }
     }
 
-    override suspend fun setMeal(weekStart: LocalDate, slot: MealSlot, recipeId: Long, locked: Boolean) {
+    override suspend fun setMeal(
+        weekStart: LocalDate,
+        slot: MealSlot,
+        recipeId: Long,
+        locked: Boolean,
+        servingsOverride: Int?
+    ) {
         database.withTransaction {
             val epochDay = weekStart.toEpochDay()
             mealPlanDao.deleteMealAt(epochDay, slot.day.value, slot.mealType.name)
             mealPlanDao.insertMeals(
-                listOf(newPlannedMealEntity(weekStart, slot, recipeId).copy(locked = locked))
+                listOf(
+                    newPlannedMealEntity(weekStart, slot, recipeId).copy(
+                        locked = locked,
+                        servingsOverride = servingsOverride?.coerceIn(MIN_SERVINGS, MAX_SERVINGS)
+                    )
+                )
             )
         }
     }
 
     override suspend fun setMealLocked(mealId: Long, locked: Boolean) {
         mealPlanDao.setLocked(mealId, locked)
+    }
+
+    override suspend fun setMealServings(mealId: Long, servings: Int?) {
+        mealPlanDao.setServingsOverride(mealId, servings?.coerceIn(MIN_SERVINGS, MAX_SERVINGS))
     }
 
     override suspend fun removeMeal(mealId: Long) {
