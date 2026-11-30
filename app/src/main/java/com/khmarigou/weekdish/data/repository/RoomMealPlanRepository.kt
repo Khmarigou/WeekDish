@@ -1,0 +1,85 @@
+package com.khmarigou.weekdish.data.repository
+
+import androidx.room.withTransaction
+import com.khmarigou.weekdish.data.local.WeekDishDatabase
+import com.khmarigou.weekdish.data.local.dao.MealPlanDao
+import com.khmarigou.weekdish.data.local.entity.MealPlanWeekEntity
+import com.khmarigou.weekdish.data.local.mapper.encodeSlots
+import com.khmarigou.weekdish.data.local.mapper.newPlannedMealEntity
+import com.khmarigou.weekdish.data.local.mapper.toWeekPlan
+import com.khmarigou.weekdish.domain.model.MealSlot
+import com.khmarigou.weekdish.domain.model.WeekPlan
+import com.khmarigou.weekdish.domain.repository.MealPlanRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import java.time.LocalDate
+
+class RoomMealPlanRepository(
+    private val database: WeekDishDatabase,
+    private val mealPlanDao: MealPlanDao
+) : MealPlanRepository {
+
+    override fun observeWeek(weekStart: LocalDate): Flow<WeekPlan> {
+        val epochDay = weekStart.toEpochDay()
+        return combine(
+            mealPlanDao.observeWeek(epochDay),
+            mealPlanDao.observeMeals(epochDay)
+        ) { week, meals -> toWeekPlan(weekStart, week, meals) }
+    }
+
+    override suspend fun updateWeekSettings(
+        weekStart: LocalDate,
+        defaultServings: Int,
+        selectedSlots: Set<MealSlot>
+    ) {
+        mealPlanDao.upsertWeek(
+            MealPlanWeekEntity(
+                weekStartEpochDay = weekStart.toEpochDay(),
+                defaultServings = defaultServings.coerceIn(MIN_SERVINGS, MAX_SERVINGS),
+                selectedSlots = encodeSlots(selectedSlots)
+            )
+        )
+    }
+
+    override suspend fun applyGeneration(
+        weekStart: LocalDate,
+        selectedSlots: Set<MealSlot>,
+        assignments: Map<MealSlot, Long>
+    ) {
+        database.withTransaction {
+            val epochDay = weekStart.toEpochDay()
+            val currentServings = mealPlanDao.getWeek(epochDay)?.defaultServings
+                ?: WeekPlan.DEFAULT_SERVINGS
+            updateWeekSettings(weekStart, currentServings, selectedSlots)
+            mealPlanDao.deleteUnlockedMeals(epochDay)
+            if (assignments.isNotEmpty()) {
+                mealPlanDao.insertMeals(
+                    assignments.map { (slot, recipeId) -> newPlannedMealEntity(weekStart, slot, recipeId) }
+                )
+            }
+        }
+    }
+
+    override suspend fun setMeal(weekStart: LocalDate, slot: MealSlot, recipeId: Long, locked: Boolean) {
+        database.withTransaction {
+            val epochDay = weekStart.toEpochDay()
+            mealPlanDao.deleteMealAt(epochDay, slot.day.value, slot.mealType.name)
+            mealPlanDao.insertMeals(
+                listOf(newPlannedMealEntity(weekStart, slot, recipeId).copy(locked = locked))
+            )
+        }
+    }
+
+    override suspend fun setMealLocked(mealId: Long, locked: Boolean) {
+        mealPlanDao.setLocked(mealId, locked)
+    }
+
+    override suspend fun removeMeal(mealId: Long) {
+        mealPlanDao.deleteMeal(mealId)
+    }
+
+    companion object {
+        const val MIN_SERVINGS = 1
+        const val MAX_SERVINGS = 50
+    }
+}

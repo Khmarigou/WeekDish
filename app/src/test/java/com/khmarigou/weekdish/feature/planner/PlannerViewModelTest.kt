@@ -1,0 +1,269 @@
+package com.khmarigou.weekdish.feature.planner
+
+import com.khmarigou.weekdish.domain.model.MealSlot
+import com.khmarigou.weekdish.domain.model.MealType
+import com.khmarigou.weekdish.domain.model.Recipe
+import com.khmarigou.weekdish.domain.planner.GenerateWeekPlanUseCase
+import com.khmarigou.weekdish.domain.planner.MealPlanGenerator
+import com.khmarigou.weekdish.domain.repository.RecipeRepository
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.time.Clock
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import kotlin.random.Random
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PlannerViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+
+    // Wednesday 2 December 2026: the current week starts on Monday 30 November.
+    private val clock = Clock.fixed(Instant.parse("2026-12-02T10:00:00Z"), ZoneOffset.UTC)
+    private val currentWeek = LocalDate.of(2026, 11, 30)
+
+    private val recipes = listOf(
+        Recipe(id = 1L, title = "Gratin", tags = listOf("Réconfortant"), prepTimeMinutes = 20, cookTimeMinutes = 60),
+        Recipe(id = 2L, title = "Salade", tags = listOf("Rapide"), prepTimeMinutes = 10),
+        Recipe(id = 3L, title = "Omelette", tags = listOf("Rapide"), prepTimeMinutes = 5, cookTimeMinutes = 5)
+    )
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun TestScope.createViewModel(
+        availableRecipes: List<Recipe> = recipes,
+        preferences: FakePlannerPreferencesRepository = FakePlannerPreferencesRepository()
+    ): Pair<PlannerViewModel, FakeMealPlanRepository> {
+        val recipeRepository = mockk<RecipeRepository> {
+            every { observeRecipes() } returns flowOf(availableRecipes)
+            every { observeAllTags() } returns flowOf(availableRecipes.flatMap { it.tags }.distinct().sorted())
+        }
+        val mealPlanRepository = FakeMealPlanRepository(availableRecipes.associate { it.id to it.title })
+        val viewModel = PlannerViewModel(
+            mealPlanRepository = mealPlanRepository,
+            recipeRepository = recipeRepository,
+            plannerPreferences = preferences,
+            generateWeekPlan = GenerateWeekPlanUseCase(recipeRepository, mealPlanRepository, MealPlanGenerator(Random(11))),
+            clock = clock
+        )
+        viewModel.uiState.launchIn(backgroundScope)
+        advanceUntilIdle()
+        return viewModel to mealPlanRepository
+    }
+
+    @Test
+    fun `starts on the current week and navigates between weeks`() = runTest {
+        val (viewModel, _) = createViewModel()
+        assertEquals(currentWeek, viewModel.uiState.value.weekStart)
+        assertTrue(viewModel.uiState.value.isCurrentWeek)
+
+        viewModel.onNextWeek()
+        advanceUntilIdle()
+        assertEquals(currentWeek.plusWeeks(1), viewModel.uiState.value.weekStart)
+        assertFalse(viewModel.uiState.value.isCurrentWeek)
+
+        viewModel.onGoToCurrentWeek()
+        viewModel.onPreviousWeek()
+        advanceUntilIdle()
+        assertEquals(currentWeek.minusWeeks(1), viewModel.uiState.value.weekStart)
+    }
+
+    @Test
+    fun `generating with filters fills selected slots and closes the sheet`() = runTest {
+        val (viewModel, repository) = createViewModel()
+
+        viewModel.onOpenGenerator()
+        advanceUntilIdle()
+        viewModel.onSelectMealTypeSlots(MealType.LUNCH)
+        viewModel.onToggleGeneratorTag("rapide")
+        viewModel.onMaxTotalMinutesChange(15)
+        advanceUntilIdle()
+        assertEquals(MealSlot.ALL.filter { it.mealType == MealType.LUNCH }.toSet(), viewModel.uiState.value.generator?.slots)
+
+        viewModel.onGenerate()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertNull(state.generator)
+        assertEquals(PlannerMessage.GENERATED_WITH_DUPLICATES, state.message)
+        assertEquals(7, state.meals.size)
+        // Only "Salade" (10 min) and "Omelette" (10 min) are quick enough and tagged.
+        assertEquals(setOf(2L, 3L), state.meals.values.map { it.recipeId }.toSet())
+        assertTrue(state.meals.keys.all { it.mealType == MealType.LUNCH })
+        assertEquals(state.meals.keys, repository.weeks.value.getValue(currentWeek).selectedSlots)
+    }
+
+    @Test
+    fun `no matching recipe keeps the sheet open with an error and changes nothing`() = runTest {
+        val (viewModel, repository) = createViewModel()
+
+        viewModel.onOpenGenerator()
+        advanceUntilIdle()
+        viewModel.onToggleGeneratorTag("Réconfortant")
+        viewModel.onMaxTotalMinutesChange(30)
+        viewModel.onGenerate()
+        advanceUntilIdle()
+
+        val generator = requireNotNull(viewModel.uiState.value.generator)
+        assertTrue(generator.showNoMatch)
+        assertFalse(generator.isGenerating)
+        assertTrue(repository.weeks.value.isEmpty())
+
+        viewModel.onMaxTotalMinutesChange(null)
+        advanceUntilIdle()
+        assertFalse(requireNotNull(viewModel.uiState.value.generator).showNoMatch)
+    }
+
+    @Test
+    fun `without recipes generation shows a message`() = runTest {
+        val (viewModel, _) = createViewModel(availableRecipes = emptyList())
+
+        viewModel.onOpenGenerator()
+        advanceUntilIdle()
+        viewModel.onGenerate()
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.generator)
+        assertEquals(PlannerMessage.NO_RECIPES, viewModel.uiState.value.message)
+        viewModel.onMessageShown()
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.message)
+    }
+
+    @Test
+    fun `locked meals survive regeneration and meals can be removed`() = runTest {
+        val (viewModel, _) = createViewModel()
+        viewModel.onOpenGenerator()
+        advanceUntilIdle()
+        viewModel.onGenerate()
+        advanceUntilIdle()
+
+        val mondayDinner = MealSlot(DayOfWeek.MONDAY, MealType.DINNER)
+        val mondayMeal = viewModel.uiState.value.meals.getValue(mondayDinner)
+        viewModel.onToggleLock(mondayMeal)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.meals.getValue(mondayDinner).locked)
+
+        viewModel.onOpenGenerator()
+        advanceUntilIdle()
+        viewModel.onGenerate()
+        advanceUntilIdle()
+        val kept = viewModel.uiState.value.meals.getValue(mondayDinner)
+        assertEquals(mondayMeal.id, kept.id)
+        assertEquals(mondayMeal.recipeId, kept.recipeId)
+
+        val tuesdayMeal = viewModel.uiState.value.meals.getValue(MealSlot(DayOfWeek.TUESDAY, MealType.DINNER))
+        viewModel.onMealClick(tuesdayMeal)
+        advanceUntilIdle()
+        assertEquals(tuesdayMeal, viewModel.uiState.value.selectedMeal)
+        viewModel.onRemoveMeal(tuesdayMeal)
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.selectedMeal)
+        assertFalse(MealSlot(DayOfWeek.TUESDAY, MealType.DINNER) in viewModel.uiState.value.meals)
+    }
+
+    @Test
+    fun `servings are clamped and saved per week`() = runTest {
+        val (viewModel, repository) = createViewModel()
+        viewModel.onIncrementServings()
+        advanceUntilIdle()
+        assertEquals(3, viewModel.uiState.value.defaultServings)
+
+        repeat(5) {
+            viewModel.onDecrementServings()
+            advanceUntilIdle()
+        }
+        assertEquals(1, viewModel.uiState.value.defaultServings)
+        assertEquals(1, repository.weeks.value.getValue(currentWeek).defaultServings)
+    }
+
+    @Test
+    fun `excluded tags are remembered and never planned`() = runTest {
+        val withDessert = recipes + Recipe(id = 4L, title = "Fondant chocolat", tags = listOf("Dessert"))
+        val preferences = FakePlannerPreferencesRepository(initialExcluded = setOf("dessert"))
+        val (viewModel, _) = createViewModel(availableRecipes = withDessert, preferences = preferences)
+
+        viewModel.onOpenGenerator()
+        advanceUntilIdle()
+        assertEquals(setOf("dessert"), viewModel.uiState.value.generator?.excludedTags)
+
+        viewModel.onSelectAllSlots()
+        viewModel.onGenerate()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.meals.values.none { it.recipeId == 4L })
+
+        // Excluding a tag removes it from the required ones and is saved immediately.
+        viewModel.onOpenGenerator()
+        advanceUntilIdle()
+        viewModel.onToggleGeneratorTag("Rapide")
+        viewModel.onToggleExcludedTag("rapide")
+        advanceUntilIdle()
+        val generator = requireNotNull(viewModel.uiState.value.generator)
+        assertTrue(generator.selectedTags.isEmpty())
+        assertEquals(setOf("dessert", "rapide"), preferences.excludedTags.value)
+
+        viewModel.onToggleExcludedTag("Dessert")
+        advanceUntilIdle()
+        assertEquals(setOf("rapide"), preferences.excludedTags.value)
+    }
+
+    @Test
+    fun `picking a dish fills an empty slot locked and can replace an existing meal`() = runTest {
+        val (viewModel, repository) = createViewModel()
+        val saturdayLunch = MealSlot(DayOfWeek.SATURDAY, MealType.LUNCH)
+
+        viewModel.onEmptySlotClick(saturdayLunch)
+        advanceUntilIdle()
+        assertEquals(saturdayLunch, viewModel.uiState.value.picker?.slot)
+        assertEquals(3, viewModel.uiState.value.picker?.results?.size)
+
+        viewModel.onPickerQueryChange("ome")
+        advanceUntilIdle()
+        assertEquals(listOf(3L), viewModel.uiState.value.picker?.results?.map { it.id })
+
+        viewModel.onRecipePicked(3L)
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.picker)
+        val picked = viewModel.uiState.value.meals.getValue(saturdayLunch)
+        assertEquals(3L, picked.recipeId)
+        assertTrue(picked.locked)
+
+        viewModel.onMealClick(picked)
+        viewModel.onChooseOtherRecipe(picked)
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.selectedMeal)
+        assertEquals("", viewModel.uiState.value.picker?.query)
+        viewModel.onRecipePicked(1L)
+        advanceUntilIdle()
+
+        val week = repository.weeks.value.getValue(currentWeek)
+        assertEquals(listOf(1L), week.meals.filter { it.slot == saturdayLunch }.map { it.recipeId })
+    }
+}

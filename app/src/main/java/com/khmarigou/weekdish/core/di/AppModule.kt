@@ -1,19 +1,28 @@
 package com.khmarigou.weekdish.core.di
 
+import com.khmarigou.weekdish.data.repository.RoomMealPlanRepository
 import com.khmarigou.weekdish.data.repository.RoomPantryRepository
 import com.khmarigou.weekdish.data.repository.RoomRecipeRepository
+import com.khmarigou.weekdish.domain.planner.GenerateWeekPlanUseCase
+import com.khmarigou.weekdish.domain.planner.MealPlanGenerator
+import com.khmarigou.weekdish.domain.repository.MealPlanRepository
 import com.khmarigou.weekdish.domain.repository.PantryRepository
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
 import com.khmarigou.weekdish.feature.pantry.PantryViewModel
+import com.khmarigou.weekdish.feature.planner.PlannerViewModel
 import com.khmarigou.weekdish.feature.recipes.RecipesViewModel
 import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailViewModel
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditViewModel
+import org.koin.core.module.dsl.factoryOf
+import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
+import java.time.Clock
+import kotlin.random.Random
 
 val appModule = module {
-    includes(databaseModule, networkModule)
+    includes(databaseModule, networkModule, preferencesModule)
 
     single<RecipeRepository> {
         RoomRecipeRepository(database = get(), recipeDao = get(), ingredientDao = get())
@@ -21,9 +30,18 @@ val appModule = module {
     single<PantryRepository> {
         RoomPantryRepository(database = get(), pantryDao = get(), ingredientDao = get())
     }
+    single<MealPlanRepository> {
+        RoomMealPlanRepository(database = get(), mealPlanDao = get())
+    }
+
+    single<Clock> { Clock.systemDefaultZone() }
+    single<Random> { Random.Default }
+    singleOf(::MealPlanGenerator)
+    factoryOf(::GenerateWeekPlanUseCase)
 
     viewModelOf(::RecipesViewModel)
     viewModelOf(::PantryViewModel)
+    viewModelOf(::PlannerViewModel)
     viewModel { (recipeId: Long) ->
         RecipeDetailViewModel(
             recipeId = recipeId,

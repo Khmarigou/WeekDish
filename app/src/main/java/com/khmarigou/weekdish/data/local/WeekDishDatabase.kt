@@ -6,10 +6,13 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.khmarigou.weekdish.data.local.dao.IngredientDao
+import com.khmarigou.weekdish.data.local.dao.MealPlanDao
 import com.khmarigou.weekdish.data.local.dao.PantryDao
 import com.khmarigou.weekdish.data.local.dao.RecipeDao
 import com.khmarigou.weekdish.data.local.entity.IngredientEntity
+import com.khmarigou.weekdish.data.local.entity.MealPlanWeekEntity
 import com.khmarigou.weekdish.data.local.entity.PantryItemEntity
+import com.khmarigou.weekdish.data.local.entity.PlannedMealEntity
 import com.khmarigou.weekdish.data.local.entity.RecipeEntity
 import com.khmarigou.weekdish.data.local.entity.RecipeIngredientEntity
 import com.khmarigou.weekdish.data.local.entity.RecipeStepEntity
@@ -22,9 +25,11 @@ import com.khmarigou.weekdish.data.local.entity.RecipeTagEntity
         RecipeIngredientEntity::class,
         RecipeStepEntity::class,
         RecipeTagEntity::class,
-        PantryItemEntity::class
+        PantryItemEntity::class,
+        MealPlanWeekEntity::class,
+        PlannedMealEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 @TypeConverters(RoomTypeConverters::class)
@@ -32,6 +37,7 @@ abstract class WeekDishDatabase : RoomDatabase() {
     abstract fun recipeDao(): RecipeDao
     abstract fun ingredientDao(): IngredientDao
     abstract fun pantryDao(): PantryDao
+    abstract fun mealPlanDao(): MealPlanDao
 
     companion object {
         const val DATABASE_NAME = "weekdish.db"
@@ -213,6 +219,41 @@ abstract class WeekDishDatabase : RoomDatabase() {
             }
         }
 
-        val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `meal_plan_weeks` (
+                        `weekStartEpochDay` INTEGER NOT NULL,
+                        `defaultServings` INTEGER NOT NULL,
+                        `selectedSlots` TEXT NOT NULL,
+                        PRIMARY KEY(`weekStartEpochDay`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `planned_meals` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `weekStartEpochDay` INTEGER NOT NULL,
+                        `dayOfWeek` INTEGER NOT NULL,
+                        `mealType` TEXT NOT NULL,
+                        `recipeId` INTEGER NOT NULL,
+                        `servingsOverride` INTEGER,
+                        `locked` INTEGER NOT NULL,
+                        FOREIGN KEY(`recipeId`) REFERENCES `recipes`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_planned_meals_weekStartEpochDay_dayOfWeek_mealType` ON `planned_meals` (`weekStartEpochDay`, `dayOfWeek`, `mealType`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_planned_meals_recipeId` ON `planned_meals` (`recipeId`)"
+                )
+            }
+        }
+
+        val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
     }
 }

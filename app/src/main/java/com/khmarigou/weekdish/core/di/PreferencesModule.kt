@@ -1,0 +1,19 @@
+package com.khmarigou.weekdish.core.di
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStoreFile
+import com.khmarigou.weekdish.data.preferences.DataStorePlannerPreferencesRepository
+import com.khmarigou.weekdish.domain.repository.PlannerPreferencesRepository
+import org.koin.android.ext.koin.androidContext
+import org.koin.dsl.module
+
+val preferencesModule = module {
+    single<DataStore<Preferences>> {
+        PreferenceDataStoreFactory.create(
+            produceFile = { androidContext().preferencesDataStoreFile("weekdish_preferences") }
+        )
+    }
+    single<PlannerPreferencesRepository> { DataStorePlannerPreferencesRepository(dataStore = get()) }
+}

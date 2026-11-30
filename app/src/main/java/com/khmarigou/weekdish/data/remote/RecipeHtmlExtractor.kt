@@ -182,7 +182,7 @@ class RecipeHtmlExtractor {
     }
 
     private fun extractFromMicrodata(document: Document, sourceUrl: String): ImportedRecipeDraft? {
-        val scope = document.selectFirst("[itemtype*=schema.org/Recipe]") ?: document.body() ?: return null
+        val scope = document.selectFirst("[itemtype*=schema.org/Recipe]") ?: document.body()
         val title = scope.selectFirst("[itemprop=name]")?.text()?.cleanHtml()
             ?: document.selectFirst("meta[property=og:title]")?.attr("content")?.cleanHtml()
             ?: return null

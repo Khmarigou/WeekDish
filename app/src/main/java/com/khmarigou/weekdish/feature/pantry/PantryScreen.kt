@@ -57,6 +57,7 @@ import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.EmptyTabContent
 import com.khmarigou.weekdish.core.ui.SoftTextField
+import com.khmarigou.weekdish.core.ui.formatFullDate
 import com.khmarigou.weekdish.core.ui.formatIngredientMeasure
 import com.khmarigou.weekdish.core.ui.labelRes
 import com.khmarigou.weekdish.core.units.IngredientParser
@@ -67,8 +68,6 @@ import org.koin.androidx.compose.koinViewModel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 @Composable
 fun PantryScreen(
@@ -191,7 +190,7 @@ private fun PantryItemRow(
                 )
                 item.expiryDate?.let { date ->
                     Text(
-                        text = stringResource(R.string.pantry_expiry_value, formatExpiryDate(date)),
+                        text = stringResource(R.string.pantry_expiry_value, date.formatFullDate()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -256,7 +255,7 @@ fun PantryEditorContent(
                 label = {
                     Text(
                         if (expiryDate != null) {
-                            stringResource(R.string.pantry_expiry_value, formatExpiryDate(expiryDate))
+                            stringResource(R.string.pantry_expiry_value, expiryDate.formatFullDate())
                         } else {
                             stringResource(R.string.pantry_expiry_add)
                         }
@@ -342,10 +341,6 @@ private fun editorSupportingText(editor: PantryEditorState): (@Composable () -> 
     } ?: return null
     return { Text(message) }
 }
-
-private val expiryDateFormatter: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-
-private fun formatExpiryDate(date: LocalDate): String = expiryDateFormatter.format(date)
 
 private val previewItems = listOf(
     PantryItem(
