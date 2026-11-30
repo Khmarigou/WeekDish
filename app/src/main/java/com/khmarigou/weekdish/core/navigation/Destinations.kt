@@ -43,6 +43,9 @@ data object PantryRoute
 @Serializable
 data object SettingsRoute
 
+@Serializable
+data object AboutRoute
+
 enum class TopLevelDestination(
     val route: Any,
     val routeClass: KClass<*>,

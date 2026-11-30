@@ -222,4 +222,7 @@
     <string name="settings_about_title">WeekDish %1$s</string>
     <string name="settings_about_author">Application conçue et développée par Khmarigou, pour planifier ses repas de la semaine sans prise de tête.</string>
     <string name="settings_about_free">Gratuite, sans publicité et sans compte : vos données restent sur votre téléphone.</string>
+    <string name="settings_about_more">En savoir plus</string>
+    <!-- Provisional text: the author will provide the final description. -->
+    <string name="about_details">Texte de présentation détaillé à venir.</string>
 </resources>

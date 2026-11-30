@@ -21,6 +21,7 @@ import com.khmarigou.weekdish.feature.planner.PlannerScreen
 import com.khmarigou.weekdish.feature.recipes.RecipesScreen
 import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailScreen
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditScreen
+import com.khmarigou.weekdish.feature.settings.AboutScreen
 import com.khmarigou.weekdish.feature.settings.SettingsScreen
 import com.khmarigou.weekdish.feature.shopping.ShoppingScreen
 
@@ -117,7 +118,13 @@ fun WeekDishNavHost(
             PantryScreen()
         }
         composable<SettingsRoute> {
-            SettingsScreen(onBackClick = { navController.popBackStack() })
+            SettingsScreen(
+                onBackClick = { navController.popBackStack() },
+                onAboutClick = { navController.navigate(AboutRoute) }
+            )
+        }
+        composable<AboutRoute> {
+            AboutScreen(onBackClick = { navController.popBackStack() })
         }
     }
 }

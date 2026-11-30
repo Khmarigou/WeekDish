@@ -64,6 +64,7 @@ import org.koin.androidx.compose.koinViewModel
 /** Callbacks of the settings screen; file pickers stay in the stateful wrapper. */
 data class SettingsActions(
     val onBackClick: () -> Unit = {},
+    val onAboutClick: () -> Unit = {},
     val onThemeModeChange: (ThemeMode) -> Unit = {},
     val onDynamicColorChange: (Boolean) -> Unit = {},
     val onIncrementDefaultServings: () -> Unit = {},
@@ -79,6 +80,7 @@ data class SettingsActions(
 fun SettingsScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onAboutClick: () -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -89,9 +91,10 @@ fun SettingsScreen(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let { viewModel.onImportFileChosen(it.toString()) } }
 
-    val actions = remember(viewModel, onBackClick) {
+    val actions = remember(viewModel, onBackClick, onAboutClick) {
         SettingsActions(
             onBackClick = onBackClick,
+            onAboutClick = onAboutClick,
             onThemeModeChange = viewModel::onThemeModeChange,
             onDynamicColorChange = viewModel::onDynamicColorChange,
             onIncrementDefaultServings = viewModel::onIncrementDefaultServings,
@@ -273,6 +276,9 @@ fun SettingsScreenContent(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                TextButton(onClick = actions.onAboutClick) {
+                    Text(stringResource(R.string.settings_about_more))
+                }
             }
         }
     }
@@ -345,7 +351,7 @@ private fun SwitchRow(
 }
 
 @Composable
-private fun rememberAppVersion(): String {
+internal fun rememberAppVersion(): String {
     val context = LocalContext.current
     return remember(context) {
         runCatching {

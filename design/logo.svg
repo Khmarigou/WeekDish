@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Calendrier et toque</title>
+  <desc id="desc">Logo minimaliste pour une application de planification des repas de la semaine.</desc>
+
+  <!-- Fond orange -->
+  <rect x="16" y="16" width="480" height="480" rx="104" fill="#F47721"/>
+
+  <!-- Calendrier -->
+  <rect x="104" y="126" width="304" height="282" rx="30"
+        fill="none" stroke="#FFFFFF" stroke-width="20" stroke-linejoin="round"/>
+  <path d="M105 202 H407" fill="none" stroke="#FFFFFF" stroke-width="20"
+        stroke-linecap="round"/>
+
+  <!-- Anneaux du calendrier -->
+  <path d="M176 104 V151 M336 104 V151" fill="none" stroke="#FFFFFF"
+        stroke-width="20" stroke-linecap="round"/>
+
+  <!-- Toque, réduite et recentrée -->
+  <g transform="translate(256 296) scale(0.72) translate(-272 -276)" fill="#FFFFFF">
+    <path d="M174 301
+             C155 291 145 275 145 256
+             C145 230 166 209 192 209
+             C201 209 210 212 218 217
+             C227 194 250 178 276 178
+             C307 178 332 201 335 231
+             C341 226 350 223 359 223
+             C381 223 399 241 399 263
+             C399 281 387 296 371 302
+             L365 342
+             Q364 352 354 352
+             H190
+             Q180 352 179 342 Z"/>
+    <path d="M183 365 Q272 375 361 365"
+          fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+  </g>
+</svg>
