@@ -39,10 +39,11 @@ fun PlannedMealWithRecipe.toDomain(): PlannedMeal? {
 fun toWeekPlan(
     weekStart: LocalDate,
     week: MealPlanWeekEntity?,
-    meals: List<PlannedMealWithRecipe>
+    meals: List<PlannedMealWithRecipe>,
+    fallbackServings: Int = WeekPlan.DEFAULT_SERVINGS
 ): WeekPlan = WeekPlan(
     weekStart = weekStart,
-    defaultServings = week?.defaultServings ?: WeekPlan.DEFAULT_SERVINGS,
+    defaultServings = week?.defaultServings ?: fallbackServings,
     selectedSlots = week?.let { decodeSlots(it.selectedSlots) } ?: WeekPlan.DEFAULT_SLOTS,
     meals = meals.mapNotNull { it.toDomain() }.sortedBy { it.slot }
 )

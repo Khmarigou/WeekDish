@@ -10,6 +10,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
+import javax.net.ssl.SSLException
 
 class OkHttpWebRecipeImporter(
     private val httpClient: OkHttpClient,
@@ -46,10 +47,12 @@ class OkHttpWebRecipeImporter(
             val html = try {
                 httpClient.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
-                        return@withContext RecipeImportResult.Failure(ImportFailureReason.NETWORK_ERROR)
+                        return@withContext RecipeImportResult.Failure(ImportFailureReason.HTTP_ERROR)
                     }
                     response.body.string()
                 }
+            } catch (_: SSLException) {
+                return@withContext RecipeImportResult.Failure(ImportFailureReason.SECURE_CONNECTION_ERROR)
             } catch (_: IOException) {
                 return@withContext RecipeImportResult.Failure(ImportFailureReason.NETWORK_ERROR)
             }

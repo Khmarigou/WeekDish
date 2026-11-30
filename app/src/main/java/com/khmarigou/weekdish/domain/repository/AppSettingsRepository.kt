@@ -1,0 +1,15 @@
+package com.khmarigou.weekdish.domain.repository
+
+import com.khmarigou.weekdish.domain.model.AppSettings
+import com.khmarigou.weekdish.domain.model.ThemeMode
+import kotlinx.coroutines.flow.Flow
+
+interface AppSettingsRepository {
+    fun observeSettings(): Flow<AppSettings>
+
+    suspend fun setThemeMode(mode: ThemeMode)
+
+    suspend fun setDynamicColor(enabled: Boolean)
+
+    suspend fun setDefaultServings(servings: Int)
+}

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -76,6 +77,7 @@ fun RecipesScreen(
     onAddRecipeClick: () -> Unit,
     onImportedPreviewClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onSettingsClick: () -> Unit = {},
     viewModel: RecipesViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -97,6 +99,7 @@ fun RecipesScreen(
         onDismissImportDialog = viewModel::onDismissImportDialog,
         onImportUrlChange = viewModel::onImportUrlChange,
         onSubmitImport = viewModel::onSubmitImport,
+        onSettingsClick = onSettingsClick,
         modifier = modifier
     )
 }
@@ -108,44 +111,61 @@ fun RecipesScreenContent(
     onTagSelected: (String?) -> Unit,
     onRecipeClick: (Long) -> Unit,
     onAddRecipeClick: () -> Unit,
+    modifier: Modifier = Modifier,
     onOpenImportClick: () -> Unit = {},
     onDismissImportDialog: () -> Unit = {},
     onImportUrlChange: (String) -> Unit = {},
     onSubmitImport: () -> Unit = {},
-    modifier: Modifier = Modifier
+    onSettingsClick: () -> Unit = {}
 ) {
     var addMenuExpanded by remember { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            if (uiState.hasAnyRecipes || uiState.searchQuery.isNotEmpty() || uiState.selectedTag != null) {
-                SoftTextField(
-                    value = uiState.searchQuery,
-                    onValueChange = onSearchQueryChange,
-                    placeholder = stringResource(R.string.recipes_search_placeholder),
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Outlined.Search,
-                            contentDescription = null
-                        )
-                    },
-                    trailingIcon = {
-                        if (uiState.searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { onSearchQueryChange("") }) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Clear,
-                                    contentDescription = stringResource(R.string.recipes_clear_search)
-                                )
+            val showSearch = uiState.hasAnyRecipes || uiState.searchQuery.isNotEmpty() || uiState.selectedTag != null
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (showSearch) {
+                    SoftTextField(
+                        value = uiState.searchQuery,
+                        onValueChange = onSearchQueryChange,
+                        placeholder = stringResource(R.string.recipes_search_placeholder),
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Search,
+                                contentDescription = null
+                            )
+                        },
+                        trailingIcon = {
+                            if (uiState.searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { onSearchQueryChange("") }) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Clear,
+                                        contentDescription = stringResource(R.string.recipes_clear_search)
+                                    )
+                                }
                             }
-                        }
-                    },
-                    singleLine = true,
-                    shape = CircleShape,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
-                )
+                        },
+                        singleLine = true,
+                        shape = CircleShape,
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+                IconButton(onClick = onSettingsClick) {
+                    Icon(
+                        imageVector = Icons.Outlined.Settings,
+                        contentDescription = stringResource(R.string.settings_open_cd)
+                    )
+                }
+            }
 
+            if (showSearch) {
                 if (uiState.availableTags.isNotEmpty()) {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 16.dp),
@@ -316,6 +336,8 @@ private fun ImportRecipeDialog(
                     val errorRes = when (error) {
                         ImportFailureReason.INVALID_URL -> R.string.import_error_invalid_url
                         ImportFailureReason.NETWORK_ERROR -> R.string.import_error_network
+                        ImportFailureReason.HTTP_ERROR -> R.string.import_error_http
+                        ImportFailureReason.SECURE_CONNECTION_ERROR -> R.string.import_error_secure_connection
                         ImportFailureReason.NO_RECIPE_FOUND -> R.string.import_error_no_recipe
                     }
                     Text(

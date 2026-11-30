@@ -9,6 +9,7 @@ import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.model.RecipeIngredient
 import com.khmarigou.weekdish.domain.model.RecipeStep
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -160,12 +161,22 @@ class RecipeEditViewModel(
             return
         }
 
-        _uiState.update { it.copy(isSaving = true) }
+        _uiState.update { it.copy(isSaving = true, showSaveError = false) }
         val recipe = buildRecipe(current)
         viewModelScope.launch {
-            val savedId = recipeRepository.saveRecipe(recipe)
-            _uiState.update { it.copy(isSaving = false, savedRecipeId = savedId) }
+            try {
+                val savedId = recipeRepository.saveRecipe(recipe)
+                _uiState.update { it.copy(isSaving = false, savedRecipeId = savedId) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.update { it.copy(isSaving = false, showSaveError = true) }
+            }
         }
+    }
+
+    fun onSaveErrorShown() {
+        _uiState.update { it.copy(showSaveError = false) }
     }
 
     private fun buildRecipe(state: RecipeEditUiState): Recipe {

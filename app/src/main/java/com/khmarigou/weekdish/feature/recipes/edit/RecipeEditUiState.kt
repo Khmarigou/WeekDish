@@ -15,5 +15,6 @@ data class RecipeEditUiState(
     val existingTags: List<String> = emptyList(),
     val customTagInput: String = "",
     val isSaving: Boolean = false,
+    val showSaveError: Boolean = false,
     val savedRecipeId: Long? = null
 )

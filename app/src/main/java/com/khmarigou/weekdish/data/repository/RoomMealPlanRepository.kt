@@ -9,22 +9,26 @@ import com.khmarigou.weekdish.data.local.mapper.newPlannedMealEntity
 import com.khmarigou.weekdish.data.local.mapper.toWeekPlan
 import com.khmarigou.weekdish.domain.model.MealSlot
 import com.khmarigou.weekdish.domain.model.WeekPlan
+import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
 import com.khmarigou.weekdish.domain.repository.MealPlanRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 
 class RoomMealPlanRepository(
     private val database: WeekDishDatabase,
-    private val mealPlanDao: MealPlanDao
+    private val mealPlanDao: MealPlanDao,
+    private val settingsRepository: AppSettingsRepository
 ) : MealPlanRepository {
 
     override fun observeWeek(weekStart: LocalDate): Flow<WeekPlan> {
         val epochDay = weekStart.toEpochDay()
         return combine(
             mealPlanDao.observeWeek(epochDay),
-            mealPlanDao.observeMeals(epochDay)
-        ) { week, meals -> toWeekPlan(weekStart, week, meals) }
+            mealPlanDao.observeMeals(epochDay),
+            settingsRepository.observeSettings()
+        ) { week, meals, settings -> toWeekPlan(weekStart, week, meals, settings.defaultServings) }
     }
 
     override suspend fun updateWeekSettings(
@@ -46,10 +50,10 @@ class RoomMealPlanRepository(
         selectedSlots: Set<MealSlot>,
         assignments: Map<MealSlot, Long>
     ) {
+        val fallbackServings = settingsRepository.observeSettings().first().defaultServings
         database.withTransaction {
             val epochDay = weekStart.toEpochDay()
-            val currentServings = mealPlanDao.getWeek(epochDay)?.defaultServings
-                ?: WeekPlan.DEFAULT_SERVINGS
+            val currentServings = mealPlanDao.getWeek(epochDay)?.defaultServings ?: fallbackServings
             updateWeekSettings(weekStart, currentServings, selectedSlots)
             mealPlanDao.deleteUnlockedMeals(epochDay)
             if (assignments.isNotEmpty()) {

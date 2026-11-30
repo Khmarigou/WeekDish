@@ -30,11 +30,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,7 +89,8 @@ fun RecipeEditScreen(
         onToggleTag = viewModel::onToggleTag,
         onCustomTagInputChange = viewModel::onCustomTagInputChange,
         onAddCustomTag = viewModel::onAddCustomTag,
-        modifier = modifier
+        modifier = modifier,
+        onSaveErrorShown = viewModel::onSaveErrorShown
     )
 }
 
@@ -107,10 +111,21 @@ fun RecipeEditContent(
     onToggleTag: (String) -> Unit,
     onCustomTagInputChange: (String) -> Unit,
     onAddCustomTag: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSaveErrorShown: () -> Unit = {}
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val saveErrorText = stringResource(R.string.recipe_edit_save_error)
+    LaunchedEffect(uiState.showSaveError) {
+        if (uiState.showSaveError) {
+            snackbarHostState.showSnackbar(saveErrorText)
+            onSaveErrorShown()
+        }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {

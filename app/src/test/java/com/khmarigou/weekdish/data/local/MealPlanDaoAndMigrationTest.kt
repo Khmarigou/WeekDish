@@ -13,6 +13,7 @@ import com.khmarigou.weekdish.domain.model.MealSlot
 import com.khmarigou.weekdish.domain.model.MealType
 import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.model.WeekPlan
+import com.khmarigou.weekdish.feature.settings.FakeAppSettingsRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -33,6 +34,7 @@ class MealPlanDaoAndMigrationTest {
     private lateinit var database: WeekDishDatabase
     private lateinit var repository: RoomMealPlanRepository
     private lateinit var recipeRepository: RoomRecipeRepository
+    private val settings = FakeAppSettingsRepository()
 
     private val week = LocalDate.of(2026, 11, 30)
     private val mondayDinner = MealSlot(DayOfWeek.MONDAY, MealType.DINNER)
@@ -45,7 +47,7 @@ class MealPlanDaoAndMigrationTest {
         database = Room.inMemoryDatabaseBuilder(context, WeekDishDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        repository = RoomMealPlanRepository(database, database.mealPlanDao())
+        repository = RoomMealPlanRepository(database, database.mealPlanDao(), settings)
         recipeRepository = RoomRecipeRepository(database, database.recipeDao(), database.ingredientDao())
     }
 
@@ -88,7 +90,7 @@ class MealPlanDaoAndMigrationTest {
             .build()
 
         try {
-            val migratedRepo = RoomMealPlanRepository(migratedDb, migratedDb.mealPlanDao())
+            val migratedRepo = RoomMealPlanRepository(migratedDb, migratedDb.mealPlanDao(), FakeAppSettingsRepository())
             migratedRepo.applyGeneration(week, setOf(mondayDinner), mapOf(mondayDinner to 1L))
             val plan = migratedRepo.observeWeek(week).first()
             assertEquals("Crêpes", plan.meals.single().recipeTitle)
@@ -111,6 +113,13 @@ class MealPlanDaoAndMigrationTest {
         assertEquals(setOf(saturdayLunch, mondayDinner), saved.selectedSlots)
 
         assertEquals(WeekPlan.DEFAULT_SERVINGS, repository.observeWeek(week.plusWeeks(1)).first().defaultServings)
+
+        // A new week follows the default servings chosen in the settings; saved weeks keep theirs.
+        settings.setDefaultServings(5)
+        assertEquals(5, repository.observeWeek(week.plusWeeks(1)).first().defaultServings)
+        assertEquals(4, repository.observeWeek(week).first().defaultServings)
+        repository.applyGeneration(week.plusWeeks(2), MealSlot.DINNERS, emptyMap())
+        assertEquals(5, repository.observeWeek(week.plusWeeks(2)).first().defaultServings)
     }
 
     @Test

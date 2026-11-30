@@ -5,6 +5,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.khmarigou.weekdish.data.local.dao.BackupDao
 import com.khmarigou.weekdish.data.local.dao.IngredientDao
 import com.khmarigou.weekdish.data.local.dao.MealPlanDao
 import com.khmarigou.weekdish.data.local.dao.PantryDao
@@ -44,6 +45,7 @@ abstract class WeekDishDatabase : RoomDatabase() {
     abstract fun pantryDao(): PantryDao
     abstract fun mealPlanDao(): MealPlanDao
     abstract fun shoppingDao(): ShoppingDao
+    abstract fun backupDao(): BackupDao
 
     companion object {
         const val DATABASE_NAME = "weekdish.db"

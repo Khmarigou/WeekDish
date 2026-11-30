@@ -21,6 +21,7 @@ import com.khmarigou.weekdish.feature.planner.PlannerScreen
 import com.khmarigou.weekdish.feature.recipes.RecipesScreen
 import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailScreen
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditScreen
+import com.khmarigou.weekdish.feature.settings.SettingsScreen
 import com.khmarigou.weekdish.feature.shopping.ShoppingScreen
 
 @Composable
@@ -78,7 +79,8 @@ fun WeekDishNavHost(
                 },
                 onImportedPreviewClick = {
                     navController.navigate(RecipeEditRoute(fromImport = true))
-                }
+                },
+                onSettingsClick = { navController.navigate(SettingsRoute) }
             )
         }
         composable<RecipeDetailRoute> { backStackEntry ->
@@ -113,6 +115,9 @@ fun WeekDishNavHost(
         }
         composable<PantryRoute> {
             PantryScreen()
+        }
+        composable<SettingsRoute> {
+            SettingsScreen(onBackClick = { navController.popBackStack() })
         }
     }
 }

@@ -15,6 +15,10 @@ data class ImportedRecipeDraft(
 enum class ImportFailureReason {
     INVALID_URL,
     NETWORK_ERROR,
+    /** The site answered with an error status (blocked, missing page...). */
+    HTTP_ERROR,
+    /** TLS failed, typically because the device date is wrong. */
+    SECURE_CONNECTION_ERROR,
     NO_RECIPE_FOUND
 }
 

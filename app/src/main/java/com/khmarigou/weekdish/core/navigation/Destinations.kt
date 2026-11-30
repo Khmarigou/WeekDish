@@ -40,6 +40,9 @@ data object ShoppingRoute
 @Serializable
 data object PantryRoute
 
+@Serializable
+data object SettingsRoute
+
 enum class TopLevelDestination(
     val route: Any,
     val routeClass: KClass<*>,

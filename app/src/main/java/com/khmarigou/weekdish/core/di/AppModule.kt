@@ -7,6 +7,7 @@ import com.khmarigou.weekdish.data.repository.RoomShoppingRepository
 import com.khmarigou.weekdish.domain.repository.ShoppingRepository
 import com.khmarigou.weekdish.domain.shopping.ObserveWeekShoppingListUseCase
 import com.khmarigou.weekdish.domain.shopping.StorePurchasesUseCase
+import com.khmarigou.weekdish.feature.settings.SettingsViewModel
 import com.khmarigou.weekdish.feature.shopping.ShoppingViewModel
 import com.khmarigou.weekdish.domain.planner.GenerateWeekPlanUseCase
 import com.khmarigou.weekdish.domain.planner.MealPlanGenerator
@@ -37,7 +38,7 @@ val appModule = module {
         RoomPantryRepository(database = get(), pantryDao = get(), ingredientDao = get())
     }
     single<MealPlanRepository> {
-        RoomMealPlanRepository(database = get(), mealPlanDao = get())
+        RoomMealPlanRepository(database = get(), mealPlanDao = get(), settingsRepository = get())
     }
     single<ShoppingRepository> { RoomShoppingRepository(shoppingDao = get()) }
 
@@ -53,6 +54,7 @@ val appModule = module {
     viewModelOf(::PantryViewModel)
     viewModelOf(::PlannerViewModel)
     viewModelOf(::ShoppingViewModel)
+    viewModelOf(::SettingsViewModel)
     viewModel { (recipeId: Long, initialServings: Int) ->
         RecipeDetailViewModel(
             recipeId = recipeId,

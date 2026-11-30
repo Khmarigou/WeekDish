@@ -1,6 +1,7 @@
 package com.khmarigou.weekdish.di
 
 import android.app.Application
+import android.content.ContentResolver
 import android.content.Context
 import com.khmarigou.weekdish.core.di.appModule
 import com.khmarigou.weekdish.feature.pantry.PantryViewModel
@@ -18,7 +19,8 @@ class KoinModulesTest {
         appModule.verify(
             extraTypes = listOf(
                 Context::class,
-                Application::class
+                Application::class,
+                ContentResolver::class
             ),
             injections = listOf(
                 definition<RecipeDetailViewModel>(Long::class, Int::class),

@@ -253,6 +253,31 @@ class RecipesViewModelsTest {
     }
 
     @Test
+    fun `RecipeEditViewModel reports a failed save instead of crashing`() = runTest {
+        val repository = mockk<RecipeRepository> {
+            every { observeAllTags() } returns flowOf(emptyList())
+            coEvery { saveRecipe(any()) } throws IllegalStateException("disk full")
+        }
+        val viewModel = RecipeEditViewModel(
+            recipeId = 0L,
+            fromImport = false,
+            recipeRepository = repository,
+            pendingImportStore = PendingRecipeImportStore()
+        )
+
+        viewModel.onTitleChange("Soupe")
+        viewModel.onSave()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.showSaveError)
+        assertFalse(viewModel.uiState.value.isSaving)
+        assertNull(viewModel.uiState.value.savedRecipeId)
+
+        viewModel.onSaveErrorShown()
+        assertFalse(viewModel.uiState.value.showSaveError)
+    }
+
+    @Test
     fun `RecipeEditViewModel parses multiline ingredients and steps and adds custom tags`() = runTest {
         val repository = mockk<RecipeRepository> {
             every { observeAllTags() } returns flowOf(listOf("Rapide"))
