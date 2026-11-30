@@ -10,7 +10,8 @@ data class ShoppingRowUi(
     val quantity: Double?,
     val unit: MeasurementUnit,
     val checked: Boolean,
-    val manualItemId: Long? = null
+    val manualItemId: Long? = null,
+    val recipeTitles: List<String> = emptyList()
 ) {
     val isManual: Boolean
         get() = manualItemId != null
@@ -23,5 +24,14 @@ data class ShoppingUiState(
     val hasPlannedMeals: Boolean = false,
     val rows: List<ShoppingRowUi> = emptyList(),
     val newItemText: String = "",
-    val showError: Boolean = false
-)
+    val isStoring: Boolean = false,
+    val message: ShoppingMessage? = null
+) {
+    val checkedCount: Int
+        get() = rows.count { it.checked }
+}
+
+sealed interface ShoppingMessage {
+    data class Stored(val count: Int) : ShoppingMessage
+    data object Error : ShoppingMessage
+}

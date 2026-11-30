@@ -9,6 +9,7 @@ import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.model.RecipeIngredient
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
 import com.khmarigou.weekdish.domain.shopping.ObserveWeekShoppingListUseCase
+import com.khmarigou.weekdish.domain.shopping.StorePurchasesUseCase
 import com.khmarigou.weekdish.feature.pantry.FakePantryRepository
 import com.khmarigou.weekdish.feature.planner.FakeMealPlanRepository
 import io.mockk.every
@@ -82,6 +83,7 @@ class ShoppingViewModelTest {
         val viewModel = ShoppingViewModel(
             observeWeekShoppingList = ObserveWeekShoppingListUseCase(mealPlan, recipeRepository, pantry, shopping),
             shoppingRepository = shopping,
+            storePurchases = StorePurchasesUseCase(pantry, shopping),
             clock = clock
         )
         viewModel.uiState.launchIn(backgroundScope)
@@ -178,5 +180,59 @@ class ShoppingViewModelTest {
         fixture.viewModel.onGoToCurrentWeek()
         advanceUntilIdle()
         assertEquals(1, state.value.rows.size)
+    }
+
+    @Test
+    fun `storing purchases moves checked lines into the pantry and clears them`() = runTest {
+        val fixture = createFixture()
+        fixture.mealPlan.setMeal(week, MealSlot(DayOfWeek.MONDAY, MealType.DINNER), 1L, locked = false, servingsOverride = 4)
+        fixture.viewModel.onNewItemTextChange("2 citrons")
+        fixture.viewModel.onAddManualItem()
+        advanceUntilIdle()
+        val state = fixture.viewModel.uiState
+        assertEquals(listOf("Crêpes"), state.value.rows.first { it.name == "Farine" }.recipeTitles)
+
+        fixture.viewModel.onToggleRow(state.value.rows.first { it.name == "Farine" })
+        fixture.viewModel.onToggleRow(state.value.rows.first { it.name == "citrons" })
+        fixture.viewModel.onToggleRow(state.value.rows.first { it.name == "Sel" })
+        advanceUntilIdle()
+        assertEquals(3, state.value.checkedCount)
+
+        fixture.viewModel.onStorePurchases()
+        advanceUntilIdle()
+
+        // Flour and salt are now covered by the pantry, the manual lemons are gone: only eggs remain.
+        assertEquals(listOf("Oeufs"), state.value.rows.map { it.name })
+        assertEquals(0, state.value.checkedCount)
+        assertEquals(ShoppingMessage.Stored(3), state.value.message)
+        assertTrue(fixture.shopping.checks.value.isEmpty())
+
+        val pantry = fixture.pantry.items.value
+        assertEquals(setOf("Farine", "citrons", "Sel"), pantry.map { it.ingredient.name }.toSet())
+        assertEquals(250.0, pantry.first { it.ingredient.name == "Farine" }.quantity)
+        assertEquals(MeasurementUnit.GRAM, pantry.first { it.ingredient.name == "Farine" }.unit)
+
+        fixture.viewModel.onMessageShown()
+        advanceUntilIdle()
+        assertEquals(null, state.value.message)
+    }
+
+    @Test
+    fun `storing purchases merges with existing stock`() = runTest {
+        val fixture = createFixture()
+        fixture.pantry.addItem(PantryItem(ingredient = Ingredient(name = "Oeufs"), quantity = 1.0, unit = MeasurementUnit.PIECE))
+        fixture.mealPlan.setMeal(week, MealSlot(DayOfWeek.MONDAY, MealType.DINNER), 1L, locked = false, servingsOverride = 4)
+        advanceUntilIdle()
+        val state = fixture.viewModel.uiState
+        val eggs = state.value.rows.first { it.name == "Oeufs" }
+        assertEquals(3.0, eggs.quantity)
+
+        fixture.viewModel.onToggleRow(eggs)
+        advanceUntilIdle()
+        fixture.viewModel.onStorePurchases()
+        advanceUntilIdle()
+
+        assertEquals(4.0, fixture.pantry.items.value.single { it.ingredient.name == "Oeufs" }.quantity)
+        assertTrue(state.value.rows.none { it.name == "Oeufs" })
     }
 }

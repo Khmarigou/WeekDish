@@ -121,6 +121,20 @@ class ShoppingListCalculatorTest {
     }
 
     @Test
+    fun `each line lists the recipes needing it once in plan order`() {
+        val crepes = recipe(1L, 4, ingredient("Farine", 250.0, MeasurementUnit.GRAM), ingredient("Oeufs", 4.0, MeasurementUnit.PIECE))
+        val gateau = recipe(2L, 6, ingredient("Farine", 300.0, MeasurementUnit.GRAM))
+
+        val needs = ShoppingListCalculator.compute(
+            meals = listOf(MealRequirement(crepes, 4), MealRequirement(gateau, 6), MealRequirement(crepes, 4)),
+            pantry = emptyList()
+        )
+
+        assertEquals(listOf("Recette 1", "Recette 2"), needs.byName("Farine").recipeTitles)
+        assertEquals(listOf("Recette 1"), needs.byName("Oeufs").recipeTitles)
+    }
+
+    @Test
     fun `no meals means an empty list and keys are stable`() {
         assertTrue(ShoppingListCalculator.compute(emptyList(), emptyList()).isEmpty())
 

@@ -19,12 +19,14 @@ import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.model.RecipeIngredient
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
 import com.khmarigou.weekdish.domain.shopping.ObserveWeekShoppingListUseCase
+import com.khmarigou.weekdish.domain.shopping.StorePurchasesUseCase
 import com.khmarigou.weekdish.feature.pantry.FakePantryRepository
 import com.khmarigou.weekdish.feature.planner.FakeMealPlanRepository
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,9 +63,11 @@ class ShoppingScreenUiTest {
             mealPlan.setMeal(LocalDate.of(2026, 11, 30), MealSlot(DayOfWeek.MONDAY, MealType.DINNER), 1L, locked = false)
         }
         val shopping = FakeShoppingRepository()
+        val pantry = FakePantryRepository()
         val viewModel = ShoppingViewModel(
-            observeWeekShoppingList = ObserveWeekShoppingListUseCase(mealPlan, recipeRepository, FakePantryRepository(), shopping),
+            observeWeekShoppingList = ObserveWeekShoppingListUseCase(mealPlan, recipeRepository, pantry, shopping),
             shoppingRepository = shopping,
+            storePurchases = StorePurchasesUseCase(pantry, shopping),
             clock = Clock.fixed(Instant.parse("2026-12-02T10:00:00Z"), ZoneOffset.UTC)
         )
 
@@ -90,5 +94,12 @@ class ShoppingScreenUiTest {
         composeRule.onNodeWithContentDescription("Supprimer lait de la liste").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("lait").assertDoesNotExist()
+
+        composeRule.onNodeWithText("Gratin").assertIsDisplayed()
+        composeRule.onNodeWithText("Ranger les achats (1)", useUnmergedTree = true).performClick()
+        composeRule.waitForIdle()
+        assertEquals(600.0, pantry.items.value.single().quantity)
+        composeRule.onNodeWithText("Pommes de terre").assertDoesNotExist()
+        composeRule.onNodeWithText("Tout est déjà en stock").assertIsDisplayed()
     }
 }

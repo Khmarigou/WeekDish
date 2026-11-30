@@ -165,6 +165,12 @@
     <string name="shopping_all_in_stock_title">Tout est déjà en stock</string>
     <string name="shopping_all_in_stock_subtitle">Les ingrédients des repas de cette semaine sont couverts par vos stocks.</string>
     <string name="shopping_message_error">Une erreur est survenue. Réessayez.</string>
+    <string name="shopping_store_purchases">Ranger les achats (%1$d)</string>
+    <plurals name="shopping_message_stored">
+        <item quantity="one">%1$d article rangé dans les stocks.</item>
+        <item quantity="many">%1$d articles rangés dans les stocks.</item>
+        <item quantity="other">%1$d articles rangés dans les stocks.</item>
+    </plurals>
 
     <string name="pantry_empty_title">Garde-manger vide</string>
     <string name="pantry_empty_subtitle">Suivez ici les produits disponibles dans votre cuisine.</string>

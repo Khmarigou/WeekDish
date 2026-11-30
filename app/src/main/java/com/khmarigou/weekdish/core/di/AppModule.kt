@@ -6,6 +6,7 @@ import com.khmarigou.weekdish.data.repository.RoomRecipeRepository
 import com.khmarigou.weekdish.data.repository.RoomShoppingRepository
 import com.khmarigou.weekdish.domain.repository.ShoppingRepository
 import com.khmarigou.weekdish.domain.shopping.ObserveWeekShoppingListUseCase
+import com.khmarigou.weekdish.domain.shopping.StorePurchasesUseCase
 import com.khmarigou.weekdish.feature.shopping.ShoppingViewModel
 import com.khmarigou.weekdish.domain.planner.GenerateWeekPlanUseCase
 import com.khmarigou.weekdish.domain.planner.MealPlanGenerator
@@ -46,6 +47,7 @@ val appModule = module {
     factoryOf(::GenerateWeekPlanUseCase)
     factoryOf(::ReplaceMealUseCase)
     factoryOf(::ObserveWeekShoppingListUseCase)
+    factoryOf(::StorePurchasesUseCase)
 
     viewModelOf(::RecipesViewModel)
     viewModelOf(::PantryViewModel)

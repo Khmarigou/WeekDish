@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -67,7 +69,8 @@ data class ShoppingActions(
     val onDeleteManualItem: (ShoppingRowUi) -> Unit = {},
     val onNewItemTextChange: (String) -> Unit = {},
     val onAddManualItem: () -> Unit = {},
-    val onErrorShown: () -> Unit = {}
+    val onStorePurchases: () -> Unit = {},
+    val onMessageShown: () -> Unit = {}
 )
 
 @Composable
@@ -85,7 +88,8 @@ fun ShoppingScreen(
             onDeleteManualItem = viewModel::onDeleteManualItem,
             onNewItemTextChange = viewModel::onNewItemTextChange,
             onAddManualItem = viewModel::onAddManualItem,
-            onErrorShown = viewModel::onErrorShown
+            onStorePurchases = viewModel::onStorePurchases,
+            onMessageShown = viewModel::onMessageShown
         )
     }
     ShoppingScreenContent(uiState = uiState, actions = actions, modifier = modifier)
@@ -98,11 +102,15 @@ fun ShoppingScreenContent(
     modifier: Modifier = Modifier
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val errorText = stringResource(R.string.shopping_message_error)
-    LaunchedEffect(uiState.showError) {
-        if (uiState.showError) {
-            snackbarHostState.showSnackbar(errorText)
-            actions.onErrorShown()
+    val messageText = when (val message = uiState.message) {
+        is ShoppingMessage.Stored -> pluralStringResource(R.plurals.shopping_message_stored, message.count, message.count)
+        ShoppingMessage.Error -> stringResource(R.string.shopping_message_error)
+        null -> null
+    }
+    LaunchedEffect(uiState.message) {
+        if (messageText != null) {
+            snackbarHostState.showSnackbar(messageText)
+            actions.onMessageShown()
         }
     }
 
@@ -147,7 +155,7 @@ fun ShoppingScreenContent(
                 uiState.isLoading -> Unit
                 uiState.rows.isNotEmpty() -> LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 24.dp)
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 104.dp)
                 ) {
                     items(uiState.rows, key = { it.id }) { row ->
                         ShoppingRow(
@@ -172,11 +180,23 @@ fun ShoppingScreenContent(
             }
         }
 
+        if (uiState.checkedCount > 0) {
+            ExtendedFloatingActionButton(
+                onClick = { if (!uiState.isStoring) actions.onStorePurchases() },
+                icon = { Icon(imageVector = Icons.Rounded.Inventory2, contentDescription = null) },
+                text = { Text(stringResource(R.string.shopping_store_purchases, uiState.checkedCount)) },
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp)
+            )
+        }
+
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(16.dp)
+                .padding(bottom = 88.dp, start = 16.dp, end = 16.dp)
         )
     }
 }
@@ -203,16 +223,28 @@ private fun ShoppingRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Checkbox(checked = row.checked, onCheckedChange = null, modifier = Modifier.padding(12.dp))
-        Text(
-            text = row.name,
-            style = MaterialTheme.typography.bodyLarge,
-            textDecoration = if (row.checked) TextDecoration.LineThrough else null,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+        Column(
             modifier = Modifier
                 .weight(1f)
                 .alpha(contentAlpha)
-        )
+        ) {
+            Text(
+                text = row.name,
+                style = MaterialTheme.typography.bodyLarge,
+                textDecoration = if (row.checked) TextDecoration.LineThrough else null,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (row.recipeTitles.isNotEmpty()) {
+                Text(
+                    text = row.recipeTitles.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
         if (measure.isNotEmpty()) {
             Spacer(modifier = Modifier.width(12.dp))
             Text(
@@ -247,7 +279,14 @@ private fun ShoppingScreenPreview() {
                 weekStart = previewWeek,
                 hasPlannedMeals = true,
                 rows = listOf(
-                    ShoppingRowUi("farine|MASS", "Farine", 1.2, MeasurementUnit.KILOGRAM, checked = false),
+                    ShoppingRowUi(
+                        "farine|MASS",
+                        "Farine",
+                        1.2,
+                        MeasurementUnit.KILOGRAM,
+                        checked = false,
+                        recipeTitles = listOf("Crêpes", "Gâteau au yaourt")
+                    ),
                     ShoppingRowUi("oeufs|PIECE", "Œufs", 6.0, MeasurementUnit.PIECE, checked = false),
                     ShoppingRowUi("manual-1", "Éponges", 2.0, MeasurementUnit.PIECE, checked = false, manualItemId = 1L),
                     ShoppingRowUi("lait|VOLUME", "Lait", 1.0, MeasurementUnit.LITER, checked = true)

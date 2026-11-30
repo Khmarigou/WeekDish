@@ -10,7 +10,9 @@ data class ShoppingNeed(
     val key: String,
     val name: String,
     val quantity: Double?,
-    val unit: MeasurementUnit
+    val unit: MeasurementUnit,
+    /** Titles of the planned recipes needing this ingredient, in plan order, without duplicates. */
+    val recipeTitles: List<String> = emptyList()
 )
 
 data class ManualShoppingItem(

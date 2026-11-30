@@ -28,9 +28,11 @@ object ShoppingListCalculator {
         val unit: MeasurementUnit
     ) {
         var total: Double? = null
+        val recipeTitles = linkedSetOf<String>()
 
-        fun add(quantity: Double?) {
+        fun add(quantity: Double?, recipeTitle: String) {
             if (quantity != null) total = (total ?: 0.0) + quantity
+            if (recipeTitle.isNotBlank()) recipeTitles += recipeTitle
         }
     }
 
@@ -51,7 +53,7 @@ object ShoppingListCalculator {
                 val key = "$normalized|${groupOf(item.unit)}"
                 val accumulator = accumulators.getOrPut(key) { Accumulator(key, name, normalized, unit) }
                 val scaled = item.quantity?.let { it * ratio }
-                accumulator.add(scaled?.let { UnitConverter.convert(it, item.unit, unit) })
+                accumulator.add(scaled?.let { UnitConverter.convert(it, item.unit, unit) }, recipe.title.trim())
             }
         }
 
@@ -66,7 +68,7 @@ object ShoppingListCalculator {
         if (total == null) {
             // Quantity-less ingredients (salt, pepper...) only need buying when absent from the pantry.
             return if (stock.isEmpty()) {
-                ShoppingNeed(accumulator.key, accumulator.name, null, accumulator.unit)
+                ShoppingNeed(accumulator.key, accumulator.name, null, accumulator.unit, accumulator.recipeTitles.toList())
             } else {
                 null
             }
@@ -79,7 +81,7 @@ object ShoppingListCalculator {
         if (remaining <= EPSILON) return null
 
         val (quantity, unit) = roundForPurchase(remaining, accumulator.unit)
-        return ShoppingNeed(accumulator.key, accumulator.name, quantity, unit)
+        return ShoppingNeed(accumulator.key, accumulator.name, quantity, unit, accumulator.recipeTitles.toList())
     }
 
     private fun roundForPurchase(quantity: Double, unit: MeasurementUnit): Pair<Double, MeasurementUnit> =

@@ -8,6 +8,8 @@ import com.khmarigou.weekdish.domain.model.normalizeIngredientName
 import com.khmarigou.weekdish.domain.planner.startOfWeek
 import com.khmarigou.weekdish.domain.repository.ShoppingRepository
 import com.khmarigou.weekdish.domain.shopping.ObserveWeekShoppingListUseCase
+import com.khmarigou.weekdish.domain.shopping.PurchasedItem
+import com.khmarigou.weekdish.domain.shopping.StorePurchasesUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,13 +27,15 @@ import java.time.LocalDate
 class ShoppingViewModel(
     observeWeekShoppingList: ObserveWeekShoppingListUseCase,
     private val shoppingRepository: ShoppingRepository,
+    private val storePurchases: StorePurchasesUseCase,
     clock: Clock
 ) : ViewModel() {
 
     private val currentWeekStart: LocalDate = LocalDate.now(clock).startOfWeek()
     private val weekStart = MutableStateFlow(currentWeekStart)
     private val newItemText = MutableStateFlow("")
-    private val showError = MutableStateFlow(false)
+    private val isStoring = MutableStateFlow(false)
+    private val message = MutableStateFlow<ShoppingMessage?>(null)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val weekList = weekStart.flatMapLatest { week ->
@@ -41,8 +45,9 @@ class ShoppingViewModel(
     val uiState: StateFlow<ShoppingUiState> = combine(
         weekList,
         newItemText,
-        showError
-    ) { (week, list), text, error ->
+        isStoring,
+        message
+    ) { (week, list), text, storing, currentMessage ->
         ShoppingUiState(
             isLoading = false,
             weekStart = week,
@@ -50,7 +55,8 @@ class ShoppingViewModel(
             hasPlannedMeals = list.hasPlannedMeals,
             rows = list.toRows(),
             newItemText = text,
-            showError = error
+            isStoring = storing,
+            message = currentMessage
         )
     }.stateIn(
         scope = viewModelScope,
@@ -95,8 +101,37 @@ class ShoppingViewModel(
         launchSafely { shoppingRepository.addManualItem(week, name, parsed.quantity, parsed.unit) }
     }
 
-    fun onErrorShown() {
-        showError.value = false
+    fun onStorePurchases() {
+        if (isStoring.value) return
+        val week = weekStart.value
+        val purchased = uiState.value.rows.filter { it.checked }.map { row ->
+            PurchasedItem(
+                name = row.name,
+                quantity = row.quantity,
+                unit = row.unit,
+                checkKey = row.id.takeUnless { row.isManual },
+                manualItemId = row.manualItemId
+            )
+        }
+        if (purchased.isEmpty()) return
+
+        isStoring.value = true
+        viewModelScope.launch {
+            try {
+                storePurchases(week, purchased)
+                message.value = ShoppingMessage.Stored(purchased.size)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                message.value = ShoppingMessage.Error
+            } finally {
+                isStoring.value = false
+            }
+        }
+    }
+
+    fun onMessageShown() {
+        message.value = null
     }
 
     private fun launchSafely(action: suspend () -> Unit) {
@@ -106,7 +141,7 @@ class ShoppingViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                showError.value = true
+                message.value = ShoppingMessage.Error
             }
         }
     }
@@ -120,7 +155,8 @@ private fun WeekShoppingList.toRows(): List<ShoppingRowUi> {
             name = need.name,
             quantity = need.quantity,
             unit = need.unit,
-            checked = need.key in checkedKeys
+            checked = need.key in checkedKeys,
+            recipeTitles = need.recipeTitles
         )
     }
     val manual = manualItems.map { item ->
