@@ -1,0 +1,29 @@
+package com.khmarigou.weekdish.domain.model
+
+import com.khmarigou.weekdish.core.units.MeasurementUnit
+
+/**
+ * One line to buy, computed from the planned meals minus the pantry.
+ * [key] identifies the line across recomputations (ingredient + unit group) so its check state survives.
+ */
+data class ShoppingNeed(
+    val key: String,
+    val name: String,
+    val quantity: Double?,
+    val unit: MeasurementUnit
+)
+
+data class ManualShoppingItem(
+    val id: Long = 0L,
+    val name: String,
+    val quantity: Double?,
+    val unit: MeasurementUnit,
+    val checked: Boolean = false
+)
+
+data class WeekShoppingList(
+    val hasPlannedMeals: Boolean,
+    val needs: List<ShoppingNeed>,
+    val checkedKeys: Set<String>,
+    val manualItems: List<ManualShoppingItem>
+)

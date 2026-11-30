@@ -3,6 +3,10 @@ package com.khmarigou.weekdish.core.di
 import com.khmarigou.weekdish.data.repository.RoomMealPlanRepository
 import com.khmarigou.weekdish.data.repository.RoomPantryRepository
 import com.khmarigou.weekdish.data.repository.RoomRecipeRepository
+import com.khmarigou.weekdish.data.repository.RoomShoppingRepository
+import com.khmarigou.weekdish.domain.repository.ShoppingRepository
+import com.khmarigou.weekdish.domain.shopping.ObserveWeekShoppingListUseCase
+import com.khmarigou.weekdish.feature.shopping.ShoppingViewModel
 import com.khmarigou.weekdish.domain.planner.GenerateWeekPlanUseCase
 import com.khmarigou.weekdish.domain.planner.MealPlanGenerator
 import com.khmarigou.weekdish.domain.planner.ReplaceMealUseCase
@@ -34,16 +38,19 @@ val appModule = module {
     single<MealPlanRepository> {
         RoomMealPlanRepository(database = get(), mealPlanDao = get())
     }
+    single<ShoppingRepository> { RoomShoppingRepository(shoppingDao = get()) }
 
     single<Clock> { Clock.systemDefaultZone() }
     single<Random> { Random.Default }
     singleOf(::MealPlanGenerator)
     factoryOf(::GenerateWeekPlanUseCase)
     factoryOf(::ReplaceMealUseCase)
+    factoryOf(::ObserveWeekShoppingListUseCase)
 
     viewModelOf(::RecipesViewModel)
     viewModelOf(::PantryViewModel)
     viewModelOf(::PlannerViewModel)
+    viewModelOf(::ShoppingViewModel)
     viewModel { (recipeId: Long, initialServings: Int) ->
         RecipeDetailViewModel(
             recipeId = recipeId,

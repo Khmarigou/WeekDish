@@ -1,0 +1,27 @@
+package com.khmarigou.weekdish.feature.shopping
+
+import com.khmarigou.weekdish.core.units.MeasurementUnit
+import java.time.LocalDate
+
+/** A displayed line: either computed from the plan ([manualItemId] null) or added by hand. */
+data class ShoppingRowUi(
+    val id: String,
+    val name: String,
+    val quantity: Double?,
+    val unit: MeasurementUnit,
+    val checked: Boolean,
+    val manualItemId: Long? = null
+) {
+    val isManual: Boolean
+        get() = manualItemId != null
+}
+
+data class ShoppingUiState(
+    val isLoading: Boolean = true,
+    val weekStart: LocalDate,
+    val isCurrentWeek: Boolean = true,
+    val hasPlannedMeals: Boolean = false,
+    val rows: List<ShoppingRowUi> = emptyList(),
+    val newItemText: String = "",
+    val showError: Boolean = false
+)

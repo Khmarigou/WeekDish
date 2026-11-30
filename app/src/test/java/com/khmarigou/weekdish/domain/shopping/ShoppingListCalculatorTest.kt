@@ -1,0 +1,133 @@
+package com.khmarigou.weekdish.domain.shopping
+
+import com.khmarigou.weekdish.core.units.MeasurementUnit
+import com.khmarigou.weekdish.domain.model.Ingredient
+import com.khmarigou.weekdish.domain.model.PantryItem
+import com.khmarigou.weekdish.domain.model.Recipe
+import com.khmarigou.weekdish.domain.model.RecipeIngredient
+import com.khmarigou.weekdish.domain.model.ShoppingNeed
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ShoppingListCalculatorTest {
+
+    private fun ingredient(name: String, quantity: Double?, unit: MeasurementUnit) =
+        RecipeIngredient(ingredient = Ingredient(name = name), quantity = quantity, unit = unit)
+
+    private fun recipe(id: Long, baseServings: Int, vararg ingredients: RecipeIngredient) =
+        Recipe(id = id, title = "Recette $id", baseServings = baseServings, ingredients = ingredients.toList())
+
+    private fun stock(name: String, quantity: Double?, unit: MeasurementUnit) =
+        PantryItem(ingredient = Ingredient(name = name), quantity = quantity, unit = unit)
+
+    private fun List<ShoppingNeed>.byName(name: String) = single { it.name.equals(name, ignoreCase = true) }
+
+    @Test
+    fun `scales each meal to its servings and merges convertible units across recipes`() {
+        val crepes = recipe(1L, 4, ingredient("Farine", 250.0, MeasurementUnit.GRAM), ingredient("Lait", 50.0, MeasurementUnit.CENTILITER))
+        val gateau = recipe(2L, 6, ingredient("farine", 0.3, MeasurementUnit.KILOGRAM), ingredient("Lait", 2.0, MeasurementUnit.TABLESPOON))
+
+        val needs = ShoppingListCalculator.compute(
+            meals = listOf(MealRequirement(crepes, servings = 8), MealRequirement(gateau, servings = 6)),
+            pantry = emptyList()
+        )
+
+        // 500 g + 300 g of flour, merged regardless of the name's case.
+        val flour = needs.byName("Farine")
+        assertEquals(800.0, requireNotNull(flour.quantity), 0.001)
+        assertEquals(MeasurementUnit.GRAM, flour.unit)
+
+        // 100 cl + 2 tablespoons (30 ml) of milk = 1030 ml, shown as litres.
+        val milk = needs.byName("Lait")
+        assertEquals(1.03, requireNotNull(milk.quantity), 0.001)
+        assertEquals(MeasurementUnit.LITER, milk.unit)
+    }
+
+    @Test
+    fun `same ingredient in two unit families stays on two lines`() {
+        val needs = ShoppingListCalculator.compute(
+            meals = listOf(
+                MealRequirement(recipe(1L, 2, ingredient("Tomates", 3.0, MeasurementUnit.PIECE)), 2),
+                MealRequirement(recipe(2L, 2, ingredient("Tomates", 400.0, MeasurementUnit.GRAM)), 2)
+            ),
+            pantry = emptyList()
+        )
+
+        assertEquals(2, needs.size)
+        assertEquals(setOf(MeasurementUnit.PIECE, MeasurementUnit.GRAM), needs.map { it.unit }.toSet())
+        assertEquals(2, needs.map { it.key }.toSet().size)
+    }
+
+    @Test
+    fun `countable ingredients are rounded up to whole units`() {
+        val needs = ShoppingListCalculator.compute(
+            meals = listOf(MealRequirement(recipe(1L, 4, ingredient("Oeufs", 3.0, MeasurementUnit.PIECE)), 6)),
+            pantry = emptyList()
+        )
+        assertEquals(5.0, requireNotNull(needs.single().quantity), 0.0)
+    }
+
+    @Test
+    fun `stock is subtracted when convertible and never goes negative`() {
+        val meal = MealRequirement(
+            recipe(
+                1L, 4,
+                ingredient("Farine", 500.0, MeasurementUnit.GRAM),
+                ingredient("Beurre", 100.0, MeasurementUnit.GRAM),
+                ingredient("Oeufs", 4.0, MeasurementUnit.PIECE)
+            ),
+            servings = 4
+        )
+        val needs = ShoppingListCalculator.compute(
+            meals = listOf(meal),
+            pantry = listOf(
+                stock("farine", 0.2, MeasurementUnit.KILOGRAM),
+                stock("Beurre", 250.0, MeasurementUnit.GRAM),
+                stock("Oeufs", 1.0, MeasurementUnit.PIECE),
+                stock("Oeufs", 1.0, MeasurementUnit.PIECE)
+            )
+        )
+
+        assertEquals(300.0, requireNotNull(needs.byName("Farine").quantity), 0.001)
+        assertTrue(needs.none { it.name == "Beurre" })
+        assertEquals(2.0, requireNotNull(needs.byName("Oeufs").quantity), 0.0)
+    }
+
+    @Test
+    fun `stock in a non convertible unit is not subtracted`() {
+        val needs = ShoppingListCalculator.compute(
+            meals = listOf(MealRequirement(recipe(1L, 2, ingredient("Tomates", 400.0, MeasurementUnit.GRAM)), 2)),
+            pantry = listOf(stock("Tomates", 6.0, MeasurementUnit.PIECE), stock("Tomates", null, MeasurementUnit.GRAM))
+        )
+        assertEquals(400.0, requireNotNull(needs.single().quantity), 0.001)
+    }
+
+    @Test
+    fun `quantity-less ingredients are hidden when present in the pantry`() {
+        val meal = MealRequirement(
+            recipe(1L, 2, ingredient("Sel", null, MeasurementUnit.NONE), ingredient("Poivre", null, MeasurementUnit.NONE)),
+            servings = 4
+        )
+        val needs = ShoppingListCalculator.compute(
+            meals = listOf(meal, meal),
+            pantry = listOf(stock("sel", 1.0, MeasurementUnit.KILOGRAM))
+        )
+
+        val pepper = needs.single()
+        assertEquals("Poivre", pepper.name)
+        assertNull(pepper.quantity)
+    }
+
+    @Test
+    fun `no meals means an empty list and keys are stable`() {
+        assertTrue(ShoppingListCalculator.compute(emptyList(), emptyList()).isEmpty())
+
+        val meal = MealRequirement(recipe(1L, 2, ingredient("Crème fraîche", 20.0, MeasurementUnit.CENTILITER)), 2)
+        val first = ShoppingListCalculator.compute(listOf(meal), emptyList()).single().key
+        val doubled = ShoppingListCalculator.compute(listOf(meal, meal), emptyList()).single().key
+        assertEquals("creme fraiche|VOLUME", first)
+        assertEquals(first, doubled)
+    }
+}

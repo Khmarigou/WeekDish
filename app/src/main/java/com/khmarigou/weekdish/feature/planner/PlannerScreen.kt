@@ -27,8 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.RestaurantMenu
@@ -74,7 +72,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -83,7 +80,7 @@ import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
 import com.khmarigou.weekdish.core.ui.SoftTextField
-import com.khmarigou.weekdish.core.ui.formatDayMonth
+import com.khmarigou.weekdish.core.ui.WeekNavigator
 import com.khmarigou.weekdish.core.ui.recipeTitleScrimBrush
 import com.khmarigou.weekdish.domain.model.MealSlot
 import com.khmarigou.weekdish.domain.model.MealType
@@ -280,41 +277,13 @@ fun PlannerScreenContent(
 @Composable
 private fun WeekHeader(uiState: PlannerUiState, actions: PlannerActions) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = actions.onPreviousWeek) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                    contentDescription = stringResource(R.string.planner_previous_week_cd)
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = stringResource(R.string.planner_week_of, uiState.weekStart.formatDayMonth()),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                if (uiState.isCurrentWeek) {
-                    Text(
-                        text = stringResource(R.string.planner_this_week),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                } else {
-                    TextButton(onClick = actions.onGoToCurrentWeek) {
-                        Text(stringResource(R.string.planner_go_to_current_week))
-                    }
-                }
-            }
-            IconButton(onClick = actions.onNextWeek) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = stringResource(R.string.planner_next_week_cd)
-                )
-            }
-        }
+        WeekNavigator(
+            weekStart = uiState.weekStart,
+            isCurrentWeek = uiState.isCurrentWeek,
+            onPreviousWeek = actions.onPreviousWeek,
+            onNextWeek = actions.onNextWeek,
+            onGoToCurrentWeek = actions.onGoToCurrentWeek
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),

@@ -1,0 +1,104 @@
+package com.khmarigou.weekdish.domain.shopping
+
+import com.khmarigou.weekdish.core.units.MeasurementUnit
+import com.khmarigou.weekdish.core.units.UnitConverter
+import com.khmarigou.weekdish.core.units.UnitFamily
+import com.khmarigou.weekdish.domain.model.PantryItem
+import com.khmarigou.weekdish.domain.model.Recipe
+import com.khmarigou.weekdish.domain.model.ShoppingNeed
+import com.khmarigou.weekdish.domain.model.normalizeIngredientName
+import kotlin.math.ceil
+
+/** A recipe to cook for [servings] people. */
+data class MealRequirement(val recipe: Recipe, val servings: Int)
+
+/**
+ * Turns planned meals into a shopping list:
+ * scales each recipe, merges the same ingredient within a unit group (mass, volume, or one countable unit),
+ * subtracts the pantry when units are convertible, and rounds for purchase. Never returns a negative amount.
+ */
+object ShoppingListCalculator {
+
+    private const val EPSILON = 1e-6
+
+    private class Accumulator(
+        val key: String,
+        val name: String,
+        val normalizedName: String,
+        val unit: MeasurementUnit
+    ) {
+        var total: Double? = null
+
+        fun add(quantity: Double?) {
+            if (quantity != null) total = (total ?: 0.0) + quantity
+        }
+    }
+
+    fun compute(meals: List<MealRequirement>, pantry: List<PantryItem>): List<ShoppingNeed> {
+        val accumulators = linkedMapOf<String, Accumulator>()
+        for (meal in meals) {
+            val recipe = meal.recipe
+            val ratio = if (recipe.baseServings > 0 && meal.servings > 0) {
+                meal.servings.toDouble() / recipe.baseServings
+            } else {
+                1.0
+            }
+            for (item in recipe.ingredients) {
+                val name = item.ingredient.name.trim()
+                if (name.isEmpty()) continue
+                val normalized = normalizeIngredientName(name)
+                val unit = aggregationUnit(item.unit)
+                val key = "$normalized|${groupOf(item.unit)}"
+                val accumulator = accumulators.getOrPut(key) { Accumulator(key, name, normalized, unit) }
+                val scaled = item.quantity?.let { it * ratio }
+                accumulator.add(scaled?.let { UnitConverter.convert(it, item.unit, unit) })
+            }
+        }
+
+        val stockByName = pantry.groupBy { normalizeIngredientName(it.ingredient.name) }
+        return accumulators.values
+            .mapNotNull { accumulator -> toNeed(accumulator, stockByName[accumulator.normalizedName].orEmpty()) }
+            .sortedBy { it.name.lowercase() }
+    }
+
+    private fun toNeed(accumulator: Accumulator, stock: List<PantryItem>): ShoppingNeed? {
+        val total = accumulator.total
+        if (total == null) {
+            // Quantity-less ingredients (salt, pepper...) only need buying when absent from the pantry.
+            return if (stock.isEmpty()) {
+                ShoppingNeed(accumulator.key, accumulator.name, null, accumulator.unit)
+            } else {
+                null
+            }
+        }
+
+        val available = stock.sumOf { item ->
+            item.quantity?.let { UnitConverter.convert(it, item.unit, accumulator.unit) } ?: 0.0
+        }
+        val remaining = total - available
+        if (remaining <= EPSILON) return null
+
+        val (quantity, unit) = roundForPurchase(remaining, accumulator.unit)
+        return ShoppingNeed(accumulator.key, accumulator.name, quantity, unit)
+    }
+
+    private fun roundForPurchase(quantity: Double, unit: MeasurementUnit): Pair<Double, MeasurementUnit> =
+        if (unit.family == UnitFamily.COUNTABLE) {
+            ceil(quantity - EPSILON) to unit
+        } else {
+            val scaled = UnitConverter.scale(quantity, unit, baseServings = 1, targetServings = 1)
+            (scaled.quantity ?: quantity) to scaled.unit
+        }
+
+    /** Convertible units are summed in their family base unit; other units stay as they are. */
+    private fun aggregationUnit(unit: MeasurementUnit): MeasurementUnit = when (unit.family) {
+        UnitFamily.MASS -> MeasurementUnit.GRAM
+        UnitFamily.VOLUME -> MeasurementUnit.MILLILITER
+        else -> unit
+    }
+
+    private fun groupOf(unit: MeasurementUnit): String = when (unit.family) {
+        UnitFamily.MASS, UnitFamily.VOLUME -> unit.family.name
+        else -> unit.name
+    }
+}

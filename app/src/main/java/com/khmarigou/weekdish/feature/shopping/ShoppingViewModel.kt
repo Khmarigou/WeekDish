@@ -1,0 +1,139 @@
+package com.khmarigou.weekdish.feature.shopping
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.khmarigou.weekdish.core.units.IngredientParser
+import com.khmarigou.weekdish.domain.model.WeekShoppingList
+import com.khmarigou.weekdish.domain.model.normalizeIngredientName
+import com.khmarigou.weekdish.domain.planner.startOfWeek
+import com.khmarigou.weekdish.domain.repository.ShoppingRepository
+import com.khmarigou.weekdish.domain.shopping.ObserveWeekShoppingListUseCase
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.Clock
+import java.time.LocalDate
+
+class ShoppingViewModel(
+    observeWeekShoppingList: ObserveWeekShoppingListUseCase,
+    private val shoppingRepository: ShoppingRepository,
+    clock: Clock
+) : ViewModel() {
+
+    private val currentWeekStart: LocalDate = LocalDate.now(clock).startOfWeek()
+    private val weekStart = MutableStateFlow(currentWeekStart)
+    private val newItemText = MutableStateFlow("")
+    private val showError = MutableStateFlow(false)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val weekList = weekStart.flatMapLatest { week ->
+        observeWeekShoppingList(week).map { list -> week to list }
+    }
+
+    val uiState: StateFlow<ShoppingUiState> = combine(
+        weekList,
+        newItemText,
+        showError
+    ) { (week, list), text, error ->
+        ShoppingUiState(
+            isLoading = false,
+            weekStart = week,
+            isCurrentWeek = week == currentWeekStart,
+            hasPlannedMeals = list.hasPlannedMeals,
+            rows = list.toRows(),
+            newItemText = text,
+            showError = error
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = ShoppingUiState(weekStart = currentWeekStart)
+    )
+
+    fun onPreviousWeek() = weekStart.update { it.minusWeeks(1) }
+
+    fun onNextWeek() = weekStart.update { it.plusWeeks(1) }
+
+    fun onGoToCurrentWeek() {
+        weekStart.value = currentWeekStart
+    }
+
+    fun onToggleRow(row: ShoppingRowUi) {
+        val week = weekStart.value
+        launchSafely {
+            val manualId = row.manualItemId
+            if (manualId != null) {
+                shoppingRepository.setManualItemChecked(manualId, !row.checked)
+            } else {
+                shoppingRepository.setChecked(week, row.id, !row.checked)
+            }
+        }
+    }
+
+    fun onDeleteManualItem(row: ShoppingRowUi) {
+        val manualId = row.manualItemId ?: return
+        launchSafely { shoppingRepository.deleteManualItem(manualId) }
+    }
+
+    fun onNewItemTextChange(text: String) {
+        newItemText.value = text
+    }
+
+    fun onAddManualItem() {
+        val parsed = IngredientParser.parseLine(newItemText.value) ?: return
+        val name = parsed.note?.let { "${parsed.name} ($it)" } ?: parsed.name
+        val week = weekStart.value
+        newItemText.value = ""
+        launchSafely { shoppingRepository.addManualItem(week, name, parsed.quantity, parsed.unit) }
+    }
+
+    fun onErrorShown() {
+        showError.value = false
+    }
+
+    private fun launchSafely(action: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                action()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                showError.value = true
+            }
+        }
+    }
+}
+
+/** Lines still to buy come first, then checked ones; each group is alphabetical. */
+private fun WeekShoppingList.toRows(): List<ShoppingRowUi> {
+    val computed = needs.map { need ->
+        ShoppingRowUi(
+            id = need.key,
+            name = need.name,
+            quantity = need.quantity,
+            unit = need.unit,
+            checked = need.key in checkedKeys
+        )
+    }
+    val manual = manualItems.map { item ->
+        ShoppingRowUi(
+            id = "manual-${item.id}",
+            name = item.name,
+            quantity = item.quantity,
+            unit = item.unit,
+            checked = item.checked,
+            manualItemId = item.id
+        )
+    }
+    return (computed + manual).sortedWith(
+        compareBy<ShoppingRowUi> { it.checked }.thenBy { normalizeIngredientName(it.name) }
+    )
+}

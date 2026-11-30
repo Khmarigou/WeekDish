@@ -9,6 +9,7 @@ import com.khmarigou.weekdish.data.local.dao.IngredientDao
 import com.khmarigou.weekdish.data.local.dao.MealPlanDao
 import com.khmarigou.weekdish.data.local.dao.PantryDao
 import com.khmarigou.weekdish.data.local.dao.RecipeDao
+import com.khmarigou.weekdish.data.local.dao.ShoppingDao
 import com.khmarigou.weekdish.data.local.entity.IngredientEntity
 import com.khmarigou.weekdish.data.local.entity.MealPlanWeekEntity
 import com.khmarigou.weekdish.data.local.entity.PantryItemEntity
@@ -17,6 +18,8 @@ import com.khmarigou.weekdish.data.local.entity.RecipeEntity
 import com.khmarigou.weekdish.data.local.entity.RecipeIngredientEntity
 import com.khmarigou.weekdish.data.local.entity.RecipeStepEntity
 import com.khmarigou.weekdish.data.local.entity.RecipeTagEntity
+import com.khmarigou.weekdish.data.local.entity.ShoppingCheckEntity
+import com.khmarigou.weekdish.data.local.entity.ShoppingManualItemEntity
 
 @Database(
     entities = [
@@ -27,9 +30,11 @@ import com.khmarigou.weekdish.data.local.entity.RecipeTagEntity
         RecipeTagEntity::class,
         PantryItemEntity::class,
         MealPlanWeekEntity::class,
-        PlannedMealEntity::class
+        PlannedMealEntity::class,
+        ShoppingCheckEntity::class,
+        ShoppingManualItemEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 @TypeConverters(RoomTypeConverters::class)
@@ -38,6 +43,7 @@ abstract class WeekDishDatabase : RoomDatabase() {
     abstract fun ingredientDao(): IngredientDao
     abstract fun pantryDao(): PantryDao
     abstract fun mealPlanDao(): MealPlanDao
+    abstract fun shoppingDao(): ShoppingDao
 
     companion object {
         const val DATABASE_NAME = "weekdish.db"
@@ -254,6 +260,41 @@ abstract class WeekDishDatabase : RoomDatabase() {
             }
         }
 
-        val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `shopping_checks` (
+                        `weekStartEpochDay` INTEGER NOT NULL,
+                        `itemKey` TEXT NOT NULL,
+                        PRIMARY KEY(`weekStartEpochDay`, `itemKey`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `shopping_manual_items` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `weekStartEpochDay` INTEGER NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `quantity` REAL,
+                        `unit` TEXT NOT NULL,
+                        `checked` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_shopping_manual_items_weekStartEpochDay` ON `shopping_manual_items` (`weekStartEpochDay`)"
+                )
+            }
+        }
+
+        val ALL_MIGRATIONS: Array<Migration> = arrayOf(
+            MIGRATION_1_2,
+            MIGRATION_2_3,
+            MIGRATION_3_4,
+            MIGRATION_4_5,
+            MIGRATION_5_6
+        )
     }
 }

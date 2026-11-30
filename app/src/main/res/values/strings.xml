@@ -89,11 +89,11 @@
     <string name="tag_budget">Économique</string>
     <string name="tag_comfort">Réconfortant</string>
 
-    <string name="planner_week_of">Semaine du %1$s</string>
-    <string name="planner_this_week">Cette semaine</string>
-    <string name="planner_go_to_current_week">Revenir à cette semaine</string>
-    <string name="planner_previous_week_cd">Semaine précédente</string>
-    <string name="planner_next_week_cd">Semaine suivante</string>
+    <string name="week_of">Semaine du %1$s</string>
+    <string name="week_this_week">Cette semaine</string>
+    <string name="week_go_to_current">Revenir à cette semaine</string>
+    <string name="week_previous_cd">Semaine précédente</string>
+    <string name="week_next_cd">Semaine suivante</string>
     <string name="planner_servings_label">Personnes</string>
     <string name="planner_decrease_servings_cd">Diminuer le nombre de personnes de la semaine</string>
     <string name="planner_increase_servings_cd">Augmenter le nombre de personnes de la semaine</string>
@@ -157,8 +157,14 @@
     <string name="day_short_saturday">Sam</string>
     <string name="day_short_sunday">Dim</string>
 
-    <string name="shopping_empty_title">Liste de courses vide</string>
-    <string name="shopping_empty_subtitle">Les ingrédients à acheter seront calculés selon votre planning et vos stocks.</string>
+    <string name="shopping_add_placeholder">Ajouter un article (ex. 2 citrons)</string>
+    <string name="shopping_add_cd">Ajouter l’article à la liste</string>
+    <string name="shopping_delete_cd">Supprimer %1$s de la liste</string>
+    <string name="shopping_no_meals_title">Rien à acheter pour l’instant</string>
+    <string name="shopping_no_meals_subtitle">Planifiez des repas cette semaine ou ajoutez des articles à la main.</string>
+    <string name="shopping_all_in_stock_title">Tout est déjà en stock</string>
+    <string name="shopping_all_in_stock_subtitle">Les ingrédients des repas de cette semaine sont couverts par vos stocks.</string>
+    <string name="shopping_message_error">Une erreur est survenue. Réessayez.</string>
 
     <string name="pantry_empty_title">Garde-manger vide</string>
     <string name="pantry_empty_subtitle">Suivez ici les produits disponibles dans votre cuisine.</string>

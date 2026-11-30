@@ -1,0 +1,115 @@
+package com.khmarigou.weekdish.data.local
+
+import android.content.Context
+import androidx.room.Room
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.khmarigou.weekdish.core.units.MeasurementUnit
+import com.khmarigou.weekdish.data.repository.RoomShoppingRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.time.LocalDate
+
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
+class ShoppingDaoAndMigrationTest {
+
+    private lateinit var context: Context
+    private lateinit var database: WeekDishDatabase
+    private lateinit var repository: RoomShoppingRepository
+
+    private val week = LocalDate.of(2026, 11, 30)
+
+    @Before
+    fun setUp() {
+        context = ApplicationProvider.getApplicationContext()
+        database = Room.inMemoryDatabaseBuilder(context, WeekDishDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        repository = RoomShoppingRepository(database.shoppingDao())
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
+    }
+
+    @Test
+    fun `migration 5 to 6 adds shopping tables`() = runTest {
+        val dbName = "migration_5_to_6_test.db"
+        context.deleteDatabase(dbName)
+
+        val v5Config = SupportSQLiteOpenHelper.Configuration.builder(context)
+            .name(dbName)
+            .callback(object : SupportSQLiteOpenHelper.Callback(5) {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `app_meta` (`key` TEXT NOT NULL, `value` TEXT NOT NULL, PRIMARY KEY(`key`))"
+                    )
+                    WeekDishDatabase.MIGRATION_1_2.migrate(db)
+                    WeekDishDatabase.MIGRATION_2_3.migrate(db)
+                    WeekDishDatabase.MIGRATION_3_4.migrate(db)
+                    WeekDishDatabase.MIGRATION_4_5.migrate(db)
+                }
+
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+            })
+            .build()
+        FrameworkSQLiteOpenHelperFactory().create(v5Config).use { helper ->
+            helper.writableDatabase.close()
+        }
+
+        // Room validates the migrated schema against the v6 entities when the database opens.
+        val migratedDb = Room.databaseBuilder(context, WeekDishDatabase::class.java, dbName)
+            .addMigrations(*WeekDishDatabase.ALL_MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val migratedRepo = RoomShoppingRepository(migratedDb.shoppingDao())
+            migratedRepo.setChecked(week, "farine|MASS", true)
+            assertEquals(setOf("farine|MASS"), migratedRepo.observeCheckedKeys(week).first())
+        } finally {
+            migratedDb.close()
+            context.deleteDatabase(dbName)
+        }
+    }
+
+    @Test
+    fun `checks are stored per week and can be removed`() = runTest {
+        repository.setChecked(week, "farine|MASS", true)
+        repository.setChecked(week, "farine|MASS", true)
+        repository.setChecked(week, "oeufs|PIECE", true)
+        assertEquals(setOf("farine|MASS", "oeufs|PIECE"), repository.observeCheckedKeys(week).first())
+        assertTrue(repository.observeCheckedKeys(week.plusWeeks(1)).first().isEmpty())
+
+        repository.setChecked(week, "farine|MASS", false)
+        assertEquals(setOf("oeufs|PIECE"), repository.observeCheckedKeys(week).first())
+    }
+
+    @Test
+    fun `manual items can be added, checked and deleted`() = runTest {
+        repository.addManualItem(week, "  Éponges ", 2.0, MeasurementUnit.PIECE)
+        repository.addManualItem(week.plusWeeks(1), "Café", 250.0, MeasurementUnit.GRAM)
+
+        val item = repository.observeManualItems(week).first().single()
+        assertEquals("Éponges", item.name)
+        assertEquals(2.0, requireNotNull(item.quantity), 0.0)
+
+        repository.setManualItemChecked(item.id, true)
+        assertTrue(repository.observeManualItems(week).first().single().checked)
+
+        repository.deleteManualItem(item.id)
+        assertTrue(repository.observeManualItems(week).first().isEmpty())
+        assertEquals(1, repository.observeManualItems(week.plusWeeks(1)).first().size)
+    }
+}

@@ -1,34 +1,270 @@
 package com.khmarigou.weekdish.feature.shopping
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.EmptyTabContent
+import com.khmarigou.weekdish.core.ui.SoftTextField
+import com.khmarigou.weekdish.core.ui.WeekNavigator
+import com.khmarigou.weekdish.core.ui.formatIngredientMeasure
+import com.khmarigou.weekdish.core.ui.labelRes
+import com.khmarigou.weekdish.core.units.MeasurementUnit
+import org.koin.androidx.compose.koinViewModel
+import java.time.LocalDate
+
+/** Callbacks of the shopping screen, grouped to keep the stateless content previewable. */
+data class ShoppingActions(
+    val onPreviousWeek: () -> Unit = {},
+    val onNextWeek: () -> Unit = {},
+    val onGoToCurrentWeek: () -> Unit = {},
+    val onToggleRow: (ShoppingRowUi) -> Unit = {},
+    val onDeleteManualItem: (ShoppingRowUi) -> Unit = {},
+    val onNewItemTextChange: (String) -> Unit = {},
+    val onAddManualItem: () -> Unit = {},
+    val onErrorShown: () -> Unit = {}
+)
 
 @Composable
-fun ShoppingScreen(modifier: Modifier = Modifier) {
-    ShoppingScreenContent(modifier = modifier)
+fun ShoppingScreen(
+    modifier: Modifier = Modifier,
+    viewModel: ShoppingViewModel = koinViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val actions = remember(viewModel) {
+        ShoppingActions(
+            onPreviousWeek = viewModel::onPreviousWeek,
+            onNextWeek = viewModel::onNextWeek,
+            onGoToCurrentWeek = viewModel::onGoToCurrentWeek,
+            onToggleRow = viewModel::onToggleRow,
+            onDeleteManualItem = viewModel::onDeleteManualItem,
+            onNewItemTextChange = viewModel::onNewItemTextChange,
+            onAddManualItem = viewModel::onAddManualItem,
+            onErrorShown = viewModel::onErrorShown
+        )
+    }
+    ShoppingScreenContent(uiState = uiState, actions = actions, modifier = modifier)
 }
 
 @Composable
-fun ShoppingScreenContent(modifier: Modifier = Modifier) {
-    EmptyTabContent(
-        icon = Icons.Outlined.ShoppingCart,
-        title = stringResource(R.string.shopping_empty_title),
-        subtitle = stringResource(R.string.shopping_empty_subtitle),
-        modifier = modifier
+fun ShoppingScreenContent(
+    uiState: ShoppingUiState,
+    actions: ShoppingActions,
+    modifier: Modifier = Modifier
+) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val errorText = stringResource(R.string.shopping_message_error)
+    LaunchedEffect(uiState.showError) {
+        if (uiState.showError) {
+            snackbarHostState.showSnackbar(errorText)
+            actions.onErrorShown()
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            WeekNavigator(
+                weekStart = uiState.weekStart,
+                isCurrentWeek = uiState.isCurrentWeek,
+                onPreviousWeek = actions.onPreviousWeek,
+                onNextWeek = actions.onNextWeek,
+                onGoToCurrentWeek = actions.onGoToCurrentWeek,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+
+            SoftTextField(
+                value = uiState.newItemText,
+                onValueChange = actions.onNewItemTextChange,
+                placeholder = stringResource(R.string.shopping_add_placeholder),
+                singleLine = true,
+                shape = CircleShape,
+                trailingIcon = {
+                    if (uiState.newItemText.isNotBlank()) {
+                        IconButton(onClick = actions.onAddManualItem) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = stringResource(R.string.shopping_add_cd)
+                            )
+                        }
+                    }
+                },
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(onDone = { actions.onAddManualItem() }),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+            )
+
+            when {
+                uiState.isLoading -> Unit
+                uiState.rows.isNotEmpty() -> LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 24.dp)
+                ) {
+                    items(uiState.rows, key = { it.id }) { row ->
+                        ShoppingRow(
+                            row = row,
+                            onToggle = { actions.onToggleRow(row) },
+                            onDelete = { actions.onDeleteManualItem(row) }
+                        )
+                    }
+                }
+                uiState.hasPlannedMeals -> EmptyTabContent(
+                    icon = Icons.Rounded.Inventory2,
+                    title = stringResource(R.string.shopping_all_in_stock_title),
+                    subtitle = stringResource(R.string.shopping_all_in_stock_subtitle),
+                    modifier = Modifier.weight(1f)
+                )
+                else -> EmptyTabContent(
+                    icon = Icons.Outlined.ShoppingCart,
+                    title = stringResource(R.string.shopping_no_meals_title),
+                    subtitle = stringResource(R.string.shopping_no_meals_subtitle),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(16.dp)
+        )
+    }
+}
+
+@Composable
+private fun ShoppingRow(
+    row: ShoppingRowUi,
+    onToggle: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val measure = formatIngredientMeasure(
+        quantity = row.quantity,
+        unit = row.unit,
+        unitLabel = stringResource(row.unit.labelRes())
     )
+    val contentAlpha = if (row.checked) 0.5f else 1f
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .toggleable(value = row.checked, role = Role.Checkbox, onValueChange = { onToggle() })
+            .padding(start = 4.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(checked = row.checked, onCheckedChange = null, modifier = Modifier.padding(12.dp))
+        Text(
+            text = row.name,
+            style = MaterialTheme.typography.bodyLarge,
+            textDecoration = if (row.checked) TextDecoration.LineThrough else null,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .alpha(contentAlpha)
+        )
+        if (measure.isNotEmpty()) {
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = measure,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.alpha(contentAlpha)
+            )
+        }
+        if (row.isManual) {
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = Icons.Outlined.Close,
+                    contentDescription = stringResource(R.string.shopping_delete_cd, row.name)
+                )
+            }
+        } else {
+            Spacer(modifier = Modifier.width(12.dp))
+        }
+    }
 }
+
+private val previewWeek: LocalDate = LocalDate.of(2026, 11, 30)
 
 @Preview(showBackground = true)
 @Composable
 private fun ShoppingScreenPreview() {
     WeekDishTheme {
-        ShoppingScreenContent()
+        ShoppingScreenContent(
+            uiState = ShoppingUiState(
+                isLoading = false,
+                weekStart = previewWeek,
+                hasPlannedMeals = true,
+                rows = listOf(
+                    ShoppingRowUi("farine|MASS", "Farine", 1.2, MeasurementUnit.KILOGRAM, checked = false),
+                    ShoppingRowUi("oeufs|PIECE", "Œufs", 6.0, MeasurementUnit.PIECE, checked = false),
+                    ShoppingRowUi("manual-1", "Éponges", 2.0, MeasurementUnit.PIECE, checked = false, manualItemId = 1L),
+                    ShoppingRowUi("lait|VOLUME", "Lait", 1.0, MeasurementUnit.LITER, checked = true)
+                )
+            ),
+            actions = ShoppingActions()
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ShoppingEmptyPreview() {
+    WeekDishTheme {
+        ShoppingScreenContent(
+            uiState = ShoppingUiState(isLoading = false, weekStart = previewWeek),
+            actions = ShoppingActions()
+        )
     }
 }

@@ -1,0 +1,66 @@
+package com.khmarigou.weekdish.data.repository
+
+import com.khmarigou.weekdish.core.units.MeasurementUnit
+import com.khmarigou.weekdish.data.local.dao.ShoppingDao
+import com.khmarigou.weekdish.data.local.entity.ShoppingCheckEntity
+import com.khmarigou.weekdish.data.local.entity.ShoppingManualItemEntity
+import com.khmarigou.weekdish.domain.model.ManualShoppingItem
+import com.khmarigou.weekdish.domain.repository.ShoppingRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import java.time.LocalDate
+
+class RoomShoppingRepository(
+    private val shoppingDao: ShoppingDao
+) : ShoppingRepository {
+
+    override fun observeCheckedKeys(weekStart: LocalDate): Flow<Set<String>> =
+        shoppingDao.observeCheckedKeys(weekStart.toEpochDay()).map { it.toSet() }
+
+    override suspend fun setChecked(weekStart: LocalDate, itemKey: String, checked: Boolean) {
+        val epochDay = weekStart.toEpochDay()
+        if (checked) {
+            shoppingDao.insertCheck(ShoppingCheckEntity(epochDay, itemKey))
+        } else {
+            shoppingDao.deleteCheck(epochDay, itemKey)
+        }
+    }
+
+    override fun observeManualItems(weekStart: LocalDate): Flow<List<ManualShoppingItem>> =
+        shoppingDao.observeManualItems(weekStart.toEpochDay()).map { items ->
+            items.map { entity ->
+                ManualShoppingItem(
+                    id = entity.id,
+                    name = entity.name,
+                    quantity = entity.quantity,
+                    unit = entity.unit,
+                    checked = entity.checked
+                )
+            }
+        }
+
+    override suspend fun addManualItem(
+        weekStart: LocalDate,
+        name: String,
+        quantity: Double?,
+        unit: MeasurementUnit
+    ) {
+        shoppingDao.insertManualItem(
+            ShoppingManualItemEntity(
+                weekStartEpochDay = weekStart.toEpochDay(),
+                name = name.trim(),
+                quantity = quantity?.coerceAtLeast(0.0),
+                unit = unit,
+                checked = false
+            )
+        )
+    }
+
+    override suspend fun setManualItemChecked(itemId: Long, checked: Boolean) {
+        shoppingDao.setManualItemChecked(itemId, checked)
+    }
+
+    override suspend fun deleteManualItem(itemId: Long) {
+        shoppingDao.deleteManualItem(itemId)
+    }
+}

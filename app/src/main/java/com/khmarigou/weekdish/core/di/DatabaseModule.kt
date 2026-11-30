@@ -19,4 +19,5 @@ val databaseModule = module {
     single { get<WeekDishDatabase>().ingredientDao() }
     single { get<WeekDishDatabase>().pantryDao() }
     single { get<WeekDishDatabase>().mealPlanDao() }
+    single { get<WeekDishDatabase>().shoppingDao() }
 }
