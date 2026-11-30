@@ -40,7 +40,7 @@ class RecipeDaoAndMigrationTest {
         )
             .allowMainThreadQueries()
             .build()
-        repository = RoomRecipeRepository(database, database.recipeDao())
+        repository = RoomRecipeRepository(database, database.recipeDao(), database.ingredientDao())
     }
 
     @After
@@ -49,8 +49,8 @@ class RecipeDaoAndMigrationTest {
     }
 
     @Test
-    fun `migration 1 to 3 creates and migrates recipe schema cleanly`() = runTest {
-        val dbName = "migration_1_to_3_test.db"
+    fun `migration 1 to latest creates and migrates recipe schema cleanly`() = runTest {
+        val dbName = "migration_1_to_latest_test.db"
         context.deleteDatabase(dbName)
 
         val v1Config = SupportSQLiteOpenHelper.Configuration.builder(context)
@@ -72,16 +72,12 @@ class RecipeDaoAndMigrationTest {
         }
 
         val migratedDb = Room.databaseBuilder(context, WeekDishDatabase::class.java, dbName)
-            .addMigrations(
-                WeekDishDatabase.MIGRATION_1_2,
-                WeekDishDatabase.MIGRATION_2_3
-            )
+            .addMigrations(*WeekDishDatabase.ALL_MIGRATIONS)
             .allowMainThreadQueries()
             .build()
 
         try {
-            assertEquals("1", migratedDb.appMetaDao().observeValue("init").first())
-            val migratedRepo = RoomRecipeRepository(migratedDb, migratedDb.recipeDao())
+            val migratedRepo = RoomRecipeRepository(migratedDb, migratedDb.recipeDao(), migratedDb.ingredientDao())
             val id = migratedRepo.saveRecipe(Recipe(title = "Salade test"))
             assertEquals("Salade test", migratedRepo.observeRecipe(id).first()?.title)
         } finally {
@@ -123,12 +119,12 @@ class RecipeDaoAndMigrationTest {
         }
 
         val migratedDb = Room.databaseBuilder(context, WeekDishDatabase::class.java, dbName)
-            .addMigrations(WeekDishDatabase.MIGRATION_2_3)
+            .addMigrations(*WeekDishDatabase.ALL_MIGRATIONS)
             .allowMainThreadQueries()
             .build()
 
         try {
-            val migratedRepo = RoomRecipeRepository(migratedDb, migratedDb.recipeDao())
+            val migratedRepo = RoomRecipeRepository(migratedDb, migratedDb.recipeDao(), migratedDb.ingredientDao())
             val loaded = requireNotNull(migratedRepo.observeRecipe(1L).first())
             assertEquals("Crêpes", loaded.title)
             assertEquals("Farine", loaded.ingredients.first().ingredient.name)

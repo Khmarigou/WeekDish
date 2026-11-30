@@ -12,12 +12,10 @@ val databaseModule = module {
             WeekDishDatabase::class.java,
             WeekDishDatabase.DATABASE_NAME
         )
-            .addMigrations(
-                WeekDishDatabase.MIGRATION_1_2,
-                WeekDishDatabase.MIGRATION_2_3
-            )
+            .addMigrations(*WeekDishDatabase.ALL_MIGRATIONS)
             .build()
     }
-    single { get<WeekDishDatabase>().appMetaDao() }
     single { get<WeekDishDatabase>().recipeDao() }
+    single { get<WeekDishDatabase>().ingredientDao() }
+    single { get<WeekDishDatabase>().pantryDao() }
 }

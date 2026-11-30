@@ -5,10 +5,11 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.khmarigou.weekdish.data.local.dao.AppMetaDao
+import com.khmarigou.weekdish.data.local.dao.IngredientDao
+import com.khmarigou.weekdish.data.local.dao.PantryDao
 import com.khmarigou.weekdish.data.local.dao.RecipeDao
-import com.khmarigou.weekdish.data.local.entity.AppMetaEntity
 import com.khmarigou.weekdish.data.local.entity.IngredientEntity
+import com.khmarigou.weekdish.data.local.entity.PantryItemEntity
 import com.khmarigou.weekdish.data.local.entity.RecipeEntity
 import com.khmarigou.weekdish.data.local.entity.RecipeIngredientEntity
 import com.khmarigou.weekdish.data.local.entity.RecipeStepEntity
@@ -16,20 +17,21 @@ import com.khmarigou.weekdish.data.local.entity.RecipeTagEntity
 
 @Database(
     entities = [
-        AppMetaEntity::class,
         IngredientEntity::class,
         RecipeEntity::class,
         RecipeIngredientEntity::class,
         RecipeStepEntity::class,
-        RecipeTagEntity::class
+        RecipeTagEntity::class,
+        PantryItemEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 @TypeConverters(RoomTypeConverters::class)
 abstract class WeekDishDatabase : RoomDatabase() {
-    abstract fun appMetaDao(): AppMetaDao
     abstract fun recipeDao(): RecipeDao
+    abstract fun ingredientDao(): IngredientDao
+    abstract fun pantryDao(): PantryDao
 
     companion object {
         const val DATABASE_NAME = "weekdish.db"
@@ -188,5 +190,29 @@ abstract class WeekDishDatabase : RoomDatabase() {
                 )
             }
         }
+
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `pantry_items` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `ingredientId` INTEGER NOT NULL,
+                        `quantity` REAL,
+                        `unit` TEXT NOT NULL,
+                        `expiryDate` INTEGER,
+                        FOREIGN KEY(`ingredientId`) REFERENCES `ingredients`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_pantry_items_ingredientId` ON `pantry_items` (`ingredientId`)"
+                )
+                // app_meta was a placeholder table from the initial scaffold and was never read.
+                db.execSQL("DROP TABLE IF EXISTS `app_meta`")
+            }
+        }
+
+        val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
     }
 }

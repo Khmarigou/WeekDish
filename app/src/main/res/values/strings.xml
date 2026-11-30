@@ -97,4 +97,17 @@
 
     <string name="pantry_empty_title">Garde-manger vide</string>
     <string name="pantry_empty_subtitle">Suivez ici les produits disponibles dans votre cuisine.</string>
+    <string name="pantry_add_cd">Ajouter un produit au stock</string>
+    <string name="pantry_editor_title_add">Ajouter au stock</string>
+    <string name="pantry_editor_title_edit">Modifier le produit</string>
+    <string name="pantry_editor_placeholder">Ex. : 500 g de farine</string>
+    <string name="pantry_editor_empty_error">Saisissez un produit.</string>
+    <string name="pantry_editor_save_error">Impossible d’enregistrer. Réessayez.</string>
+    <string name="pantry_expiry_add">Date de péremption</string>
+    <string name="pantry_expiry_value">Périme le %1$s</string>
+    <string name="pantry_expiry_clear_cd">Retirer la date de péremption</string>
+    <string name="pantry_date_confirm">OK</string>
+    <string name="pantry_date_cancel">Annuler</string>
+    <string name="pantry_save">Enregistrer</string>
+    <string name="pantry_delete">Supprimer</string>
 </resources>

@@ -3,6 +3,7 @@ package com.khmarigou.weekdish.di
 import android.app.Application
 import android.content.Context
 import com.khmarigou.weekdish.core.di.appModule
+import com.khmarigou.weekdish.feature.pantry.PantryViewModel
 import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailViewModel
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditViewModel
 import org.junit.Test
@@ -21,7 +22,8 @@ class KoinModulesTest {
             ),
             injections = listOf(
                 definition<RecipeDetailViewModel>(Long::class),
-                definition<RecipeEditViewModel>(Long::class, Boolean::class)
+                definition<RecipeEditViewModel>(Long::class, Boolean::class),
+                definition<PantryViewModel>()
             )
         )
     }

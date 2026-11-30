@@ -6,7 +6,6 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
-import com.khmarigou.weekdish.data.local.entity.IngredientEntity
 import com.khmarigou.weekdish.data.local.entity.RecipeEntity
 import com.khmarigou.weekdish.data.local.entity.RecipeIngredientEntity
 import com.khmarigou.weekdish.data.local.entity.RecipeStepEntity
@@ -26,15 +25,6 @@ interface RecipeDao {
 
     @Query("SELECT DISTINCT tag FROM recipe_tags ORDER BY tag COLLATE NOCASE ASC")
     fun observeAllTags(): Flow<List<String>>
-
-    @Query("SELECT * FROM ingredients WHERE normalizedName = :normalizedName LIMIT 1")
-    suspend fun findIngredientByNormalizedName(normalizedName: String): IngredientEntity?
-
-    @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insertIngredient(ingredient: IngredientEntity): Long
-
-    @Update
-    suspend fun updateIngredient(ingredient: IngredientEntity)
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertRecipe(recipe: RecipeEntity): Long

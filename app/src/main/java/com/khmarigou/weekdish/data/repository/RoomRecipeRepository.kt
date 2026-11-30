@@ -2,23 +2,22 @@ package com.khmarigou.weekdish.data.repository
 
 import androidx.room.withTransaction
 import com.khmarigou.weekdish.data.local.WeekDishDatabase
+import com.khmarigou.weekdish.data.local.dao.IngredientDao
 import com.khmarigou.weekdish.data.local.dao.RecipeDao
-import com.khmarigou.weekdish.data.local.entity.IngredientEntity
 import com.khmarigou.weekdish.data.local.entity.RecipeIngredientEntity
 import com.khmarigou.weekdish.data.local.entity.RecipeStepEntity
 import com.khmarigou.weekdish.data.local.entity.RecipeTagEntity
 import com.khmarigou.weekdish.data.local.mapper.toDomain
 import com.khmarigou.weekdish.data.local.mapper.toEntity
-import com.khmarigou.weekdish.domain.model.Ingredient
 import com.khmarigou.weekdish.domain.model.Recipe
-import com.khmarigou.weekdish.domain.model.normalizeIngredientName
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 class RoomRecipeRepository(
     private val database: WeekDishDatabase,
-    private val recipeDao: RecipeDao
+    private val recipeDao: RecipeDao,
+    private val ingredientDao: IngredientDao
 ) : RecipeRepository {
 
     override fun observeRecipes(): Flow<List<Recipe>> =
@@ -48,7 +47,7 @@ class RoomRecipeRepository(
             val ingredientEntities = recipe.ingredients
                 .filter { it.ingredient.name.isNotBlank() }
                 .mapIndexed { index, item ->
-                    val ingredientId = resolveOrInsertIngredient(item.ingredient)
+                    val ingredientId = ingredientDao.resolveOrInsert(item.ingredient)
                     RecipeIngredientEntity(
                         recipeId = recipeId,
                         ingredientId = ingredientId,
@@ -92,21 +91,5 @@ class RoomRecipeRepository(
 
     override suspend fun deleteRecipe(recipeId: Long) {
         recipeDao.deleteRecipeById(recipeId)
-    }
-
-    private suspend fun resolveOrInsertIngredient(ingredient: Ingredient): Long {
-        val displayName = ingredient.name.trim()
-        val normalized = normalizeIngredientName(displayName)
-        val existing = recipeDao.findIngredientByNormalizedName(normalized)
-        if (existing != null) {
-            return existing.id
-        }
-        return recipeDao.insertIngredient(
-            IngredientEntity(
-                name = displayName,
-                normalizedName = normalized,
-                defaultUnit = ingredient.defaultUnit
-            )
-        )
     }
 }

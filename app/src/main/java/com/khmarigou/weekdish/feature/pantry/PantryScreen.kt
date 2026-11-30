@@ -1,34 +1,424 @@
 package com.khmarigou.weekdish.feature.pantry
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Clear
+import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Kitchen
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.EmptyTabContent
+import com.khmarigou.weekdish.core.ui.SoftTextField
+import com.khmarigou.weekdish.core.ui.formatIngredientMeasure
+import com.khmarigou.weekdish.core.ui.labelRes
+import com.khmarigou.weekdish.core.units.IngredientParser
+import com.khmarigou.weekdish.core.units.MeasurementUnit
+import com.khmarigou.weekdish.domain.model.Ingredient
+import com.khmarigou.weekdish.domain.model.PantryItem
+import org.koin.androidx.compose.koinViewModel
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @Composable
-fun PantryScreen(modifier: Modifier = Modifier) {
-    PantryScreenContent(modifier = modifier)
-}
-
-@Composable
-fun PantryScreenContent(modifier: Modifier = Modifier) {
-    EmptyTabContent(
-        icon = Icons.Outlined.Kitchen,
-        title = stringResource(R.string.pantry_empty_title),
-        subtitle = stringResource(R.string.pantry_empty_subtitle),
+fun PantryScreen(
+    modifier: Modifier = Modifier,
+    viewModel: PantryViewModel = koinViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    PantryScreenContent(
+        uiState = uiState,
+        onAddClick = viewModel::onAddClick,
+        onItemClick = viewModel::onItemClick,
+        onEditorTextChange = viewModel::onEditorTextChange,
+        onExpiryDateChange = viewModel::onExpiryDateChange,
+        onDismissEditor = viewModel::onDismissEditor,
+        onSave = viewModel::onSave,
+        onDelete = viewModel::onDelete,
         modifier = modifier
     )
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PantryScreenContent(
+    uiState: PantryUiState,
+    onAddClick: () -> Unit,
+    onItemClick: (PantryItem) -> Unit,
+    onEditorTextChange: (String) -> Unit,
+    onExpiryDateChange: (LocalDate?) -> Unit,
+    onDismissEditor: () -> Unit,
+    onSave: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(modifier = modifier.fillMaxSize()) {
+        if (uiState.items.isEmpty()) {
+            if (!uiState.isLoading) {
+                EmptyTabContent(
+                    icon = Icons.Outlined.Kitchen,
+                    title = stringResource(R.string.pantry_empty_title),
+                    subtitle = stringResource(R.string.pantry_empty_subtitle)
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(uiState.items, key = { it.id }) { item ->
+                    PantryItemRow(item = item, onClick = { onItemClick(item) })
+                }
+            }
+        }
+
+        FloatingActionButton(
+            onClick = onAddClick,
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Add,
+                contentDescription = stringResource(R.string.pantry_add_cd)
+            )
+        }
+    }
+
+    val editor = uiState.editor
+    if (editor != null) {
+        ModalBottomSheet(
+            onDismissRequest = onDismissEditor,
+            sheetState = rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+            )
+        ) {
+            PantryEditorContent(
+                editor = editor,
+                onTextChange = onEditorTextChange,
+                onExpiryDateChange = onExpiryDateChange,
+                onSave = onSave,
+                onDelete = onDelete,
+                modifier = Modifier.imePadding()
+            )
+        }
+    }
+}
+
+@Composable
+private fun PantryItemRow(
+    item: PantryItem,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val measure = formatIngredientMeasure(
+        quantity = item.quantity,
+        unit = item.unit,
+        unitLabel = stringResource(item.unit.labelRes())
+    )
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = item.ingredient.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                item.expiryDate?.let { date ->
+                    Text(
+                        text = stringResource(R.string.pantry_expiry_value, formatExpiryDate(date)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (measure.isNotEmpty()) {
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = measure,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PantryEditorContent(
+    editor: PantryEditorState,
+    onTextChange: (String) -> Unit,
+    onExpiryDateChange: (LocalDate?) -> Unit,
+    onSave: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var showDatePicker by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = stringResource(
+                if (editor.isEditing) R.string.pantry_editor_title_edit else R.string.pantry_editor_title_add
+            ),
+            style = MaterialTheme.typography.titleLarge
+        )
+
+        SoftTextField(
+            value = editor.text,
+            onValueChange = onTextChange,
+            placeholder = stringResource(R.string.pantry_editor_placeholder),
+            singleLine = true,
+            isError = editor.showEmptyError,
+            supportingText = editorSupportingText(editor),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = ImeAction.Done
+            ),
+            keyboardActions = KeyboardActions(onDone = { onSave() }),
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val expiryDate = editor.expiryDate
+            AssistChip(
+                onClick = { showDatePicker = true },
+                label = {
+                    Text(
+                        if (expiryDate != null) {
+                            stringResource(R.string.pantry_expiry_value, formatExpiryDate(expiryDate))
+                        } else {
+                            stringResource(R.string.pantry_expiry_add)
+                        }
+                    )
+                },
+                leadingIcon = { Icon(imageVector = Icons.Outlined.Event, contentDescription = null) },
+                shape = CircleShape
+            )
+            if (expiryDate != null) {
+                IconButton(onClick = { onExpiryDateChange(null) }) {
+                    Icon(
+                        imageVector = Icons.Outlined.Clear,
+                        contentDescription = stringResource(R.string.pantry_expiry_clear_cd)
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (editor.isEditing) {
+                TextButton(onClick = onDelete, enabled = !editor.isSaving) {
+                    Text(
+                        text = stringResource(R.string.pantry_delete),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                Spacer(modifier = Modifier.weight(1f))
+            }
+            Button(onClick = onSave, enabled = !editor.isSaving, shape = CircleShape) {
+                Text(stringResource(R.string.pantry_save))
+            }
+        }
+    }
+
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = (editor.expiryDate ?: LocalDate.now())
+                .atStartOfDay(ZoneOffset.UTC)
+                .toInstant()
+                .toEpochMilli()
+        )
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { millis ->
+                            // The Material date picker reports the selected day as UTC midnight.
+                            onExpiryDateChange(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate())
+                        }
+                        showDatePicker = false
+                    }
+                ) { Text(stringResource(R.string.pantry_date_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text(stringResource(R.string.pantry_date_cancel))
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+}
+
+@Composable
+private fun editorSupportingText(editor: PantryEditorState): (@Composable () -> Unit)? {
+    val message = when {
+        editor.showSaveError -> stringResource(R.string.pantry_editor_save_error)
+        editor.showEmptyError -> stringResource(R.string.pantry_editor_empty_error)
+        else -> editor.preview?.let { parsed ->
+            val measure = formatIngredientMeasure(
+                quantity = parsed.quantity,
+                unit = parsed.unit,
+                unitLabel = stringResource(parsed.unit.labelRes())
+            )
+            if (measure.isEmpty()) parsed.name else "$measure · ${parsed.name}"
+        }
+    } ?: return null
+    return { Text(message) }
+}
+
+private val expiryDateFormatter: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+
+private fun formatExpiryDate(date: LocalDate): String = expiryDateFormatter.format(date)
+
+private val previewItems = listOf(
+    PantryItem(
+        id = 1L,
+        ingredient = Ingredient(name = "Farine"),
+        quantity = 1.2,
+        unit = MeasurementUnit.KILOGRAM
+    ),
+    PantryItem(
+        id = 2L,
+        ingredient = Ingredient(name = "Lait demi-écrémé"),
+        quantity = 1.0,
+        unit = MeasurementUnit.LITER,
+        expiryDate = LocalDate.of(2026, 12, 12)
+    ),
+    PantryItem(
+        id = 3L,
+        ingredient = Ingredient(name = "Sel"),
+        quantity = null,
+        unit = MeasurementUnit.NONE
+    )
+)
 
 @Preview(showBackground = true)
 @Composable
 private fun PantryScreenPreview() {
     WeekDishTheme {
-        PantryScreenContent()
+        PantryScreenContent(
+            uiState = PantryUiState(isLoading = false, items = previewItems),
+            onAddClick = {},
+            onItemClick = {},
+            onEditorTextChange = {},
+            onExpiryDateChange = {},
+            onDismissEditor = {},
+            onSave = {},
+            onDelete = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PantryEmptyPreview() {
+    WeekDishTheme {
+        PantryScreenContent(
+            uiState = PantryUiState(isLoading = false),
+            onAddClick = {},
+            onItemClick = {},
+            onEditorTextChange = {},
+            onExpiryDateChange = {},
+            onDismissEditor = {},
+            onSave = {},
+            onDelete = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PantryEditorPreview() {
+    val text = "500 g de farine"
+    WeekDishTheme {
+        PantryEditorContent(
+            editor = PantryEditorState(
+                editingItemId = 1L,
+                text = text,
+                expiryDate = LocalDate.of(2026, 12, 12),
+                preview = IngredientParser.parseLine(text)
+            ),
+            onTextChange = {},
+            onExpiryDateChange = {},
+            onSave = {},
+            onDelete = {}
+        )
     }
 }
