@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,12 +19,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,6 +35,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -52,11 +58,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
+import com.khmarigou.weekdish.core.ui.SoftTextField
 import com.khmarigou.weekdish.domain.model.AppSettings
 import com.khmarigou.weekdish.domain.model.ThemeMode
 import org.koin.androidx.compose.koinViewModel
@@ -69,6 +78,10 @@ data class SettingsActions(
     val onDynamicColorChange: (Boolean) -> Unit = {},
     val onIncrementDefaultServings: () -> Unit = {},
     val onDecrementDefaultServings: () -> Unit = {},
+    val onSearchSiteInputChange: (String) -> Unit = {},
+    val onAddSearchSite: () -> Unit = {},
+    val onRemoveSearchSite: (String) -> Unit = {},
+    val onResetSearchSites: () -> Unit = {},
     val onExportClick: () -> Unit = {},
     val onImportClick: () -> Unit = {},
     val onConfirmImport: () -> Unit = {},
@@ -99,6 +112,10 @@ fun SettingsScreen(
             onDynamicColorChange = viewModel::onDynamicColorChange,
             onIncrementDefaultServings = viewModel::onIncrementDefaultServings,
             onDecrementDefaultServings = viewModel::onDecrementDefaultServings,
+            onSearchSiteInputChange = viewModel::onSearchSiteInputChange,
+            onAddSearchSite = viewModel::onAddSearchSite,
+            onRemoveSearchSite = viewModel::onRemoveSearchSite,
+            onResetSearchSites = viewModel::onResetSearchSites,
             onExportClick = { exportLauncher.launch(viewModel.exportFileName()) },
             // Some file managers label JSON as plain text or a generic binary.
             onImportClick = { importLauncher.launch(arrayOf(BACKUP_MIME_TYPE, "text/plain", "application/octet-stream")) },
@@ -217,6 +234,57 @@ fun SettingsScreenContent(
                             contentDescription = stringResource(R.string.settings_increase_servings_cd)
                         )
                     }
+                }
+            }
+
+            SettingsSection(titleRes = R.string.settings_section_search) {
+                Text(
+                    text = stringResource(R.string.settings_search_sites_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    uiState.settings.recipeSearchSites.forEach { site ->
+                        InputChip(
+                            selected = false,
+                            onClick = { actions.onRemoveSearchSite(site) },
+                            label = { Text(site) },
+                            trailingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = stringResource(R.string.settings_search_site_remove_cd, site),
+                                    modifier = Modifier.size(InputChipDefaults.IconSize)
+                                )
+                            },
+                            shape = CircleShape
+                        )
+                    }
+                }
+                SoftTextField(
+                    value = uiState.searchSiteInput,
+                    onValueChange = actions.onSearchSiteInputChange,
+                    placeholder = stringResource(R.string.settings_search_site_placeholder),
+                    singleLine = true,
+                    shape = CircleShape,
+                    trailingIcon = {
+                        if (uiState.searchSiteInput.isNotBlank()) {
+                            IconButton(onClick = actions.onAddSearchSite) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Add,
+                                    contentDescription = stringResource(R.string.settings_search_site_add_cd)
+                                )
+                            }
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { actions.onAddSearchSite() }),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                TextButton(onClick = actions.onResetSearchSites) {
+                    Text(stringResource(R.string.settings_search_sites_reset))
                 }
             }
 
@@ -374,6 +442,7 @@ private fun SettingsMessage.textRes(): Int = when (this) {
     SettingsMessage.EXPORTED -> R.string.settings_message_exported
     SettingsMessage.IMPORTED -> R.string.settings_message_imported
     SettingsMessage.INVALID_BACKUP -> R.string.settings_message_invalid_backup
+    SettingsMessage.INVALID_SITE -> R.string.settings_message_invalid_site
     SettingsMessage.ERROR -> R.string.settings_message_error
 }
 

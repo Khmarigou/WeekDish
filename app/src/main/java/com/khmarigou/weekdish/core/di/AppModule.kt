@@ -20,6 +20,7 @@ import com.khmarigou.weekdish.feature.planner.PlannerViewModel
 import com.khmarigou.weekdish.feature.recipes.RecipesViewModel
 import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailViewModel
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditViewModel
+import com.khmarigou.weekdish.feature.recipes.websearch.RecipeWebSearchViewModel
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
@@ -60,6 +61,14 @@ val appModule = module {
             recipeId = recipeId,
             initialServings = initialServings,
             recipeRepository = get()
+        )
+    }
+    viewModel { (query: String) ->
+        RecipeWebSearchViewModel(
+            query = query,
+            settingsRepository = get(),
+            webRecipeImporter = get(),
+            pendingImportStore = get()
         )
     }
     viewModel { (recipeId: Long, fromImport: Boolean) ->

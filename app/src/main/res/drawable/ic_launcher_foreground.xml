@@ -1,56 +1,41 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Calendar and toque, converted from design/logo.svg (keep both in sync).
-     The 512 SVG canvas is scaled onto the 108dp adaptive grid; the artwork already fits the
-     central safe zone. The orange rounded background is the separate background layer. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-
-    <group
-        android:scaleX="0.2109375"
-        android:scaleY="0.2109375">
-
-        <!-- Calendar -->
-        <path
-            android:pathData="M134,126H378A30,30 0,0 1,408 156V378A30,30 0,0 1,378 408H134A30,30 0,0 1,104 378V156A30,30 0,0 1,134 126Z"
-            android:strokeWidth="20"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeLineJoin="round"
-            android:fillColor="#00000000" />
-        <path
-            android:pathData="M105,202H407"
-            android:strokeWidth="20"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeLineCap="round"
-            android:fillColor="#00000000" />
-
-        <!-- Calendar rings -->
-        <path
-            android:pathData="M176,104V151M336,104V151"
-            android:strokeWidth="20"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeLineCap="round"
-            android:fillColor="#00000000" />
-
-        <!-- Toque: SVG transform translate(256 296) scale(0.72) translate(-272 -276) -->
-        <group
-            android:pivotX="272"
-            android:pivotY="276"
-            android:scaleX="0.72"
-            android:scaleY="0.72"
-            android:translateX="-16"
-            android:translateY="20">
-            <path
-                android:pathData="M174,301C155,291 145,275 145,256C145,230 166,209 192,209C201,209 210,212 218,217C227,194 250,178 276,178C307,178 332,201 335,231C341,226 350,223 359,223C381,223 399,241 399,263C399,281 387,296 371,302L365,342Q364,352 354,352H190Q180,352 179,342Z"
-                android:fillColor="#FFFFFFFF" />
-            <path
-                android:pathData="M183,365Q272,375 361,365"
-                android:strokeWidth="18"
-                android:strokeColor="#FFFFFFFF"
-                android:strokeLineCap="round"
-                android:fillColor="#00000000" />
-        </group>
-    </group>
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+  <group android:scaleX="0.6"
+      android:scaleY="0.6"
+      android:translateX="102.4"
+      android:translateY="102.4">
+    <path
+        android:pathData="M120,16L392,16A104,104 0,0 1,496 120L496,392A104,104 0,0 1,392 496L120,496A104,104 0,0 1,16 392L16,120A104,104 0,0 1,120 16z"
+        android:fillColor="#F47721"/>
+    <path
+        android:pathData="M134,126L378,126A30,30 0,0 1,408 156L408,378A30,30 0,0 1,378 408L134,408A30,30 0,0 1,104 378L104,156A30,30 0,0 1,134 126z"
+        android:strokeLineJoin="round"
+        android:strokeWidth="20"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"/>
+    <path
+        android:pathData="M105,202H407"
+        android:strokeWidth="20"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"/>
+    <path
+        android:pathData="M176,104V151M336,104V151"
+        android:strokeWidth="20"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"/>
+    <path
+        android:pathData="M185.44,314C171.76,306.8 164.56,295.28 164.56,281.6C164.56,262.88 179.68,247.76 198.4,247.76C204.88,247.76 211.36,249.92 217.12,253.52C223.6,236.96 240.16,225.44 258.88,225.44C281.2,225.44 299.2,242 301.36,263.6C305.68,260 312.16,257.84 318.64,257.84C334.48,257.84 347.44,270.8 347.44,286.64C347.44,299.6 338.8,310.4 327.28,314.72L322.96,343.52Q322.24,350.72 315.04,350.72L196.96,350.72Q189.76,350.72 189.04,343.52Z"
+        android:fillColor="#FFFFFF"/>
+    <path
+        android:pathData="M191.92,360.08Q256,367.28 320.08,360.08"
+        android:strokeWidth="12.96"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"/>
+  </group>
 </vector>

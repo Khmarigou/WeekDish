@@ -30,7 +30,12 @@ class DataStoreAppSettingsRepository(
                     ?: defaults.defaultServings,
                 recipeViewMode = preferences[RECIPE_VIEW_MODE]
                     ?.let { runCatching { RecipeViewMode.valueOf(it) }.getOrNull() }
-                    ?: defaults.recipeViewMode
+                    ?: defaults.recipeViewMode,
+                // Absent key means "never edited" (defaults); an empty value means the user removed every site.
+                recipeSearchSites = preferences[RECIPE_SEARCH_SITES]
+                    ?.split(SITES_SEPARATOR)
+                    ?.filter { it.isNotBlank() }
+                    ?: defaults.recipeSearchSites
             )
         }
         .distinctUntilChanged()
@@ -51,12 +56,18 @@ class DataStoreAppSettingsRepository(
         dataStore.edit { it[RECIPE_VIEW_MODE] = mode.name }
     }
 
+    override suspend fun setRecipeSearchSites(sites: List<String>) {
+        dataStore.edit { it[RECIPE_SEARCH_SITES] = sites.distinct().joinToString(SITES_SEPARATOR) }
+    }
+
     private companion object {
+        const val SITES_SEPARATOR = "\n"
         const val MIN_SERVINGS = 1
         const val MAX_SERVINGS = 50
         val THEME_MODE = stringPreferencesKey("settings_theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("settings_dynamic_color")
         val DEFAULT_SERVINGS = intPreferencesKey("settings_default_servings")
         val RECIPE_VIEW_MODE = stringPreferencesKey("settings_recipe_view_mode")
+        val RECIPE_SEARCH_SITES = stringPreferencesKey("settings_recipe_search_sites")
     }
 }

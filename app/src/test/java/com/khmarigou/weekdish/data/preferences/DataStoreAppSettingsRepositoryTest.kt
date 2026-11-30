@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import com.khmarigou.weekdish.domain.model.AppSettings
 import com.khmarigou.weekdish.domain.model.RecipeViewMode
 import com.khmarigou.weekdish.domain.model.ThemeMode
+import com.khmarigou.weekdish.domain.recipesearch.RecipeWebSearch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -51,6 +52,13 @@ class DataStoreAppSettingsRepositoryTest {
         assertEquals(ThemeMode.DARK, saved.themeMode)
         assertFalse(saved.dynamicColor)
         assertEquals(50, saved.defaultServings)
+        assertEquals(RecipeWebSearch.DEFAULT_SITES, saved.recipeSearchSites)
+        repository.setRecipeSearchSites(listOf("marmiton.org", "750g.com", "marmiton.org"))
+        assertEquals(listOf("marmiton.org", "750g.com"), repository.observeSettings().first().recipeSearchSites)
+        // Removing every site is remembered, not replaced by the defaults.
+        repository.setRecipeSearchSites(emptyList())
+        assertEquals(emptyList<String>(), repository.observeSettings().first().recipeSearchSites)
+
         // Both repositories share one store without stepping on each other's keys.
         assertEquals(setOf("Dessert"), excluded.observeExcludedTags().first())
     }

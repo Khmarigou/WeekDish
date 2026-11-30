@@ -46,6 +46,9 @@ data object SettingsRoute
 @Serializable
 data object AboutRoute
 
+@Serializable
+data class RecipeWebSearchRoute(val query: String)
+
 enum class TopLevelDestination(
     val route: Any,
     val routeClass: KClass<*>,

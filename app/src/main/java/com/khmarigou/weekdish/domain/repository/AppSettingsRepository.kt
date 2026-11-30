@@ -15,4 +15,6 @@ interface AppSettingsRepository {
     suspend fun setDefaultServings(servings: Int)
 
     suspend fun setRecipeViewMode(mode: RecipeViewMode)
+
+    suspend fun setRecipeSearchSites(sites: List<String>)
 }

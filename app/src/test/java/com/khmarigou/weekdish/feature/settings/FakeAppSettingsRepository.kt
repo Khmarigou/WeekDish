@@ -20,4 +20,7 @@ class FakeAppSettingsRepository(initial: AppSettings = AppSettings()) : AppSetti
     override suspend fun setDefaultServings(servings: Int) = settings.update { it.copy(defaultServings = servings) }
 
     override suspend fun setRecipeViewMode(mode: RecipeViewMode) = settings.update { it.copy(recipeViewMode = mode) }
+
+    override suspend fun setRecipeSearchSites(sites: List<String>) =
+        settings.update { it.copy(recipeSearchSites = sites.distinct()) }
 }

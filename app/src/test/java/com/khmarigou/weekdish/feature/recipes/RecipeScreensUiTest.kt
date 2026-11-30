@@ -96,6 +96,32 @@ class RecipeScreensUiTest {
     }
 
     @Test
+    fun `RecipesScreenContent web search asks for a query then launches the search`() {
+        var searchedQuery: String? = null
+        composeRule.setContent {
+            WeekDishTheme {
+                RecipesScreenContent(
+                    uiState = RecipesUiState(),
+                    onSearchQueryChange = {},
+                    onTagSelected = {},
+                    onRecipeClick = {},
+                    onAddRecipeClick = {},
+                    onWebSearch = { searchedQuery = it }
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Ajouter une recette").performClick()
+        composeRule.onNodeWithText("Rechercher sur le web").performClick()
+        composeRule.onNodeWithText("Rechercher une recette").assertIsDisplayed()
+        composeRule.onNode(hasSetTextAction()).performTextInput("  gratin dauphinois ")
+        composeRule.onNodeWithText("Rechercher").performClick()
+
+        assertEquals("gratin dauphinois", searchedQuery)
+        composeRule.onNodeWithText("Rechercher une recette").assertDoesNotExist()
+    }
+
+    @Test
     fun `RecipeDetailContent displays scaled ingredients bullet steps and increments servings`() {
         var incremented = false
         composeRule.setContent {

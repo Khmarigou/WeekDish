@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -53,6 +54,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +63,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -84,6 +87,7 @@ fun RecipesScreen(
     onImportedPreviewClick: () -> Unit,
     modifier: Modifier = Modifier,
     onSettingsClick: () -> Unit = {},
+    onWebSearch: (String) -> Unit = {},
     viewModel: RecipesViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -107,6 +111,7 @@ fun RecipesScreen(
         onSubmitImport = viewModel::onSubmitImport,
         onSettingsClick = onSettingsClick,
         onToggleViewMode = viewModel::onToggleViewMode,
+        onWebSearch = onWebSearch,
         modifier = modifier
     )
 }
@@ -124,9 +129,11 @@ fun RecipesScreenContent(
     onImportUrlChange: (String) -> Unit = {},
     onSubmitImport: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
-    onToggleViewMode: () -> Unit = {}
+    onToggleViewMode: () -> Unit = {},
+    onWebSearch: (String) -> Unit = {}
 ) {
     var addMenuExpanded by remember { mutableStateOf(false) }
+    var showWebSearchDialog by rememberSaveable { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -302,8 +309,28 @@ fun RecipesScreenContent(
                         onOpenImportClick()
                     }
                 )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.recipes_add_web_search)) },
+                    leadingIcon = {
+                        Icon(imageVector = Icons.Outlined.TravelExplore, contentDescription = null)
+                    },
+                    onClick = {
+                        addMenuExpanded = false
+                        showWebSearchDialog = true
+                    }
+                )
             }
         }
+    }
+
+    if (showWebSearchDialog) {
+        WebSearchDialog(
+            onDismiss = { showWebSearchDialog = false },
+            onSearch = { query ->
+                showWebSearchDialog = false
+                onWebSearch(query)
+            }
+        )
     }
 
     if (uiState.showImportDialog) {
@@ -320,6 +347,45 @@ fun RecipesScreenContent(
             }
         )
     }
+}
+
+@Composable
+private fun WebSearchDialog(
+    onDismiss: () -> Unit,
+    onSearch: (String) -> Unit
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val submit = { if (query.isNotBlank()) onSearch(query.trim()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
+        title = { Text(stringResource(R.string.web_search_dialog_title)) },
+        text = {
+            SoftTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = stringResource(R.string.web_search_placeholder),
+                singleLine = true,
+                shape = RoundedCornerShape(20.dp),
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Search
+                ),
+                keyboardActions = KeyboardActions(onSearch = { submit() }),
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            Button(onClick = submit, enabled = query.isNotBlank(), shape = CircleShape) {
+                Text(stringResource(R.string.web_search_action))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.import_cancel))
+            }
+        }
+    )
 }
 
 @Composable
@@ -366,13 +432,7 @@ private fun ImportRecipeDialog(
                         )
                     }
                 } else if (error != null) {
-                    val errorRes = when (error) {
-                        ImportFailureReason.INVALID_URL -> R.string.import_error_invalid_url
-                        ImportFailureReason.NETWORK_ERROR -> R.string.import_error_network
-                        ImportFailureReason.HTTP_ERROR -> R.string.import_error_http
-                        ImportFailureReason.SECURE_CONNECTION_ERROR -> R.string.import_error_secure_connection
-                        ImportFailureReason.NO_RECIPE_FOUND -> R.string.import_error_no_recipe
-                    }
+                    val errorRes = error.messageRes()
                     Text(
                         text = stringResource(errorRes),
                         style = MaterialTheme.typography.bodyMedium,

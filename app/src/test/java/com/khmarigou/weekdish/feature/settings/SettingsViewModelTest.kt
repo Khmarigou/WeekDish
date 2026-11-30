@@ -2,6 +2,7 @@ package com.khmarigou.weekdish.feature.settings
 
 import com.khmarigou.weekdish.data.backup.BackupFileGateway
 import com.khmarigou.weekdish.domain.model.ThemeMode
+import com.khmarigou.weekdish.domain.recipesearch.RecipeWebSearch
 import com.khmarigou.weekdish.domain.repository.BackupRepository
 import com.khmarigou.weekdish.domain.repository.InvalidBackupException
 import io.mockk.coEvery
@@ -130,5 +131,38 @@ class SettingsViewModelTest {
         viewModel.onExportTo("content://doc/3")
         advanceUntilIdle()
         assertEquals(SettingsMessage.ERROR, viewModel.uiState.value.message)
+    }
+
+    @Test
+    fun `search sites can be added, removed and reset`() = runTest {
+        val viewModel = createViewModel()
+        fun sites() = viewModel.uiState.value.settings.recipeSearchSites
+        assertEquals(RecipeWebSearch.DEFAULT_SITES, sites())
+
+        viewModel.onSearchSiteInputChange("https://www.Cuisine-Libre.org/recettes")
+        viewModel.onAddSearchSite()
+        advanceUntilIdle()
+        assertEquals("cuisine-libre.org", sites().last())
+        assertEquals("", viewModel.uiState.value.searchSiteInput)
+
+        // Adding a site already in the list changes nothing.
+        viewModel.onSearchSiteInputChange("marmiton.org")
+        viewModel.onAddSearchSite()
+        advanceUntilIdle()
+        assertEquals(RecipeWebSearch.DEFAULT_SITES.size + 1, sites().size)
+
+        viewModel.onSearchSiteInputChange("pas un site")
+        viewModel.onAddSearchSite()
+        advanceUntilIdle()
+        assertEquals(SettingsMessage.INVALID_SITE, viewModel.uiState.value.message)
+        assertEquals("pas un site", viewModel.uiState.value.searchSiteInput)
+
+        viewModel.onRemoveSearchSite("marmiton.org")
+        advanceUntilIdle()
+        assertFalse("marmiton.org" in sites())
+
+        viewModel.onResetSearchSites()
+        advanceUntilIdle()
+        assertEquals(RecipeWebSearch.DEFAULT_SITES, sites())
     }
 }

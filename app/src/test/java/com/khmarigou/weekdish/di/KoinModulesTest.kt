@@ -7,6 +7,7 @@ import com.khmarigou.weekdish.core.di.appModule
 import com.khmarigou.weekdish.feature.pantry.PantryViewModel
 import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailViewModel
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditViewModel
+import com.khmarigou.weekdish.feature.recipes.websearch.RecipeWebSearchViewModel
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.test.verify.definition
@@ -25,7 +26,8 @@ class KoinModulesTest {
             injections = listOf(
                 definition<RecipeDetailViewModel>(Long::class, Int::class),
                 definition<RecipeEditViewModel>(Long::class, Boolean::class),
-                definition<PantryViewModel>()
+                definition<PantryViewModel>(),
+                definition<RecipeWebSearchViewModel>(String::class)
             )
         )
     }
