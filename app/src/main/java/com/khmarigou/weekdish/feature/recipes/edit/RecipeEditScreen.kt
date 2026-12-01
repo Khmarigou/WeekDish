@@ -69,6 +69,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.R
+import com.khmarigou.weekdish.core.ui.ContentWidth
+import com.khmarigou.weekdish.core.ui.centeredMaxWidth
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.SoftTextField
 import com.khmarigou.weekdish.core.ui.suggestedTagLabelRes
@@ -249,6 +251,7 @@ fun RecipeEditContent(
                     .fillMaxSize()
                     .padding(innerPadding)
                     .verticalScroll(rememberScrollState())
+                    .centeredMaxWidth(ContentWidth.Form)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {

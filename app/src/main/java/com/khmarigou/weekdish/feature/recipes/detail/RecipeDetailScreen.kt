@@ -61,6 +61,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.R
+import com.khmarigou.weekdish.core.ui.ContentWidth
+import com.khmarigou.weekdish.core.ui.centeredMaxWidth
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
 import com.khmarigou.weekdish.core.ui.SkeletonBlock
@@ -205,6 +207,7 @@ fun RecipeDetailContent(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
+                        .centeredMaxWidth(ContentWidth.Form)
                         .padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
@@ -241,6 +244,7 @@ fun RecipeDetailContent(
                         .fillMaxSize()
                         .padding(innerPadding)
                         .verticalScroll(rememberScrollState())
+                        .centeredMaxWidth(ContentWidth.Form)
                         .padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {

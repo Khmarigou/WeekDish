@@ -30,6 +30,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.khmarigou.weekdish.R
+import com.khmarigou.weekdish.core.ui.ContentWidth
+import com.khmarigou.weekdish.core.ui.centeredMaxWidth
 import com.khmarigou.weekdish.core.ui.AppLauncherIcon
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 
@@ -73,6 +75,7 @@ fun AboutScreenContent(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
+                .centeredMaxWidth(ContentWidth.Form)
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)

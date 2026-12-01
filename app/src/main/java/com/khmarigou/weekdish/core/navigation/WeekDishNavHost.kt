@@ -4,16 +4,21 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -26,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -44,7 +50,9 @@ import com.khmarigou.weekdish.core.navigation.NavTransitions.popEnter
 import com.khmarigou.weekdish.core.navigation.NavTransitions.popExit
 import com.khmarigou.weekdish.core.ui.LocalNavAnimatedVisibilityScope
 import com.khmarigou.weekdish.core.theme.ProvideBackgroundContentColor
+import com.khmarigou.weekdish.core.ui.ContentWidth
 import com.khmarigou.weekdish.core.ui.LocalSharedTransitionScope
+import com.khmarigou.weekdish.core.ui.isWideWindow
 import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
 import org.koin.compose.koinInject
 import com.khmarigou.weekdish.feature.pantry.PantryScreen
@@ -61,7 +69,9 @@ import com.khmarigou.weekdish.feature.shopping.ShoppingScreen
 @Composable
 fun WeekDishApp(
     modifier: Modifier = Modifier,
-    navController: NavHostController = rememberNavController()
+    navController: NavHostController = rememberNavController(),
+    /** Tablets and other wide windows get a navigation rail on the left instead of the bottom bar. */
+    useNavigationRail: Boolean = isWideWindow()
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
@@ -80,8 +90,14 @@ fun WeekDishApp(
     // during a transition instead of jumping when the bar leaves (it used to shift the whole screen).
     val density = LocalDensity.current
     var bottomBarHeight by remember { mutableStateOf(0.dp) }
+    var railWidth by remember { mutableStateOf(0.dp) }
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val topLevelPadding = PaddingValues(top = statusBarTop, bottom = bottomBarHeight)
+    val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val topLevelPadding = if (useNavigationRail) {
+        PaddingValues(start = railWidth, top = statusBarTop, bottom = navigationBarBottom)
+    } else {
+        PaddingValues(top = statusBarTop, bottom = bottomBarHeight)
+    }
 
     ProvideBackgroundContentColor {
         Box(
@@ -99,21 +115,42 @@ fun WeekDishApp(
                 }
             }
 
-            AnimatedVisibility(
-                visible = activeTopLevel != null,
-                enter = slideInVertically { it },
-                exit = slideOutVertically { it },
-                modifier = Modifier.align(Alignment.BottomCenter)
-            ) {
-                WeekDishBottomBar(
-                    currentDestination = currentDestination,
-                    onSelectDestination = { destination ->
-                        navController.navigateToTopLevel(destination)
-                    },
-                    modifier = Modifier.onSizeChanged { size ->
-                        bottomBarHeight = with(density) { size.height.toDp() }
-                    }
-                )
+            if (useNavigationRail) {
+                // Like the bottom bar, the rail leaves to the side on detail screens and its width
+                // stays reserved meanwhile, so tab screens do not jump.
+                AnimatedVisibility(
+                    visible = activeTopLevel != null,
+                    enter = slideInHorizontally { -it },
+                    exit = slideOutHorizontally { -it },
+                    modifier = Modifier.align(Alignment.CenterStart)
+                ) {
+                    WeekDishNavigationRail(
+                        currentDestination = currentDestination,
+                        onSelectDestination = { destination ->
+                            navController.navigateToTopLevel(destination)
+                        },
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .onSizeChanged { size -> railWidth = with(density) { size.width.toDp() } }
+                    )
+                }
+            } else {
+                AnimatedVisibility(
+                    visible = activeTopLevel != null,
+                    enter = slideInVertically { it },
+                    exit = slideOutVertically { it },
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                ) {
+                    WeekDishBottomBar(
+                        currentDestination = currentDestination,
+                        onSelectDestination = { destination ->
+                            navController.navigateToTopLevel(destination)
+                        },
+                        modifier = Modifier.onSizeChanged { size ->
+                            bottomBarHeight = with(density) { size.height.toDp() }
+                        }
+                    )
+                }
             }
         }
     }
@@ -121,13 +158,21 @@ fun WeekDishApp(
 
 /** Wraps a tab screen with the fixed status bar and navigation bar padding. */
 @Composable
-private fun TopLevelScreen(padding: PaddingValues, content: @Composable () -> Unit) {
+private fun TopLevelScreen(
+    padding: PaddingValues,
+    maxContentWidth: Dp = Dp.Unspecified,
+    content: @Composable () -> Unit
+) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(padding)
+            .padding(padding),
+        contentAlignment = Alignment.TopCenter
     ) {
-        content()
+        // On wide screens lists stay at a readable width instead of stretching.
+        Box(modifier = Modifier.widthIn(max = maxContentWidth).fillMaxSize()) {
+            content()
+        }
     }
 }
 
@@ -197,7 +242,7 @@ fun WeekDishNavHost(
             )
         }
         composable<PlannerRoute> {
-            TopLevelScreen(topLevelPadding) {
+            TopLevelScreen(topLevelPadding, maxContentWidth = ContentWidth.List) {
                 PlannerScreen(
                     onOpenRecipe = { recipeId, servings ->
                         navController.navigate(RecipeDetailRoute(recipeId, servings))
@@ -206,10 +251,10 @@ fun WeekDishNavHost(
             }
         }
         composable<ShoppingRoute> {
-            TopLevelScreen(topLevelPadding) { ShoppingScreen() }
+            TopLevelScreen(topLevelPadding, maxContentWidth = ContentWidth.List) { ShoppingScreen() }
         }
         composable<PantryRoute> {
-            TopLevelScreen(topLevelPadding) { PantryScreen() }
+            TopLevelScreen(topLevelPadding, maxContentWidth = ContentWidth.List) { PantryScreen() }
         }
         composable<SettingsRoute> {
             SettingsScreen(
