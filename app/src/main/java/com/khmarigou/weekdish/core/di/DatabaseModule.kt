@@ -25,7 +25,13 @@ val databaseModule = module {
     single { get<WeekDishDatabase>().shoppingDao() }
     single { get<WeekDishDatabase>().backupDao() }
     single<BackupRepository> {
-        RoomBackupRepository(database = get(), backupDao = get(), plannerPreferences = get(), clock = get())
+        RoomBackupRepository(
+            database = get(),
+            backupDao = get(),
+            plannerPreferences = get(),
+            clock = get(),
+            imageFiles = get()
+        )
     }
     single { BackupFileGateway(contentResolver = androidContext().contentResolver) }
 }

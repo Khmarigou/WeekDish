@@ -45,7 +45,8 @@ val appModule = module {
         RoomMealPlanRepository(database = get(), mealPlanDao = get(), settingsRepository = get())
     }
     single<ShoppingRepository> { RoomShoppingRepository(shoppingDao = get()) }
-    single<RecipeImageStore> { FileRecipeImageStore(context = androidContext()) }
+    single { FileRecipeImageStore(context = androidContext()) }
+    single<RecipeImageStore> { get<FileRecipeImageStore>() }
 
     single<Clock> { Clock.systemDefaultZone() }
     single<Random> { Random.Default }

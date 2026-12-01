@@ -56,7 +56,7 @@ class SettingsViewModel(
         initialValue = SettingsUiState()
     )
 
-    fun exportFileName(): String = "weekdish-sauvegarde-${LocalDate.now(clock)}.json"
+    fun exportFileName(): String = "weekdish-sauvegarde-${LocalDate.now(clock)}.zip"
 
     fun onThemeModeChange(mode: ThemeMode) = launchSafely { settingsRepository.setThemeMode(mode) }
 
@@ -97,7 +97,7 @@ class SettingsViewModel(
     }
 
     fun onExportTo(uri: String) = runBackupTask(successMessage = SettingsMessage.EXPORTED) {
-        backupFileGateway.write(uri, backupRepository.exportJson())
+        backupFileGateway.write(uri) { backupRepository.exportArchive(it) }
     }
 
     fun onImportFileChosen(uri: String) {
@@ -112,7 +112,7 @@ class SettingsViewModel(
         val uri = pendingImportUri.value ?: return
         pendingImportUri.value = null
         runBackupTask(successMessage = SettingsMessage.IMPORTED) {
-            backupRepository.importJson(backupFileGateway.read(uri))
+            backupFileGateway.read(uri) { backupRepository.importArchive(it) }
         }
     }
 

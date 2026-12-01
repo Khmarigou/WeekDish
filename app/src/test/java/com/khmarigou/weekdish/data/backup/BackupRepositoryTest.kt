@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.khmarigou.weekdish.core.units.MeasurementUnit
+import com.khmarigou.weekdish.data.image.FileRecipeImageStore
 import com.khmarigou.weekdish.data.local.WeekDishDatabase
 import com.khmarigou.weekdish.data.repository.RoomMealPlanRepository
 import com.khmarigou.weekdish.data.repository.RoomPantryRepository
@@ -60,7 +61,8 @@ class BackupRepositoryTest {
             database = database,
             backupDao = database.backupDao(),
             plannerPreferences = preferences,
-            clock = Clock.fixed(Instant.parse("2026-12-02T10:00:00Z"), ZoneOffset.UTC)
+            clock = Clock.fixed(Instant.parse("2026-12-02T10:00:00Z"), ZoneOffset.UTC),
+            imageFiles = FileRecipeImageStore(ApplicationProvider.getApplicationContext())
         )
         recipes = RoomRecipeRepository(database, database.recipeDao(), database.ingredientDao())
         pantry = RoomPantryRepository(database, database.pantryDao(), database.ingredientDao())

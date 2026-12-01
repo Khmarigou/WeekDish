@@ -227,7 +227,7 @@
     <string name="settings_search_sites_reset">Rétablir les sites par défaut</string>
     <string name="settings_message_invalid_site">Adresse de site invalide.</string>
     <string name="settings_section_data">Sauvegarde</string>
-    <string name="settings_backup_hint">Exportez vos recettes, stocks, plannings et listes de courses dans un fichier, puis restaurez-les sur ce téléphone ou un autre.</string>
+    <string name="settings_backup_hint">Exportez vos recettes avec leurs photos, vos stocks, plannings et listes de courses dans un fichier, puis restaurez-les sur ce téléphone ou un autre.</string>
     <string name="settings_export">Exporter mes données</string>
     <string name="settings_import">Restaurer une sauvegarde</string>
     <string name="settings_backup_in_progress">Opération en cours…</string>

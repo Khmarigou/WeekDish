@@ -23,7 +23,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -80,28 +84,34 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `export writes the json to the chosen document`() = runTest {
-        coEvery { backupRepository.exportJson() } returns "{json}"
+    fun `export writes the archive to the chosen document`() = runTest {
+        val output = ByteArrayOutputStream()
+        coEvery { gateway.write("content://doc/1", any()) } coAnswers {
+            secondArg<suspend (OutputStream) -> Unit>().invoke(output)
+        }
         val viewModel = createViewModel()
-        assertEquals("weekdish-sauvegarde-2026-12-02.json", viewModel.exportFileName())
+        assertEquals("weekdish-sauvegarde-2026-12-02.zip", viewModel.exportFileName())
 
         viewModel.onExportTo("content://doc/1")
         advanceUntilIdle()
 
-        coVerify { gateway.write("content://doc/1", "{json}") }
+        coVerify { backupRepository.exportArchive(output) }
         assertEquals(SettingsMessage.EXPORTED, viewModel.uiState.value.message)
         assertFalse(viewModel.uiState.value.isBackupInProgress)
     }
 
     @Test
     fun `import asks for confirmation before replacing data`() = runTest {
-        coEvery { gateway.read("content://doc/2") } returns "{backup}"
+        val input = ByteArrayInputStream(ByteArray(0))
+        coEvery { gateway.read("content://doc/2", any()) } coAnswers {
+            secondArg<suspend (InputStream) -> Unit>().invoke(input)
+        }
         val viewModel = createViewModel()
 
         viewModel.onImportFileChosen("content://doc/2")
         advanceUntilIdle()
         assertEquals("content://doc/2", viewModel.uiState.value.pendingImportUri)
-        coVerify(exactly = 0) { backupRepository.importJson(any()) }
+        coVerify(exactly = 0) { backupRepository.importArchive(any()) }
 
         viewModel.onDismissImport()
         advanceUntilIdle()
@@ -110,15 +120,16 @@ class SettingsViewModelTest {
         viewModel.onImportFileChosen("content://doc/2")
         viewModel.onConfirmImport()
         advanceUntilIdle()
-        coVerify { backupRepository.importJson("{backup}") }
+        coVerify { backupRepository.importArchive(input) }
         assertEquals(SettingsMessage.IMPORTED, viewModel.uiState.value.message)
     }
 
     @Test
     fun `invalid backup and io failures show distinct messages`() = runTest {
-        coEvery { gateway.read("content://bad") } returns "nope"
-        coEvery { backupRepository.importJson("nope") } throws InvalidBackupException("bad")
-        coEvery { backupRepository.exportJson() } returns "{}"
+        coEvery { gateway.read("content://bad", any()) } coAnswers {
+            secondArg<suspend (InputStream) -> Unit>().invoke(ByteArrayInputStream(ByteArray(0)))
+        }
+        coEvery { backupRepository.importArchive(any()) } throws InvalidBackupException("bad")
         coEvery { gateway.write(any(), any()) } throws IOException("disk full")
         val viewModel = createViewModel()
 

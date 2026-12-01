@@ -117,8 +117,9 @@ fun SettingsScreen(
             onRemoveSearchSite = viewModel::onRemoveSearchSite,
             onResetSearchSites = viewModel::onResetSearchSites,
             onExportClick = { exportLauncher.launch(viewModel.exportFileName()) },
-            // Some file managers label JSON as plain text or a generic binary.
-            onImportClick = { importLauncher.launch(arrayOf(BACKUP_MIME_TYPE, "text/plain", "application/octet-stream")) },
+            // Zip archives, plus the plain JSON backups of older versions; some file managers label
+            // them as plain text or a generic binary.
+            onImportClick = { importLauncher.launch(BACKUP_IMPORT_MIME_TYPES) },
             onConfirmImport = viewModel::onConfirmImport,
             onDismissImport = viewModel::onDismissImport,
             onMessageShown = viewModel::onMessageShown
@@ -428,7 +429,14 @@ internal fun rememberAppVersion(): String {
     }
 }
 
-private const val BACKUP_MIME_TYPE = "application/json"
+private const val BACKUP_MIME_TYPE = "application/zip"
+private val BACKUP_IMPORT_MIME_TYPES = arrayOf(
+    BACKUP_MIME_TYPE,
+    "application/x-zip-compressed",
+    "application/json",
+    "text/plain",
+    "application/octet-stream"
+)
 
 @StringRes
 private fun ThemeMode.labelRes(): Int = when (this) {

@@ -45,9 +45,41 @@ class FileRecipeImageStore(
     }
 
     override fun deleteIfOwned(imageUri: String?) {
-        val path = imageUri?.toUri()?.takeIf { it.scheme == "file" }?.path ?: return
+        ownedFile(imageUri)?.delete()
+    }
+
+    /** The stored file behind [imageUri], or null for web images, unknown uris and missing files. */
+    fun ownedFile(imageUri: String?): File? =
+        ownedName(imageUri)?.let { File(imagesDir, it) }?.takeIf { it.isFile }
+
+    /** File name of [imageUri] if it points into the app's photo folder, whether the file exists or not. */
+    fun ownedName(imageUri: String?): String? {
+        val path = imageUri?.toUri()?.takeIf { it.scheme == "file" }?.path ?: return null
         val file = File(path)
-        if (file.parentFile?.canonicalPath == imagesDir.canonicalPath) file.delete()
+        return file.name.takeIf { file.parentFile?.canonicalPath == imagesDir.canonicalPath }
+    }
+
+    /** Uri the photo named [fileName] will have once it is in the app storage. */
+    fun uriForName(fileName: String): String = Uri.fromFile(File(imagesDir, fileName)).toString()
+
+    /** An empty folder to unpack the photos of a backup into, before they replace the current ones. */
+    fun newStagingDir(): File = File(context.filesDir, STAGING_DIR).apply {
+        deleteRecursively()
+        mkdirs()
+    }
+
+    /**
+     * Moves the photos unpacked in [stagingDir] into the app storage, then deletes every stored photo
+     * that is not in [keepNames] (photos of recipes that no longer exist after a restore).
+     */
+    fun commitStaged(stagingDir: File?, keepNames: Set<String>) {
+        stagingDir?.listFiles()?.forEach { staged ->
+            val target = File(imagesDir, staged.name)
+            target.delete()
+            if (!staged.renameTo(target)) staged.copyTo(target, overwrite = true)
+        }
+        stagingDir?.deleteRecursively()
+        imagesDir.listFiles()?.filter { it.name !in keepNames }?.forEach { it.delete() }
     }
 
     override fun createCameraTarget(): String {
@@ -99,6 +131,7 @@ class FileRecipeImageStore(
     private companion object {
         const val IMAGES_DIR = "recipe_images"
         const val CAMERA_DIR = "camera"
+        const val STAGING_DIR = "recipe_images_import"
         const val AUTHORITY_SUFFIX = ".fileprovider"
         const val MAX_SIZE = 1600
         const val JPEG_QUALITY = 85
