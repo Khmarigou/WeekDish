@@ -1,5 +1,11 @@
 package com.khmarigou.weekdish.feature.shopping
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +42,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,13 +64,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.EmptyTabContent
+import com.khmarigou.weekdish.core.ui.ListMotion
 import com.khmarigou.weekdish.core.ui.SoftTextField
 import com.khmarigou.weekdish.core.ui.WeekNavigator
 import com.khmarigou.weekdish.core.ui.formatIngredientMeasure
 import com.khmarigou.weekdish.core.ui.labelRes
 import com.khmarigou.weekdish.core.units.MeasurementUnit
-import org.koin.androidx.compose.koinViewModel
 import java.time.LocalDate
+import org.koin.androidx.compose.koinViewModel
 
 /** Callbacks of the shopping screen, grouped to keep the stateless content previewable. */
 data class ShoppingActions(
@@ -155,47 +164,72 @@ fun ShoppingScreenContent(
                     .padding(horizontal = 16.dp)
             )
 
-            when {
-                uiState.isLoading -> Unit
-                uiState.rows.isNotEmpty() -> LazyColumn(
-                    state = rememberStableListState(rows = uiState.rows, resetKey = uiState.weekStart),
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag(SHOPPING_LIST_TAG),
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 104.dp)
-                ) {
-                    items(uiState.rows, key = { it.id }) { row ->
-                        ShoppingRow(
-                            row = row,
-                            onToggle = { actions.onToggleRow(row) },
-                            onDelete = { actions.onDeleteManualItem(row) }
-                        )
+            val content = when {
+                uiState.isLoading -> ShoppingContent.LOADING
+                uiState.rows.isNotEmpty() -> ShoppingContent.LIST
+                uiState.hasPlannedMeals -> ShoppingContent.ALL_IN_STOCK
+                else -> ShoppingContent.NO_MEALS
+            }
+            AnimatedContent(
+                targetState = content,
+                transitionSpec = { ListMotion.sequencedFade },
+                label = "shoppingContent",
+                modifier = Modifier.weight(1f)
+            ) { target ->
+                when (target) {
+                    ShoppingContent.LOADING -> Box(modifier = Modifier.fillMaxSize())
+                    ShoppingContent.LIST -> LazyColumn(
+                        state = rememberStableListState(rows = uiState.rows, resetKey = uiState.weekStart),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag(SHOPPING_LIST_TAG),
+                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 104.dp)
+                    ) {
+                        items(uiState.rows, key = { it.id }) { row ->
+                            ShoppingRow(
+                                row = row,
+                                onToggle = { actions.onToggleRow(row) },
+                                onDelete = { actions.onDeleteManualItem(row) },
+                                modifier = Modifier.animateItem(
+                                    fadeInSpec = ListMotion.fade(),
+                                    placementSpec = ListMotion.placement(),
+                                    fadeOutSpec = ListMotion.fade()
+                                )
+                            )
+                        }
                     }
+                    ShoppingContent.ALL_IN_STOCK -> EmptyTabContent(
+                        icon = Icons.Rounded.Inventory2,
+                        title = stringResource(R.string.shopping_all_in_stock_title),
+                        subtitle = stringResource(R.string.shopping_all_in_stock_subtitle),
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    ShoppingContent.NO_MEALS -> EmptyTabContent(
+                        icon = Icons.Outlined.ShoppingCart,
+                        title = stringResource(R.string.shopping_no_meals_title),
+                        subtitle = stringResource(R.string.shopping_no_meals_subtitle),
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
-                uiState.hasPlannedMeals -> EmptyTabContent(
-                    icon = Icons.Rounded.Inventory2,
-                    title = stringResource(R.string.shopping_all_in_stock_title),
-                    subtitle = stringResource(R.string.shopping_all_in_stock_subtitle),
-                    modifier = Modifier.weight(1f)
-                )
-                else -> EmptyTabContent(
-                    icon = Icons.Outlined.ShoppingCart,
-                    title = stringResource(R.string.shopping_no_meals_title),
-                    subtitle = stringResource(R.string.shopping_no_meals_subtitle),
-                    modifier = Modifier.weight(1f)
-                )
             }
         }
 
-        if (uiState.checkedCount > 0) {
+        // Keeps the last count while the button animates out, instead of showing "(0)".
+        var displayedCount by remember { mutableIntStateOf(uiState.checkedCount) }
+        if (uiState.checkedCount > 0) displayedCount = uiState.checkedCount
+        AnimatedVisibility(
+            visible = uiState.checkedCount > 0,
+            enter = scaleIn() + fadeIn(),
+            exit = scaleOut() + fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
+        ) {
             ExtendedFloatingActionButton(
                 onClick = { if (!uiState.isStoring) actions.onStorePurchases() },
                 icon = { Icon(imageVector = Icons.Rounded.Inventory2, contentDescription = null) },
-                text = { Text(stringResource(R.string.shopping_store_purchases, uiState.checkedCount)) },
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp)
+                text = { Text(stringResource(R.string.shopping_store_purchases, displayedCount)) },
+                shape = RoundedCornerShape(20.dp)
             )
         }
 
@@ -207,6 +241,8 @@ fun ShoppingScreenContent(
         )
     }
 }
+
+private enum class ShoppingContent { LOADING, LIST, ALL_IN_STOCK, NO_MEALS }
 
 const val SHOPPING_LIST_TAG = "shopping_list"
 
@@ -243,7 +279,8 @@ private fun rememberStableListState(rows: List<ShoppingRowUi>, resetKey: Any): L
 private fun ShoppingRow(
     row: ShoppingRowUi,
     onToggle: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val measure = formatIngredientMeasure(
         quantity = row.quantity,
@@ -252,7 +289,7 @@ private fun ShoppingRow(
     )
     val contentAlpha = if (row.checked) 0.5f else 1f
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
             .clip(RoundedCornerShape(16.dp))

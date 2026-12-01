@@ -1,5 +1,6 @@
 package com.khmarigou.weekdish.feature.recipes
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -72,6 +73,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.EmptyTabContent
+import com.khmarigou.weekdish.core.ui.ListMotion
 import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
 import com.khmarigou.weekdish.core.ui.SoftTextField
 import com.khmarigou.weekdish.core.ui.recipeImageSharedBounds
@@ -220,25 +222,36 @@ fun RecipesScreenContent(
                 }
             }
 
-            if (uiState.recipes.isEmpty()) {
-                val isFiltered = uiState.hasAnyRecipes
-                EmptyTabContent(
-                    icon = Icons.Outlined.RestaurantMenu,
-                    title = stringResource(
-                        if (isFiltered) R.string.recipes_empty_filtered_title
-                        else R.string.recipes_empty_title
-                    ),
-                    subtitle = stringResource(
-                        if (isFiltered) R.string.recipes_empty_filtered_subtitle
-                        else R.string.recipes_empty_subtitle
-                    ),
-                    modifier = Modifier.weight(1f)
-                )
-            } else {
-                when (uiState.viewMode) {
-                    RecipeViewMode.GRID -> LazyVerticalGrid(
+            val content = when {
+                uiState.recipes.isEmpty() -> RecipesContent.EMPTY
+                uiState.viewMode == RecipeViewMode.GRID -> RecipesContent.GRID
+                else -> RecipesContent.LIST
+            }
+            AnimatedContent(
+                targetState = content,
+                transitionSpec = { ListMotion.sequencedFade },
+                label = "recipesContent",
+                modifier = Modifier.weight(1f)
+            ) { target ->
+                when (target) {
+                    RecipesContent.EMPTY -> {
+                        val isFiltered = uiState.hasAnyRecipes
+                        EmptyTabContent(
+                            icon = Icons.Outlined.RestaurantMenu,
+                            title = stringResource(
+                                if (isFiltered) R.string.recipes_empty_filtered_title
+                                else R.string.recipes_empty_title
+                            ),
+                            subtitle = stringResource(
+                                if (isFiltered) R.string.recipes_empty_filtered_subtitle
+                                else R.string.recipes_empty_subtitle
+                            ),
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    RecipesContent.GRID -> LazyVerticalGrid(
                         columns = GridCells.Fixed(2),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
                             start = 16.dp,
                             end = 16.dp,
@@ -251,18 +264,28 @@ fun RecipesScreenContent(
                         items(uiState.recipes, key = { it.id }) { recipe ->
                             RecipeGridCard(
                                 recipe = recipe,
-                                onClick = { onRecipeClick(recipe.id) }
+                                onClick = { onRecipeClick(recipe.id) },
+                                modifier = Modifier.animateItem(
+                                    fadeInSpec = ListMotion.fade(),
+                                    placementSpec = ListMotion.placement(),
+                                    fadeOutSpec = ListMotion.fade()
+                                )
                             )
                         }
                     }
-                    RecipeViewMode.LIST -> LazyColumn(
-                        modifier = Modifier.weight(1f),
+                    RecipesContent.LIST -> LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 96.dp)
                     ) {
                         items(uiState.recipes, key = { it.id }) { recipe ->
                             RecipeListRow(
                                 recipe = recipe,
-                                onClick = { onRecipeClick(recipe.id) }
+                                onClick = { onRecipeClick(recipe.id) },
+                                modifier = Modifier.animateItem(
+                                    fadeInSpec = ListMotion.fade(),
+                                    placementSpec = ListMotion.placement(),
+                                    fadeOutSpec = ListMotion.fade()
+                                )
                             )
                         }
                     }
@@ -349,6 +372,8 @@ fun RecipesScreenContent(
         )
     }
 }
+
+private enum class RecipesContent { EMPTY, GRID, LIST }
 
 @Composable
 private fun WebSearchDialog(

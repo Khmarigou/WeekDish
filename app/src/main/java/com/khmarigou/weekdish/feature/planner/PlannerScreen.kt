@@ -1,6 +1,7 @@
 package com.khmarigou.weekdish.feature.planner
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -78,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
+import com.khmarigou.weekdish.core.ui.ListMotion
 import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
 import com.khmarigou.weekdish.core.ui.SoftTextField
 import com.khmarigou.weekdish.core.ui.WeekNavigator
@@ -86,9 +88,9 @@ import com.khmarigou.weekdish.domain.model.MealSlot
 import com.khmarigou.weekdish.domain.model.MealType
 import com.khmarigou.weekdish.domain.model.PlannedMeal
 import com.khmarigou.weekdish.domain.model.Recipe
-import org.koin.androidx.compose.koinViewModel
 import java.time.DayOfWeek
 import java.time.LocalDate
+import org.koin.androidx.compose.koinViewModel
 
 /** Callbacks of the planner screen, grouped to keep the stateless content previewable. */
 data class PlannerActions(
@@ -342,13 +344,21 @@ private fun DayRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     val meal = meals[slot]
-                    if (meal != null) {
-                        MealCard(meal = meal, onClick = { onMealClick(meal) }, onToggleLock = { onToggleLock(meal) })
-                    } else {
-                        EmptySlotCard(
-                            isSelected = slot in selectedSlots,
-                            onClick = { onEmptySlotClick(slot) }
-                        )
+                    // Keyed by meal id: a new dish fades in, while lock or servings changes update in place.
+                    AnimatedContent(
+                        targetState = meal,
+                        contentKey = { it?.id },
+                        transitionSpec = { ListMotion.sequencedFade },
+                        label = "mealSlot"
+                    ) { current ->
+                        if (current != null) {
+                            MealCard(meal = current, onClick = { onMealClick(current) }, onToggleLock = { onToggleLock(current) })
+                        } else {
+                            EmptySlotCard(
+                                isSelected = slot in selectedSlots,
+                                onClick = { onEmptySlotClick(slot) }
+                            )
+                        }
                     }
                 }
             }
@@ -804,7 +814,15 @@ fun RecipePickerSheetContent(
                 contentPadding = PaddingValues(horizontal = 12.dp)
             ) {
                 items(state.results, key = { it.id }) { recipe ->
-                    PickerRecipeRow(recipe = recipe, onClick = { actions.onRecipePicked(recipe.id) })
+                    PickerRecipeRow(
+                        recipe = recipe,
+                        onClick = { actions.onRecipePicked(recipe.id) },
+                        modifier = Modifier.animateItem(
+                            fadeInSpec = ListMotion.fade(),
+                            placementSpec = ListMotion.placement(),
+                            fadeOutSpec = ListMotion.fade()
+                        )
+                    )
                 }
             }
         }
@@ -812,9 +830,9 @@ fun RecipePickerSheetContent(
 }
 
 @Composable
-private fun PickerRecipeRow(recipe: Recipe, onClick: () -> Unit) {
+private fun PickerRecipeRow(recipe: Recipe, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .clip(RoundedCornerShape(16.dp))

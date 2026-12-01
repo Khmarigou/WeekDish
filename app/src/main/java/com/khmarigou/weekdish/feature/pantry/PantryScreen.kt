@@ -1,5 +1,6 @@
 package com.khmarigou.weekdish.feature.pantry
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.EmptyTabContent
+import com.khmarigou.weekdish.core.ui.ListMotion
 import com.khmarigou.weekdish.core.ui.SoftTextField
 import com.khmarigou.weekdish.core.ui.formatFullDate
 import com.khmarigou.weekdish.core.ui.formatIngredientMeasure
@@ -64,10 +66,10 @@ import com.khmarigou.weekdish.core.units.IngredientParser
 import com.khmarigou.weekdish.core.units.MeasurementUnit
 import com.khmarigou.weekdish.domain.model.Ingredient
 import com.khmarigou.weekdish.domain.model.PantryItem
-import org.koin.androidx.compose.koinViewModel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun PantryScreen(
@@ -102,22 +104,39 @@ fun PantryScreenContent(
     modifier: Modifier = Modifier
 ) {
     Box(modifier = modifier.fillMaxSize()) {
-        if (uiState.items.isEmpty()) {
-            if (!uiState.isLoading) {
-                EmptyTabContent(
+        val content = when {
+            uiState.isLoading -> PantryContent.LOADING
+            uiState.items.isEmpty() -> PantryContent.EMPTY
+            else -> PantryContent.LIST
+        }
+        AnimatedContent(
+            targetState = content,
+            transitionSpec = { ListMotion.sequencedFade },
+            label = "pantryContent"
+        ) { target ->
+            when (target) {
+                PantryContent.LOADING -> Box(modifier = Modifier.fillMaxSize())
+                PantryContent.EMPTY -> EmptyTabContent(
                     icon = Icons.Outlined.Kitchen,
                     title = stringResource(R.string.pantry_empty_title),
                     subtitle = stringResource(R.string.pantry_empty_subtitle)
                 )
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(uiState.items, key = { it.id }) { item ->
-                    PantryItemRow(item = item, onClick = { onItemClick(item) })
+                PantryContent.LIST -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(uiState.items, key = { it.id }) { item ->
+                        PantryItemRow(
+                            item = item,
+                            onClick = { onItemClick(item) },
+                            modifier = Modifier.animateItem(
+                                fadeInSpec = ListMotion.fade(),
+                                placementSpec = ListMotion.placement(),
+                                fadeOutSpec = ListMotion.fade()
+                            )
+                        )
+                    }
                 }
             }
         }
@@ -156,6 +175,8 @@ fun PantryScreenContent(
         }
     }
 }
+
+private enum class PantryContent { LOADING, EMPTY, LIST }
 
 @Composable
 private fun PantryItemRow(
