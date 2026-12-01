@@ -7,6 +7,9 @@ data class ParsedIngredient(
     val note: String? = null
 )
 
+/** An amount on its own, such as "500 g"; [unit] is null when the text has no unit. */
+data class ParsedAmount(val quantity: Double, val unit: MeasurementUnit?)
+
 /**
  * Pure Kotlin parser extracting optional quantity, measurement unit, ingredient name,
  * and optional parenthetical note from free-form French ingredient lines.
@@ -17,6 +20,10 @@ object IngredientParser {
     private val trailingNoteRegex = Regex("^(.*?)\\s*\\(([^)]+)\\)\\s*$")
     private val leadingNumberRegex = Regex(
         "^\\s*(\\d+(?:[.,]\\d+)?|\\d+/\\d+|[½¼¾⅓⅔])\\s*(.*)$"
+    )
+
+    private val trailingAmountRegex = Regex(
+        "^(.*\\S)(?:\\s*[:\\-–]\\s*|\\s+)((?:\\d+(?:[.,]\\d+)?|\\d+/\\d+|[½¼¾⅓⅔])\\s*\\S*(?:\\s+[àa]\\s+\\S+)?)$"
     )
 
     private val unitAliases: List<Pair<Regex, MeasurementUnit>> = listOf(
@@ -138,6 +145,16 @@ object IngredientParser {
             }
         }
 
+        // Quantity written after the name, as in a quick list: "Farine 100g", "Lait : 1,5 l", "Œufs 6".
+        parseTrailingQuantity(body)?.let { (name, amount) ->
+            return ParsedIngredient(
+                name = name,
+                quantity = amount.quantity,
+                unit = amount.unit ?: MeasurementUnit.PIECE,
+                note = note
+            )
+        }
+
         // Handle unit without numeric quantity (e.g. "pincée de sel")
         val (unitWithoutQty, afterUnit) = extractUnit(body)
         if (unitWithoutQty != null) {
@@ -158,6 +175,31 @@ object IngredientParser {
             unit = MeasurementUnit.NONE,
             note = note
         )
+    }
+
+    /**
+     * Reads a bare amount such as "500 g", "500g", "1,5 l" or "2". The unit is null when none is
+     * written, so the caller can apply its own. Returns null for anything else.
+     */
+    fun parseAmount(text: String): ParsedAmount? {
+        val match = leadingNumberRegex.matchEntire(text.trim()) ?: return null
+        val quantity = parseQuantityToken(match.groupValues[1]) ?: return null
+        val rest = match.groupValues[2].trim()
+        if (rest.isEmpty()) return ParsedAmount(quantity, unit = null)
+        val (unit, afterUnit) = extractUnit(rest)
+        return if (unit != null && afterUnit.isBlank()) ParsedAmount(quantity, unit) else null
+    }
+
+    /**
+     * Splits "Farine 100g" into the name and its amount. The amount must end the text and be separated
+     * from the name by a space, ":" or a dash, so "Farine T55" keeps its name. The last number wins:
+     * "Pâte 7 épices 200 g" is 200 g of "Pâte 7 épices".
+     */
+    private fun parseTrailingQuantity(body: String): Pair<String, ParsedAmount>? {
+        val match = trailingAmountRegex.matchEntire(body) ?: return null
+        val name = match.groupValues[1].trimEnd(' ', ':', '-', '–').trim()
+        val amount = parseAmount(match.groupValues[2]) ?: return null
+        return if (name.isNotEmpty()) name to amount else null
     }
 
     private fun extractUnit(text: String): Pair<MeasurementUnit?, String> {

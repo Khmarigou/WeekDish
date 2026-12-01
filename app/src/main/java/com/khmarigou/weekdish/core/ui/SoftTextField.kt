@@ -33,7 +33,9 @@ fun SoftTextField(
     textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
     shape: Shape = RoundedCornerShape(22.dp),
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    /** Resting background; use a stronger one on surfaces as light as the default (bottom sheets). */
+    unfocusedContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow
 ) {
     TextField(
         value = value,
@@ -61,7 +63,7 @@ fun SoftTextField(
         keyboardActions = keyboardActions,
         colors = TextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            unfocusedContainerColor = unfocusedContainerColor,
             errorContainerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,

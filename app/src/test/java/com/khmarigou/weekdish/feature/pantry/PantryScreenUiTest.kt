@@ -4,14 +4,17 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.SKELETON_TAG
 import com.khmarigou.weekdish.core.units.MeasurementUnit
+import com.khmarigou.weekdish.feature.shopping.FakeShoppingRepository
 import com.khmarigou.weekdish.domain.model.Ingredient
 import com.khmarigou.weekdish.domain.model.PantryItem
 import org.junit.Assert.assertEquals
@@ -31,7 +34,7 @@ class PantryScreenUiTest {
     @Test
     fun `user adds a product through the sheet then deletes it`() {
         val repository = FakePantryRepository()
-        val viewModel = PantryViewModel(repository)
+        val viewModel = PantryViewModel(repository, FakeShoppingRepository(), testClock)
         composeRule.setContent {
             WeekDishTheme {
                 PantryScreen(viewModel = viewModel)
@@ -55,7 +58,7 @@ class PantryScreenUiTest {
 
         composeRule.onNodeWithText("farine").performClick()
         composeRule.onNodeWithText("Modifier le produit").assertIsDisplayed()
-        composeRule.onNodeWithText("Supprimer").performClick()
+        composeRule.onNodeWithText("Supprimer").performScrollTo().performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Garde-manger vide").assertIsDisplayed()
@@ -91,7 +94,7 @@ class PantryScreenUiTest {
                 PantryItem(id = 2L, ingredient = Ingredient(name = "Riz"), quantity = 1.0, unit = MeasurementUnit.KILOGRAM)
             )
         )
-        val viewModel = PantryViewModel(repository)
+        val viewModel = PantryViewModel(repository, FakeShoppingRepository(), testClock)
         composeRule.setContent {
             WeekDishTheme {
                 PantryScreen(viewModel = viewModel)
@@ -105,5 +108,73 @@ class PantryScreenUiTest {
         composeRule.onNodeWithContentDescription("Effacer la recherche").performClick()
         composeRule.onNode(hasSetTextAction()).performTextInput("chocolat")
         composeRule.onNodeWithText("Aucun produit trouvé").assertIsDisplayed()
+    }
+
+    @Test
+    fun `edit sheet offers a clear field, a quick add and a shopping list shortcut`() {
+        var addedQuantity = false
+        var shoppingFormToggled = false
+        composeRule.setContent {
+            WeekDishTheme {
+                PantryEditorContent(
+                    editor = PantryEditorState(editingItemId = 1L, text = "1,5 kg farine", addQuantityText = "500 g"),
+                    onTextChange = {},
+                    onExpiryDateChange = {},
+                    onSave = {},
+                    onDelete = {},
+                    onAddQuantity = { addedQuantity = true },
+                    onToggleShoppingForm = { shoppingFormToggled = true }
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Produit et quantité").assertIsDisplayed()
+        composeRule.onNodeWithText("Ajouter une quantité").assertIsDisplayed()
+        composeRule.onNodeWithText("Ajouter").performScrollTo().performClick()
+        assertTrue(addedQuantity)
+        composeRule.onNodeWithText("Ajouter à la liste de courses").performScrollTo().performClick()
+        assertTrue(shoppingFormToggled)
+        composeRule.onNodeWithText("Quantité (facultatif)").assertDoesNotExist()
+    }
+
+    @Test
+    fun `shopping form asks for an optional quantity before adding`() {
+        var addedToShopping = false
+        composeRule.setContent {
+            WeekDishTheme {
+                PantryEditorContent(
+                    editor = PantryEditorState(editingItemId = 1L, text = "1,5 kg farine", showShoppingForm = true),
+                    onTextChange = {},
+                    onExpiryDateChange = {},
+                    onSave = {},
+                    onDelete = {},
+                    onAddToShoppingList = { addedToShopping = true }
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Quantité (facultatif)").performScrollTo().assertIsDisplayed()
+        // The second "Ajouter" belongs to the shopping form; the first one adds to the stock.
+        composeRule.onAllNodesWithText("Ajouter")[1].performScrollTo().performClick()
+        assertTrue(addedToShopping)
+    }
+
+    @Test
+    fun `add sheet has no quick actions`() {
+        composeRule.setContent {
+            WeekDishTheme {
+                PantryEditorContent(
+                    editor = PantryEditorState(),
+                    onTextChange = {},
+                    onExpiryDateChange = {},
+                    onSave = {},
+                    onDelete = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Produit et quantité").assertIsDisplayed()
+        composeRule.onNodeWithText("Ajouter une quantité").assertDoesNotExist()
+        composeRule.onNodeWithText("Ajouter à la liste de courses").assertDoesNotExist()
     }
 }

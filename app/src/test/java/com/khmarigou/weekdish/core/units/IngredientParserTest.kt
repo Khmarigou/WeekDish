@@ -65,4 +65,38 @@ class IngredientParserTest {
         val reparsed = IngredientParser.parseLine(formatted)!!
         assertEquals(lines[0], reparsed)
     }
+
+    @Test
+    fun `parseLine reads a quantity written after the name`() {
+        // Regression: "Farine 100g" used to become a product named "Farine 100g" without quantity.
+        assertEquals(ParsedIngredient("Farine", 100.0, MeasurementUnit.GRAM), IngredientParser.parseLine("Farine 100g"))
+        assertEquals(ParsedIngredient("Farine", 100.0, MeasurementUnit.GRAM), IngredientParser.parseLine("Farine 100 g"))
+        assertEquals(ParsedIngredient("Lait", 1.5, MeasurementUnit.LITER), IngredientParser.parseLine("Lait : 1,5 l"))
+        assertEquals(ParsedIngredient("Sucre", 2.0, MeasurementUnit.KILOGRAM), IngredientParser.parseLine("Sucre - 2 kg"))
+        assertEquals(ParsedIngredient("Œufs", 6.0, MeasurementUnit.PIECE), IngredientParser.parseLine("Œufs 6"))
+        assertEquals(ParsedIngredient("Huile", 2.0, MeasurementUnit.TABLESPOON), IngredientParser.parseLine("Huile 2 c. à soupe"))
+        assertEquals(
+            ParsedIngredient("Pâte 7 épices", 200.0, MeasurementUnit.GRAM),
+            IngredientParser.parseLine("Pâte 7 épices 200 g")
+        )
+    }
+
+    @Test
+    fun `parseLine keeps names that only contain a number`() {
+        assertEquals(ParsedIngredient("Farine T55", null, MeasurementUnit.NONE), IngredientParser.parseLine("Farine T55"))
+        assertEquals(ParsedIngredient("Pâte 7 épices", null, MeasurementUnit.NONE), IngredientParser.parseLine("Pâte 7 épices"))
+        // The quantity in front still wins.
+        assertEquals(ParsedIngredient("farine", 200.0, MeasurementUnit.GRAM), IngredientParser.parseLine("200 g de farine"))
+    }
+
+    @Test
+    fun `parseAmount reads a bare amount with or without unit`() {
+        assertEquals(ParsedAmount(500.0, MeasurementUnit.GRAM), IngredientParser.parseAmount("500 g"))
+        assertEquals(ParsedAmount(500.0, MeasurementUnit.GRAM), IngredientParser.parseAmount("500g"))
+        assertEquals(ParsedAmount(1.5, MeasurementUnit.LITER), IngredientParser.parseAmount(" 1,5 l "))
+        assertEquals(ParsedAmount(2.0, null), IngredientParser.parseAmount("2"))
+        assertNull(IngredientParser.parseAmount("farine"))
+        assertNull(IngredientParser.parseAmount("2 pommes"))
+        assertNull(IngredientParser.parseAmount(""))
+    }
 }

@@ -1,6 +1,9 @@
 package com.khmarigou.weekdish.feature.pantry
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +39,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material.icons.outlined.AddShoppingCart
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -90,7 +101,13 @@ fun PantryScreen(
         onDismissEditor = viewModel::onDismissEditor,
         onSave = viewModel::onSave,
         onDelete = viewModel::onDelete,
-        modifier = modifier
+        modifier = modifier,
+        onAddQuantityTextChange = viewModel::onAddQuantityTextChange,
+        onAddQuantity = viewModel::onAddQuantity,
+        onAddToShoppingList = viewModel::onAddToShoppingList,
+        onMessageShown = viewModel::onMessageShown,
+        onToggleShoppingForm = viewModel::onToggleShoppingForm,
+        onShoppingQuantityTextChange = viewModel::onShoppingQuantityTextChange
     )
 }
 
@@ -106,8 +123,31 @@ fun PantryScreenContent(
     onDismissEditor: () -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAddQuantityTextChange: (String) -> Unit = {},
+    onAddQuantity: () -> Unit = {},
+    onAddToShoppingList: () -> Unit = {},
+    onMessageShown: () -> Unit = {},
+    onToggleShoppingForm: () -> Unit = {},
+    onShoppingQuantityTextChange: (String) -> Unit = {}
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val messageText = when (val message = uiState.message) {
+        is PantryMessage.QuantityAdded -> stringResource(R.string.pantry_message_quantity_added, message.name, message.total)
+        is PantryMessage.AddedToShopping -> if (message.quantity.isEmpty()) {
+            stringResource(R.string.pantry_message_added_to_shopping, message.name)
+        } else {
+            stringResource(R.string.pantry_message_added_to_shopping_quantity, message.name, message.quantity)
+        }
+        null -> null
+    }
+    LaunchedEffect(uiState.message) {
+        if (messageText != null) {
+            snackbarHostState.showSnackbar(messageText)
+            onMessageShown()
+        }
+    }
+
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             if (uiState.hasAnyItems || uiState.searchQuery.isNotEmpty()) {
@@ -177,6 +217,13 @@ fun PantryScreenContent(
                 contentDescription = stringResource(R.string.pantry_add_cd)
             )
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(start = 16.dp, end = 16.dp, bottom = 88.dp)
+        )
     }
 
     val editor = uiState.editor
@@ -194,6 +241,11 @@ fun PantryScreenContent(
                 onExpiryDateChange = onExpiryDateChange,
                 onSave = onSave,
                 onDelete = onDelete,
+                onAddQuantityTextChange = onAddQuantityTextChange,
+                onAddQuantity = onAddQuantity,
+                onAddToShoppingList = onAddToShoppingList,
+                onToggleShoppingForm = onToggleShoppingForm,
+                onShoppingQuantityTextChange = onShoppingQuantityTextChange,
                 modifier = Modifier.imePadding()
             )
         }
@@ -283,6 +335,96 @@ private fun PantryItemRow(
     }
 }
 
+/** Adds an amount to the stored quantity in one tap, instead of creating a second item. */
+@Composable
+private fun AddQuantityRow(
+    text: String,
+    error: AddQuantityError?,
+    enabled: Boolean,
+    onTextChange: (String) -> Unit,
+    onAdd: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = stringResource(R.string.pantry_add_quantity_label),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SoftTextField(
+                value = text,
+                onValueChange = onTextChange,
+                placeholder = stringResource(R.string.pantry_add_quantity_placeholder),
+                singleLine = true,
+                isError = error != null,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { onAdd() }),
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            FilledTonalButton(
+                onClick = onAdd,
+                enabled = enabled && text.isNotBlank(),
+                shape = CircleShape
+            ) {
+                Icon(imageVector = Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(stringResource(R.string.pantry_add_quantity_button))
+            }
+        }
+        if (error != null) {
+            Text(
+                text = stringResource(
+                    when (error) {
+                        AddQuantityError.INVALID -> R.string.pantry_add_quantity_invalid
+                        AddQuantityError.INCOMPATIBLE_UNIT -> R.string.pantry_add_quantity_incompatible
+                    }
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+    }
+}
+
+/** Optional amount to buy, then the product goes on this week's shopping list. */
+@Composable
+private fun ShoppingQuantityRow(
+    text: String,
+    showError: Boolean,
+    enabled: Boolean,
+    onTextChange: (String) -> Unit,
+    onAdd: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SoftTextField(
+                value = text,
+                onValueChange = onTextChange,
+                placeholder = stringResource(R.string.pantry_shopping_quantity_placeholder),
+                singleLine = true,
+                isError = showError,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { onAdd() }),
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            FilledTonalButton(onClick = onAdd, enabled = enabled, shape = CircleShape) {
+                Text(stringResource(R.string.pantry_shopping_add_button))
+            }
+        }
+        if (showError) {
+            Text(
+                text = stringResource(R.string.pantry_add_quantity_invalid),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantryEditorContent(
@@ -291,13 +433,20 @@ fun PantryEditorContent(
     onExpiryDateChange: (LocalDate?) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAddQuantityTextChange: (String) -> Unit = {},
+    onAddQuantity: () -> Unit = {},
+    onAddToShoppingList: () -> Unit = {},
+    onToggleShoppingForm: () -> Unit = {},
+    onShoppingQuantityTextChange: (String) -> Unit = {}
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
 
+    // Scrollable: with the quick actions, the sheet can exceed a small screen or one with the keyboard open.
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -308,6 +457,12 @@ fun PantryEditorContent(
             style = MaterialTheme.typography.titleLarge
         )
 
+        // A label and a stronger background: on the sheet, the default field looked like plain text.
+        Text(
+            text = stringResource(R.string.pantry_editor_field_label),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary
+        )
         SoftTextField(
             value = editor.text,
             onValueChange = onTextChange,
@@ -315,6 +470,10 @@ fun PantryEditorContent(
             singleLine = true,
             isError = editor.showEmptyError,
             supportingText = editorSupportingText(editor),
+            trailingIcon = {
+                Icon(imageVector = Icons.Outlined.Edit, contentDescription = null)
+            },
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
                 imeAction = ImeAction.Done
@@ -346,6 +505,39 @@ fun PantryEditorContent(
                         contentDescription = stringResource(R.string.pantry_expiry_clear_cd)
                     )
                 }
+            }
+        }
+
+        if (editor.isEditing) {
+            AddQuantityRow(
+                text = editor.addQuantityText,
+                error = editor.addQuantityError,
+                enabled = !editor.isSaving,
+                onTextChange = onAddQuantityTextChange,
+                onAdd = onAddQuantity
+            )
+            OutlinedButton(
+                onClick = onToggleShoppingForm,
+                enabled = !editor.isSaving,
+                shape = CircleShape,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.AddShoppingCart,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.pantry_add_to_shopping))
+            }
+            AnimatedVisibility(visible = editor.showShoppingForm) {
+                ShoppingQuantityRow(
+                    text = editor.shoppingQuantityText,
+                    showError = editor.showShoppingQuantityError,
+                    enabled = !editor.isSaving,
+                    onTextChange = onShoppingQuantityTextChange,
+                    onAdd = onAddToShoppingList
+                )
             }
         }
 
@@ -501,6 +693,7 @@ private fun PantryEditorPreview() {
         PantryEditorContent(
             editor = PantryEditorState(
                 editingItemId = 1L,
+                addQuantityText = "250 g",
                 text = text,
                 expiryDate = LocalDate.of(2026, 12, 12),
                 preview = IngredientParser.parseLine(text)

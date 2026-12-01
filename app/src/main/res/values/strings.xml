@@ -196,6 +196,18 @@
 
     <string name="pantry_empty_title">Garde-manger vide</string>
     <string name="pantry_empty_subtitle">Suivez ici les produits disponibles dans votre cuisine.</string>
+    <string name="pantry_editor_field_label">Produit et quantité</string>
+    <string name="pantry_add_quantity_label">Ajouter une quantité</string>
+    <string name="pantry_add_quantity_placeholder">Ex. 500 g ou 2</string>
+    <string name="pantry_add_quantity_button">Ajouter</string>
+    <string name="pantry_add_quantity_invalid">Saisissez une quantité, comme 500 g ou 2.</string>
+    <string name="pantry_add_quantity_incompatible">Cette unité ne se convertit pas dans celle du produit.</string>
+    <string name="pantry_add_to_shopping">Ajouter à la liste de courses</string>
+    <string name="pantry_message_quantity_added">Stock mis à jour : %1$s, %2$s</string>
+    <string name="pantry_message_added_to_shopping">Ajouté à la liste de courses : %1$s</string>
+    <string name="pantry_message_added_to_shopping_quantity">Ajouté à la liste de courses : %1$s (%2$s)</string>
+    <string name="pantry_shopping_quantity_placeholder">Quantité (facultatif)</string>
+    <string name="pantry_shopping_add_button">Ajouter</string>
     <string name="pantry_search_placeholder">Rechercher un produit…</string>
     <string name="pantry_search_clear_cd">Effacer la recherche</string>
     <string name="pantry_search_empty_title">Aucun produit trouvé</string>

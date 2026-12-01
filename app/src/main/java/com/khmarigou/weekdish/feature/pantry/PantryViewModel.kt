@@ -3,10 +3,14 @@ package com.khmarigou.weekdish.feature.pantry
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.khmarigou.weekdish.core.units.IngredientParser
+import com.khmarigou.weekdish.core.units.MeasurementUnit
+import com.khmarigou.weekdish.core.units.UnitConverter
 import com.khmarigou.weekdish.domain.model.Ingredient
 import com.khmarigou.weekdish.domain.model.PantryItem
 import com.khmarigou.weekdish.domain.model.normalizeIngredientName
+import com.khmarigou.weekdish.domain.planner.startOfWeek
 import com.khmarigou.weekdish.domain.repository.PantryRepository
+import com.khmarigou.weekdish.domain.repository.ShoppingRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -15,20 +19,25 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Clock
 import java.time.LocalDate
 
 class PantryViewModel(
-    private val pantryRepository: PantryRepository
+    private val pantryRepository: PantryRepository,
+    private val shoppingRepository: ShoppingRepository,
+    private val clock: Clock
 ) : ViewModel() {
 
     private val editor = MutableStateFlow<PantryEditorState?>(null)
     private val searchQuery = MutableStateFlow("")
+    private val message = MutableStateFlow<PantryMessage?>(null)
 
     val uiState: StateFlow<PantryUiState> = combine(
         pantryRepository.observePantry(),
         searchQuery,
-        editor
-    ) { items, query, editorState ->
+        editor,
+        message
+    ) { items, query, editorState, pendingMessage ->
         val normalizedQuery = normalizeIngredientName(query)
         val visibleItems = if (normalizedQuery.isEmpty()) {
             items
@@ -40,7 +49,8 @@ class PantryViewModel(
             items = visibleItems,
             hasAnyItems = items.isNotEmpty(),
             searchQuery = query,
-            editor = editorState
+            editor = editorState,
+            message = pendingMessage
         )
     }.stateIn(
         scope = viewModelScope,
@@ -64,6 +74,7 @@ class PantryViewModel(
         )
         editor.value = PantryEditorState(
             editingItemId = item.id,
+            original = item,
             text = text,
             expiryDate = item.expiryDate,
             preview = IngredientParser.parseLine(text)
@@ -120,6 +131,98 @@ class PantryViewModel(
         }
     }
 
+    fun onAddQuantityTextChange(text: String) {
+        editor.update { it?.copy(addQuantityText = text, addQuantityError = null, showSaveError = false) }
+    }
+
+    /**
+     * Adds an amount to the stored quantity and saves right away: "500 g" added to 1,5 kg of flour
+     * gives 2 kg. Without a unit, the amount is taken in the product's unit.
+     */
+    fun onAddQuantity() {
+        val current = editor.value ?: return
+        val item = current.original ?: return
+        if (current.isSaving) return
+        val amount = IngredientParser.parseAmount(current.addQuantityText)
+        if (amount == null || amount.quantity <= 0.0) {
+            editor.update { it?.copy(addQuantityError = AddQuantityError.INVALID) }
+            return
+        }
+        val addedUnit = amount.unit ?: item.unit
+        val stored = item.quantity
+        val updated = if (stored == null) {
+            item.copy(quantity = amount.quantity, unit = addedUnit)
+        } else {
+            val added = UnitConverter.convert(amount.quantity, from = addedUnit, to = item.unit)
+            if (added == null) {
+                editor.update { it?.copy(addQuantityError = AddQuantityError.INCOMPATIBLE_UNIT) }
+                return
+            }
+            item.copy(quantity = stored + added)
+        }
+
+        editor.update { it?.copy(isSaving = true, showSaveError = false) }
+        runEditorAction(
+            onDone = {
+                message.value = PantryMessage.QuantityAdded(
+                    name = updated.ingredient.name,
+                    total = IngredientParser.formatLine(updated.quantity, updated.unit, "").trim()
+                )
+            }
+        ) { pantryRepository.updateItem(updated) }
+    }
+
+    fun onToggleShoppingForm() {
+        editor.update { it?.copy(showShoppingForm = !it.showShoppingForm, showShoppingQuantityError = false) }
+    }
+
+    fun onShoppingQuantityTextChange(text: String) {
+        editor.update { it?.copy(shoppingQuantityText = text, showShoppingQuantityError = false, showSaveError = false) }
+    }
+
+    /**
+     * Puts the product back on this week's shopping list, as a manual item to buy again. The quantity
+     * is optional; without a unit it is taken in the product's unit.
+     */
+    fun onAddToShoppingList() {
+        val current = editor.value ?: return
+        val item = current.original ?: return
+        if (current.isSaving) return
+        val text = current.shoppingQuantityText.trim()
+        val amount = if (text.isEmpty()) null else IngredientParser.parseAmount(text)
+        if (text.isNotEmpty() && (amount == null || amount.quantity <= 0.0)) {
+            editor.update { it?.copy(showShoppingQuantityError = true) }
+            return
+        }
+        val quantity = amount?.quantity
+        val unit = when {
+            amount == null -> MeasurementUnit.NONE
+            amount.unit != null -> amount.unit
+            item.unit == MeasurementUnit.NONE -> MeasurementUnit.PIECE
+            else -> item.unit
+        }
+        editor.update { it?.copy(isSaving = true, showSaveError = false) }
+        runEditorAction(
+            onDone = {
+                message.value = PantryMessage.AddedToShopping(
+                    name = item.ingredient.name,
+                    quantity = if (quantity == null) "" else IngredientParser.formatLine(quantity, unit, "").trim()
+                )
+            }
+        ) {
+            shoppingRepository.addManualItem(
+                weekStart = LocalDate.now(clock).startOfWeek(),
+                name = item.ingredient.name,
+                quantity = quantity,
+                unit = unit
+            )
+        }
+    }
+
+    fun onMessageShown() {
+        message.value = null
+    }
+
     fun onDelete() {
         val current = editor.value ?: return
         val itemId = current.editingItemId ?: return
@@ -128,11 +231,12 @@ class PantryViewModel(
         runEditorAction { pantryRepository.deleteItem(itemId) }
     }
 
-    private fun runEditorAction(action: suspend () -> Unit) {
+    private fun runEditorAction(onDone: () -> Unit = {}, action: suspend () -> Unit) {
         viewModelScope.launch {
             try {
                 action()
                 editor.value = null
+                onDone()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
