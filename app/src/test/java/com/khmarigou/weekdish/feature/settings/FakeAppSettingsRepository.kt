@@ -3,6 +3,7 @@ package com.khmarigou.weekdish.feature.settings
 import com.khmarigou.weekdish.domain.model.AppSettings
 import com.khmarigou.weekdish.domain.model.RecipeViewMode
 import com.khmarigou.weekdish.domain.model.ThemeMode
+import com.khmarigou.weekdish.domain.recipesearch.RecipeWebSearch
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,4 +24,7 @@ class FakeAppSettingsRepository(initial: AppSettings = AppSettings()) : AppSetti
 
     override suspend fun setRecipeSearchSites(sites: List<String>) =
         settings.update { it.copy(recipeSearchSites = sites.distinct()) }
+
+    override suspend fun resetRecipeSearchSites() =
+        settings.update { it.copy(recipeSearchSites = RecipeWebSearch.defaultSites()) }
 }

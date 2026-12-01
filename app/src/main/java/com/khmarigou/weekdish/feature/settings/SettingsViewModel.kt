@@ -105,7 +105,7 @@ class SettingsViewModel(
     }
 
     fun onResetSearchSites() = launchSafely {
-        settingsRepository.setRecipeSearchSites(RecipeWebSearch.DEFAULT_SITES)
+        settingsRepository.resetRecipeSearchSites()
     }
 
     fun onExportTo(uri: String) = runBackupTask(successMessage = SettingsMessage.EXPORTED) {

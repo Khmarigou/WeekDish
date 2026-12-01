@@ -158,7 +158,7 @@ class SettingsViewModelTest {
     fun `search sites can be added, removed and reset`() = runTest {
         val viewModel = createViewModel()
         fun sites() = viewModel.uiState.value.settings.recipeSearchSites
-        assertEquals(RecipeWebSearch.DEFAULT_SITES, sites())
+        assertEquals(RecipeWebSearch.FRENCH_SITES, sites())
 
         viewModel.onSearchSiteInputChange("https://www.Cuisine-Libre.org/recettes")
         viewModel.onAddSearchSite()
@@ -170,7 +170,7 @@ class SettingsViewModelTest {
         viewModel.onSearchSiteInputChange("marmiton.org")
         viewModel.onAddSearchSite()
         advanceUntilIdle()
-        assertEquals(RecipeWebSearch.DEFAULT_SITES.size + 1, sites().size)
+        assertEquals(RecipeWebSearch.FRENCH_SITES.size + 1, sites().size)
 
         viewModel.onSearchSiteInputChange("pas un site")
         viewModel.onAddSearchSite()
@@ -184,7 +184,7 @@ class SettingsViewModelTest {
 
         viewModel.onResetSearchSites()
         advanceUntilIdle()
-        assertEquals(RecipeWebSearch.DEFAULT_SITES, sites())
+        assertEquals(RecipeWebSearch.FRENCH_SITES, sites())
     }
 
     @Test

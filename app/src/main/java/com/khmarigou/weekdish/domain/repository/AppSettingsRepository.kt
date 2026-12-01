@@ -17,4 +17,7 @@ interface AppSettingsRepository {
     suspend fun setRecipeViewMode(mode: RecipeViewMode)
 
     suspend fun setRecipeSearchSites(sites: List<String>)
+
+    /** Back to the default sites, which then follow the app language again. */
+    suspend fun resetRecipeSearchSites()
 }

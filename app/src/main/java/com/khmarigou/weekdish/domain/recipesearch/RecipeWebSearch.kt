@@ -8,7 +8,7 @@ import java.util.Locale
 object RecipeWebSearch {
 
     /** Well-known French-language recipe sites, used until the user edits the list. */
-    val DEFAULT_SITES: List<String> = listOf(
+    val FRENCH_SITES: List<String> = listOf(
         "marmiton.org",
         "750g.com",
         "cuisineaz.com",
@@ -16,6 +16,22 @@ object RecipeWebSearch {
         "ptitchef.com",
         "ricardocuisine.com"
     )
+
+    /** Well-known English-language recipe sites, all checked to import through their schema.org data. */
+    val ENGLISH_SITES: List<String> = listOf(
+        "allrecipes.com",
+        "bbcgoodfood.com",
+        "seriouseats.com",
+        "simplyrecipes.com",
+        "loveandlemons.com",
+        "bonappetit.com"
+    )
+
+    /** Default sites for the app [language] ("fr", "en"...); French for any other language, like the interface. */
+    fun defaultSites(language: String = Locale.getDefault().language): List<String> =
+        if (language == ENGLISH) ENGLISH_SITES else FRENCH_SITES
+
+    private const val ENGLISH = "en"
 
     private const val SEARCH_BASE_URL = "https://www.google.com/search"
     private val domainRegex = Regex("^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$")
@@ -33,11 +49,11 @@ object RecipeWebSearch {
         return domain.takeIf { domainRegex.matches(it) }
     }
 
-    /** Google results for [query], limited to [sites] when the list is not empty. */
-    fun buildSearchUrl(query: String, sites: List<String>): String {
+    /** Google results for [query] in the app [language], limited to [sites] when the list is not empty. */
+    fun buildSearchUrl(query: String, sites: List<String>, language: String = Locale.getDefault().language): String {
         val siteFilter = sites.distinct().joinToString(separator = " OR ") { "site:$it" }
         val fullQuery = if (siteFilter.isEmpty()) query.trim() else "${query.trim()} ($siteFilter)"
-        return "$SEARCH_BASE_URL?q=${URLEncoder.encode(fullQuery, Charsets.UTF_8.name())}&hl=fr"
+        return "$SEARCH_BASE_URL?q=${URLEncoder.encode(fullQuery, Charsets.UTF_8.name())}&hl=${if (language == ENGLISH) ENGLISH else "fr"}"
     }
 
     /** True for search engine pages, where importing a recipe makes no sense. */

@@ -22,10 +22,16 @@ object IngredientParser {
     // "1." numbers a list, but "1.5" is an English decimal.
     private val leadingBulletRegex = Regex("^\\s*(?:[-•*·]+|\\d+\\)|\\d+\\.(?!\\d))\\s*")
     private val trailingNoteRegex = Regex("^(.*?)\\s*\\(([^)]+)\\)\\s*$")
-    // Mixed numbers ("1 1/2", "1½") come first, as in English recipes.
-    private val leadingNumberRegex = Regex(
-        "^\\s*(\\d+\\s+\\d+/\\d+|\\d+\\s*[½¼¾⅓⅔]|\\d+(?:[.,]\\d+)?|\\d+/\\d+|[½¼¾⅓⅔])\\s*(.*)$"
-    )
+    // Mixed numbers ("1 1/2", "1½") and fractions ("3/4") come before plain numbers, which would
+    // otherwise stop at their first digits.
+    private const val NUMBER_PATTERN = "\\d+\\s+\\d+/\\d+|\\d+\\s*[½¼¾⅓⅔]|\\d+/\\d+|\\d+(?:[.,]\\d+)?|[½¼¾⅓⅔]"
+    private val leadingNumberRegex = Regex("^\\s*($NUMBER_PATTERN)\\s*(.*)$")
+
+    /** Upper bound of a range ("2 to 3 bananas", "2-3 œufs", "2 à 3 c. à soupe"): enough for the shopping list. */
+    private val rangeEndRegex = Regex("^(?:-|–|to|à)\\s*($NUMBER_PATTERN)\\s*(.*)$", RegexOption.IGNORE_CASE)
+
+    /** Equivalent written right after the unit, as in "6 oz. (170 g) chocolate". */
+    private val leadingParentheticalRegex = Regex("^\\(([^)]*)\\)\\s*(.*)$")
 
     private val trailingAmountRegex = Regex(
         "^(.*\\S)(?:\\s*[:\\-–]\\s*|\\s+)((?:\\d+(?:[.,]\\d+)?|\\d+/\\d+|[½¼¾⅓⅔])\\s*\\S*(?:\\s+[àa]\\s+\\S+)?)$"
@@ -162,18 +168,24 @@ object IngredientParser {
 
         val numberMatch = leadingNumberRegex.matchEntire(body)
         if (numberMatch != null) {
-            val quantity = parseQuantityToken(numberMatch.groupValues[1])
-            val afterNumber = numberMatch.groupValues[2].trim()
+            var quantity = parseQuantityToken(numberMatch.groupValues[1])
+            var afterNumber = numberMatch.groupValues[2].trim()
+            rangeEndRegex.matchEntire(afterNumber)?.let { range ->
+                quantity = parseQuantityToken(range.groupValues[1]) ?: quantity
+                afterNumber = range.groupValues[2].trim()
+            }
             val (detectedUnit, afterUnit) = extractUnit(afterNumber)
 
             if (detectedUnit != null) {
-                val strippedName = stripPreposition(afterUnit)
+                val equivalent = leadingParentheticalRegex.matchEntire(afterUnit)
+                val strippedName = stripPreposition(equivalent?.groupValues?.get(2) ?: afterUnit)
                 if (strippedName.isNotEmpty()) {
+                    val equivalentNote = equivalent?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
                     return ParsedIngredient(
                         name = strippedName,
                         quantity = quantity,
                         unit = detectedUnit,
-                        note = note
+                        note = listOfNotNull(equivalentNote, note).joinToString("; ").ifEmpty { null }
                     )
                 }
             }

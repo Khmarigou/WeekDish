@@ -14,6 +14,6 @@ data class AppSettings(
     /** Servings used by a week of the planner that has no setting of its own yet. */
     val defaultServings: Int = WeekPlan.DEFAULT_SERVINGS,
     val recipeViewMode: RecipeViewMode = RecipeViewMode.GRID,
-    /** Sites the web recipe search is restricted to; empty means the whole web. */
-    val recipeSearchSites: List<String> = RecipeWebSearch.DEFAULT_SITES
+    /** Sites the web recipe search is restricted to; empty means the whole web. Defaults follow the language. */
+    val recipeSearchSites: List<String> = RecipeWebSearch.defaultSites()
 )

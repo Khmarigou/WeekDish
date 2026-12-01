@@ -164,4 +164,34 @@ class IngredientParserTest {
         assertEquals(MeasurementUnit.CUP, parsed.unit)
         assertEquals("flour", parsed.name)
     }
+
+    @Test
+    fun `fractions, ranges and equivalents from English recipe sites`() {
+        // Regression: "3/4" used to be read as 3 pieces of "/4 teaspoon...".
+        val soda = IngredientParser.parseLine("3/4 teaspoon (3g) baking soda")!!
+        assertEquals(0.75, soda.quantity!!, 0.001)
+        assertEquals(MeasurementUnit.TEASPOON, soda.unit)
+        assertEquals("baking soda", soda.name)
+        assertEquals("3g", soda.note)
+
+        val chocolate = IngredientParser.parseLine("6 oz. (170 g) bittersweet chocolate (chopped)")!!
+        assertEquals(MeasurementUnit.OUNCE, chocolate.unit)
+        assertEquals("bittersweet chocolate", chocolate.name)
+        assertEquals("170 g; chopped", chocolate.note)
+
+        val bananas = IngredientParser.parseLine("2 to 3 very ripe bananas")!!
+        assertEquals(3.0, bananas.quantity!!, 0.001)
+        assertEquals("very ripe bananas", bananas.name)
+
+        val eggs = IngredientParser.parseLine("2-3 œufs")!!
+        assertEquals(3.0, eggs.quantity!!, 0.001)
+        assertEquals("œufs", eggs.name)
+
+        val spoons = IngredientParser.parseLine("2 à 3 c. à soupe de crème")!!
+        assertEquals(3.0, spoons.quantity!!, 0.001)
+        assertEquals(MeasurementUnit.TABLESPOON, spoons.unit)
+        assertEquals("crème", spoons.name)
+
+        assertEquals("2-inch piece ginger", IngredientParser.parseLine("1 2-inch piece ginger")!!.name)
+    }
 }
