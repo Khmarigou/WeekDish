@@ -3,6 +3,10 @@ package com.khmarigou.weekdish.feature.recipes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
+import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
+import com.khmarigou.weekdish.domain.repository.InvalidSharedRecipeException
+import com.khmarigou.weekdish.domain.repository.RecipeSharing
+import kotlinx.coroutines.flow.filterNotNull
 import com.khmarigou.weekdish.domain.model.ImportFailureReason
 import com.khmarigou.weekdish.domain.model.RecipeImportResult
 import com.khmarigou.weekdish.domain.model.RecipeViewMode
@@ -23,7 +27,9 @@ class RecipesViewModel(
     recipeRepository: RecipeRepository,
     private val webRecipeImporter: WebRecipeImporter,
     private val pendingImportStore: PendingRecipeImportStore,
-    private val settingsRepository: AppSettingsRepository
+    private val settingsRepository: AppSettingsRepository,
+    private val recipeSharing: RecipeSharing,
+    private val incomingRecipeFiles: IncomingRecipeFiles
 ) : ViewModel() {
 
     private data class ImportDialogState(
@@ -31,7 +37,9 @@ class RecipesViewModel(
         val url: String = "",
         val isImporting: Boolean = false,
         val error: ImportFailureReason? = null,
-        val readyToPreview: Boolean = false
+        val readyToPreview: Boolean = false,
+        val isImportingFile: Boolean = false,
+        val fileError: Boolean = false
     )
 
     private val searchQuery = MutableStateFlow("")
@@ -69,13 +77,41 @@ class RecipesViewModel(
             importUrl = import.url,
             isImporting = import.isImporting,
             importError = import.error,
-            navigateToImportedPreview = import.readyToPreview
+            navigateToImportedPreview = import.readyToPreview,
+            isImportingFile = import.isImportingFile,
+            showFileImportError = import.fileError
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = RecipesUiState(isLoading = true)
     )
+
+    init {
+        viewModelScope.launch {
+            incomingRecipeFiles.pending.filterNotNull().collect {
+                incomingRecipeFiles.consume()?.let(::onImportRecipeFile)
+            }
+        }
+    }
+
+    /** Imports a `.weekdish` file sent by another user, then opens it in the editable preview. */
+    fun onImportRecipeFile(uri: String) {
+        if (importState.value.isImportingFile) return
+        importState.update { it.copy(isImportingFile = true, fileError = false) }
+        viewModelScope.launch {
+            try {
+                pendingImportStore.set(recipeSharing.readShareFile(uri))
+                importState.value = ImportDialogState(readyToPreview = true)
+            } catch (_: InvalidSharedRecipeException) {
+                importState.update { it.copy(isImportingFile = false, fileError = true) }
+            }
+        }
+    }
+
+    fun onFileImportErrorShown() {
+        importState.update { it.copy(fileError = false) }
+    }
 
     fun onSearchQueryChange(query: String) {
         searchQuery.value = query

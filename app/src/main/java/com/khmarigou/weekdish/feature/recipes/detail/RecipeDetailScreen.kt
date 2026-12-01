@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
@@ -32,17 +33,24 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import android.content.ClipData
+import android.content.Intent
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
+import com.khmarigou.weekdish.domain.repository.RecipeSharing
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -79,6 +87,20 @@ fun RecipeDetailScreen(
     }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val share by viewModel.share.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val chooserTitle = stringResource(R.string.recipe_share_chooser, share.title)
+    LaunchedEffect(share.fileUri) {
+        val fileUri = share.fileUri?.toUri() ?: return@LaunchedEffect
+        viewModel.onShareLaunched()
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = RecipeSharing.MIME_TYPE
+            putExtra(Intent.EXTRA_STREAM, fileUri)
+            clipData = ClipData.newRawUri(null, fileUri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(send, chooserTitle))
+    }
 
     LaunchedEffect(uiState.isDeleted) {
         if (uiState.isDeleted) {
@@ -96,7 +118,11 @@ fun RecipeDetailScreen(
         onIncrementServings = viewModel::onIncrementServings,
         onDecrementServings = viewModel::onDecrementServings,
         modifier = modifier,
-        recipeId = recipeId
+        recipeId = recipeId,
+        onShareClick = viewModel::onShare,
+        isPreparingShare = share.isPreparing,
+        showShareError = share.showError,
+        onShareErrorShown = viewModel::onShareErrorShown
     )
 }
 
@@ -113,9 +139,21 @@ fun RecipeDetailContent(
     onDecrementServings: () -> Unit,
     modifier: Modifier = Modifier,
     /** Known before the recipe loads, so the shared header can take part in the opening transition. */
-    recipeId: Long = uiState.recipe?.id ?: 0L
+    recipeId: Long = uiState.recipe?.id ?: 0L,
+    onShareClick: () -> Unit = {},
+    isPreparingShare: Boolean = false,
+    showShareError: Boolean = false,
+    onShareErrorShown: () -> Unit = {}
 ) {
     val recipe = uiState.recipe
+    val snackbarHostState = remember { SnackbarHostState() }
+    val shareErrorText = stringResource(R.string.recipe_share_error)
+    LaunchedEffect(showShareError) {
+        if (showShareError) {
+            snackbarHostState.showSnackbar(shareErrorText)
+            onShareErrorShown()
+        }
+    }
     // One header instance moves from the loading layout to the loaded one, so the shared image
     // transition started from the recipe card is not interrupted when the data arrives.
     val header = remember(recipeId) {
@@ -124,6 +162,7 @@ fun RecipeDetailContent(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {},
@@ -137,6 +176,12 @@ fun RecipeDetailContent(
                 },
                 actions = {
                     if (recipe != null) {
+                        IconButton(onClick = onShareClick, enabled = !isPreparingShare) {
+                            Icon(
+                                imageVector = Icons.Outlined.Share,
+                                contentDescription = stringResource(R.string.recipe_detail_share_cd)
+                            )
+                        }
                         IconButton(onClick = onEditClick) {
                             Icon(
                                 imageVector = Icons.Outlined.Edit,

@@ -6,6 +6,8 @@ import com.khmarigou.weekdish.core.units.UnitConverter
 import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.repository.RecipeImageStore
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
+import com.khmarigou.weekdish.domain.repository.RecipeSharing
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,8 +20,13 @@ class RecipeDetailViewModel(
     private val recipeId: Long,
     initialServings: Int,
     private val recipeRepository: RecipeRepository,
-    private val imageStore: RecipeImageStore
+    private val imageStore: RecipeImageStore,
+    private val recipeSharing: RecipeSharing
 ) : ViewModel() {
+
+    private val _share = MutableStateFlow(ShareState())
+    /** Kept apart from [uiState]: sharing is a one-off action, not part of what the screen shows. */
+    val share: StateFlow<ShareState> = _share
 
     private val desiredServingsOverride = MutableStateFlow(initialServings.takeIf { it > 0 })
     private val showDeleteDialog = MutableStateFlow(false)
@@ -65,6 +72,29 @@ class RecipeDetailViewModel(
         if (current > 1) {
             desiredServingsOverride.value = current - 1
         }
+    }
+
+    fun onShare() {
+        val recipe = uiState.value.recipe ?: return
+        if (_share.value.isPreparing) return
+        _share.value = ShareState(isPreparing = true)
+        viewModelScope.launch {
+            _share.value = try {
+                ShareState(fileUri = recipeSharing.createShareFile(recipe), title = recipe.title)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                ShareState(showError = true)
+            }
+        }
+    }
+
+    fun onShareLaunched() {
+        _share.value = ShareState()
+    }
+
+    fun onShareErrorShown() {
+        _share.value = ShareState()
     }
 
     fun onRequestDelete() {

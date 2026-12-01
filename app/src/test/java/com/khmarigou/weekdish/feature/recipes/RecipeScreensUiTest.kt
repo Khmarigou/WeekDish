@@ -120,6 +120,31 @@ class RecipeScreensUiTest {
     }
 
     @Test
+    fun `RecipesScreenContent add menu imports a recipe file and reports invalid ones`() {
+        var importFileClicked = false
+        var errorShown = false
+        composeRule.setContent {
+            WeekDishTheme {
+                RecipesScreenContent(
+                    uiState = RecipesUiState(showFileImportError = true),
+                    onSearchQueryChange = {},
+                    onTagSelected = {},
+                    onRecipeClick = {},
+                    onAddRecipeClick = {},
+                    onImportFileClick = { importFileClicked = true },
+                    onFileImportErrorShown = { errorShown = true }
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Ce fichier n’est pas une recette WeekDish valide.").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Ajouter une recette").performClick()
+        composeRule.onNodeWithText("Importer un fichier de recette").performClick()
+        assertTrue(importFileClicked)
+        composeRule.waitUntil(timeoutMillis = 10_000) { errorShown }
+    }
+
+    @Test
     fun `RecipesScreenContent web search asks for a query then launches the search`() {
         var searchedQuery: String? = null
         composeRule.setContent {

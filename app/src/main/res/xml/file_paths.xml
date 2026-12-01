@@ -2,4 +2,6 @@
 <paths>
     <!-- Temporary photos written by the camera app before they are copied into the app's storage. -->
     <cache-path name="camera" path="camera/" />
+    <!-- Recipe files being sent to another app. -->
+    <cache-path name="shared" path="shared/" />
 </paths>

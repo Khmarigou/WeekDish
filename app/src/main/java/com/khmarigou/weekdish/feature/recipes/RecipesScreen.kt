@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.RestaurantMenu
@@ -43,6 +44,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -83,6 +86,8 @@ import com.khmarigou.weekdish.core.ui.recipeTitleScrimBrush
 import com.khmarigou.weekdish.domain.model.ImportFailureReason
 import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.model.RecipeViewMode
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -96,6 +101,10 @@ fun RecipesScreen(
     viewModel: RecipesViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // Any type: messaging apps and file managers rarely know the type of a .weekdish file.
+    val recipeFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { viewModel.onImportRecipeFile(it.toString()) }
+    }
 
     LaunchedEffect(uiState.navigateToImportedPreview) {
         if (uiState.navigateToImportedPreview) {
@@ -117,6 +126,8 @@ fun RecipesScreen(
         onSettingsClick = onSettingsClick,
         onToggleViewMode = viewModel::onToggleViewMode,
         onWebSearch = onWebSearch,
+        onImportFileClick = { recipeFileLauncher.launch(arrayOf("*/*")) },
+        onFileImportErrorShown = viewModel::onFileImportErrorShown,
         modifier = modifier
     )
 }
@@ -135,10 +146,20 @@ fun RecipesScreenContent(
     onSubmitImport: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onToggleViewMode: () -> Unit = {},
-    onWebSearch: (String) -> Unit = {}
+    onWebSearch: (String) -> Unit = {},
+    onImportFileClick: () -> Unit = {},
+    onFileImportErrorShown: () -> Unit = {}
 ) {
     var addMenuExpanded by remember { mutableStateOf(false) }
     var showWebSearchDialog by rememberSaveable { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val fileErrorText = stringResource(R.string.recipes_import_file_error)
+    LaunchedEffect(uiState.showFileImportError) {
+        if (uiState.showFileImportError) {
+            snackbarHostState.showSnackbar(fileErrorText)
+            onFileImportErrorShown()
+        }
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -342,6 +363,17 @@ fun RecipesScreenContent(
                     }
                 )
                 DropdownMenuItem(
+                    text = { Text(stringResource(R.string.recipes_add_import_file)) },
+                    leadingIcon = {
+                        Icon(imageVector = Icons.Outlined.FileOpen, contentDescription = null)
+                    },
+                    enabled = !uiState.isImportingFile,
+                    onClick = {
+                        addMenuExpanded = false
+                        onImportFileClick()
+                    }
+                )
+                DropdownMenuItem(
                     text = { Text(stringResource(R.string.recipes_add_web_search)) },
                     leadingIcon = {
                         Icon(imageVector = Icons.Outlined.TravelExplore, contentDescription = null)
@@ -353,6 +385,15 @@ fun RecipesScreenContent(
                 )
             }
         }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(start = 16.dp, end = 16.dp, bottom = 88.dp)
+        )
     }
 
     if (showWebSearchDialog) {

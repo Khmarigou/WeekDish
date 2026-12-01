@@ -3,6 +3,7 @@ package com.khmarigou.weekdish.feature.recipes
 import app.cash.turbine.test
 import com.khmarigou.weekdish.core.units.MeasurementUnit
 import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
+import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
 import com.khmarigou.weekdish.domain.model.ImportFailureReason
 import com.khmarigou.weekdish.domain.model.ImportedRecipeDraft
 import com.khmarigou.weekdish.domain.model.Ingredient
@@ -79,7 +80,7 @@ class RecipesViewModelsTest {
         val importer = mockk<WebRecipeImporter>()
         val importStore = PendingRecipeImportStore()
 
-        val viewModel = RecipesViewModel(repository, importer, importStore, FakeAppSettingsRepository())
+        val viewModel = RecipesViewModel(repository, importer, importStore, FakeAppSettingsRepository(), mockk(), IncomingRecipeFiles())
         viewModel.uiState.test {
             skipItems(1)
             val initial = awaitItem()
@@ -104,7 +105,7 @@ class RecipesViewModelsTest {
             every { observeRecipes() } returns flowOf(emptyList())
             every { observeAllTags() } returns flowOf(emptyList())
         }
-        val viewModel = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), FakeAppSettingsRepository())
+        val viewModel = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), FakeAppSettingsRepository(), mockk(), IncomingRecipeFiles())
         assertTrue(viewModel.uiState.value.isLoading)
 
         viewModel.uiState.launchIn(backgroundScope)
@@ -120,7 +121,7 @@ class RecipesViewModelsTest {
             every { observeAllTags() } returns flowOf(emptyList())
         }
         val settings = FakeAppSettingsRepository()
-        val viewModel = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), settings)
+        val viewModel = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), settings, mockk(), IncomingRecipeFiles())
         viewModel.uiState.launchIn(backgroundScope)
         advanceUntilIdle()
         assertEquals(RecipeViewMode.GRID, viewModel.uiState.value.viewMode)
@@ -131,7 +132,7 @@ class RecipesViewModelsTest {
         assertEquals(RecipeViewMode.LIST, settings.settings.value.recipeViewMode)
 
         // A new screen instance starts from the remembered mode.
-        val reopened = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), settings)
+        val reopened = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), settings, mockk(), IncomingRecipeFiles())
         reopened.uiState.launchIn(backgroundScope)
         advanceUntilIdle()
         assertEquals(RecipeViewMode.LIST, reopened.uiState.value.viewMode)
@@ -159,7 +160,7 @@ class RecipesViewModelsTest {
         }
         val importStore = PendingRecipeImportStore()
 
-        val viewModel = RecipesViewModel(repository, importer, importStore, FakeAppSettingsRepository())
+        val viewModel = RecipesViewModel(repository, importer, importStore, FakeAppSettingsRepository(), mockk(), IncomingRecipeFiles())
         viewModel.uiState.test {
             // Empty repository data combines into a state equal to the initial one, so StateFlow emits once.
             awaitItem()
@@ -201,7 +202,7 @@ class RecipesViewModelsTest {
             coEvery { deleteRecipe(10L) } returns Unit
         }
 
-        val viewModel = RecipeDetailViewModel(10L, 0, repository, FakeRecipeImageStore())
+        val viewModel = RecipeDetailViewModel(10L, 0, repository, FakeRecipeImageStore(), mockk())
         viewModel.uiState.test {
             skipItems(1)
             val loaded = awaitItem()
@@ -239,7 +240,7 @@ class RecipesViewModelsTest {
             every { observeRecipe(11L) } returns MutableStateFlow(recipe)
         }
 
-        val viewModel = RecipeDetailViewModel(11L, 6, repository, FakeRecipeImageStore())
+        val viewModel = RecipeDetailViewModel(11L, 6, repository, FakeRecipeImageStore(), mockk())
         viewModel.uiState.test {
             skipItems(1)
             val loaded = awaitItem()

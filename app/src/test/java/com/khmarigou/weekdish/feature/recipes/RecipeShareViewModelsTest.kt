@@ -1,0 +1,154 @@
+package com.khmarigou.weekdish.feature.recipes
+
+import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
+import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
+import com.khmarigou.weekdish.domain.model.ImportedRecipeDraft
+import com.khmarigou.weekdish.domain.model.Recipe
+import com.khmarigou.weekdish.domain.repository.InvalidSharedRecipeException
+import com.khmarigou.weekdish.domain.repository.RecipeRepository
+import com.khmarigou.weekdish.domain.repository.RecipeSharing
+import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailViewModel
+import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditViewModel
+import com.khmarigou.weekdish.feature.settings.FakeAppSettingsRepository
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RecipeShareViewModelsTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+    private val draft = ImportedRecipeDraft(title = "Tarte de Léa", tags = listOf("Dessert"))
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private val recipeRepository = mockk<RecipeRepository> {
+        every { observeRecipes() } returns flowOf(emptyList())
+        every { observeAllTags() } returns flowOf(emptyList())
+        every { observeRecipe(any()) } returns MutableStateFlow(Recipe(id = 3L, title = "Gratin"))
+    }
+
+    private fun recipesViewModel(
+        sharing: RecipeSharing,
+        importStore: PendingRecipeImportStore = PendingRecipeImportStore(),
+        incoming: IncomingRecipeFiles = IncomingRecipeFiles()
+    ) = RecipesViewModel(recipeRepository, mockk(), importStore, FakeAppSettingsRepository(), sharing, incoming)
+
+    @Test
+    fun `a recipe file opens the editable preview`() = runTest {
+        val sharing = mockk<RecipeSharing> { coEvery { readShareFile("content://file") } returns draft }
+        val importStore = PendingRecipeImportStore()
+        val viewModel = recipesViewModel(sharing, importStore)
+        viewModel.uiState.launchIn(backgroundScope)
+
+        viewModel.onImportRecipeFile("content://file")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.navigateToImportedPreview)
+        assertEquals(draft, importStore.consume())
+    }
+
+    @Test
+    fun `a file opened from another app is imported once`() = runTest {
+        val sharing = mockk<RecipeSharing> { coEvery { readShareFile("content://whatsapp/1") } returns draft }
+        val importStore = PendingRecipeImportStore()
+        val incoming = IncomingRecipeFiles().apply { offer("content://whatsapp/1") }
+        val viewModel = recipesViewModel(sharing, importStore, incoming)
+        viewModel.uiState.launchIn(backgroundScope)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.navigateToImportedPreview)
+        assertNull(incoming.pending.value)
+        assertEquals(draft, importStore.consume())
+    }
+
+    @Test
+    fun `an invalid file shows an error and opens nothing`() = runTest {
+        val sharing = mockk<RecipeSharing> {
+            coEvery { readShareFile(any()) } throws InvalidSharedRecipeException("bad")
+        }
+        val viewModel = recipesViewModel(sharing)
+        viewModel.uiState.launchIn(backgroundScope)
+
+        viewModel.onImportRecipeFile("content://photo.jpg")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.showFileImportError)
+        assertFalse(viewModel.uiState.value.navigateToImportedPreview)
+        viewModel.onFileImportErrorShown()
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.showFileImportError)
+    }
+
+    @Test
+    fun `sharing a recipe prepares the file then hands it over once`() = runTest {
+        val sharing = mockk<RecipeSharing> { coEvery { createShareFile(any()) } returns "content://shared/Gratin.weekdish" }
+        val viewModel = RecipeDetailViewModel(3L, 0, recipeRepository, FakeRecipeImageStore(), sharing)
+        viewModel.uiState.launchIn(backgroundScope)
+        advanceUntilIdle()
+
+        viewModel.onShare()
+        advanceUntilIdle()
+        assertEquals("content://shared/Gratin.weekdish", viewModel.share.value.fileUri)
+        assertEquals("Gratin", viewModel.share.value.title)
+
+        viewModel.onShareLaunched()
+        assertNull(viewModel.share.value.fileUri)
+    }
+
+    @Test
+    fun `a failed share shows an error`() = runTest {
+        val sharing = mockk<RecipeSharing> { coEvery { createShareFile(any()) } throws IllegalStateException("disk full") }
+        val viewModel = RecipeDetailViewModel(3L, 0, recipeRepository, FakeRecipeImageStore(), sharing)
+        viewModel.uiState.launchIn(backgroundScope)
+        advanceUntilIdle()
+
+        viewModel.onShare()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.share.value.showError)
+        assertNull(viewModel.share.value.fileUri)
+    }
+
+    @Test
+    fun `a received recipe keeps its tags and drops its photo copy if removed`() = runTest {
+        val imageStore = FakeRecipeImageStore()
+        val importStore = PendingRecipeImportStore().apply {
+            set(draft.copy(imageUri = "file:///data/recipe_images/received.jpg"))
+        }
+        val viewModel = RecipeEditViewModel(0L, true, recipeRepository, importStore, imageStore)
+
+        assertEquals(listOf("Dessert"), viewModel.uiState.value.selectedTags)
+        assertEquals("file:///data/recipe_images/received.jpg", viewModel.uiState.value.imageUri)
+
+        // The photo was copied for this preview only: removing it deletes the copy.
+        viewModel.onRemoveImage()
+        assertNull(viewModel.uiState.value.imageUri)
+        assertEquals(listOf("file:///data/recipe_images/received.jpg"), imageStore.deleted)
+    }
+}

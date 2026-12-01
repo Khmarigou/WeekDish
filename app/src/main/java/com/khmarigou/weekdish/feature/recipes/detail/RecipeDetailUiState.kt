@@ -18,3 +18,11 @@ data class RecipeDetailUiState(
     val showDeleteDialog: Boolean = false,
     val isDeleted: Boolean = false
 )
+
+/** Preparing a recipe file to send; [fileUri] is set once it can be handed to the share sheet. */
+data class ShareState(
+    val isPreparing: Boolean = false,
+    val fileUri: String? = null,
+    val title: String = "",
+    val showError: Boolean = false
+)

@@ -28,6 +28,9 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 import org.koin.android.ext.koin.androidContext
 import com.khmarigou.weekdish.data.image.FileRecipeImageStore
+import com.khmarigou.weekdish.data.share.FileRecipeSharing
+import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
+import com.khmarigou.weekdish.domain.repository.RecipeSharing
 import com.khmarigou.weekdish.domain.repository.RecipeImageStore
 import java.time.Clock
 import kotlin.random.Random
@@ -47,6 +50,8 @@ val appModule = module {
     single<ShoppingRepository> { RoomShoppingRepository(shoppingDao = get()) }
     single { FileRecipeImageStore(context = androidContext()) }
     single<RecipeImageStore> { get<FileRecipeImageStore>() }
+    single<RecipeSharing> { FileRecipeSharing(context = androidContext(), imageFiles = get()) }
+    single { IncomingRecipeFiles() }
 
     single<Clock> { Clock.systemDefaultZone() }
     single<Random> { Random.Default }
@@ -66,7 +71,8 @@ val appModule = module {
             recipeId = recipeId,
             initialServings = initialServings,
             recipeRepository = get(),
-            imageStore = get()
+            imageStore = get(),
+            recipeSharing = get()
         )
     }
     viewModel { (query: String) ->

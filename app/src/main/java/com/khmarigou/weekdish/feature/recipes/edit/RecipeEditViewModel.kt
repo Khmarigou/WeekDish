@@ -79,11 +79,13 @@ class RecipeEditViewModel(
             }
         } else if (fromImport) {
             pendingImportStore.consume()?.let { draft ->
-                savedImageUri = draft.imageUri
+                // A received photo was copied for this preview: it is dropped if the recipe is not saved.
+                savedImageUri = draft.imageUri.takeUnless { it?.startsWith("file:") == true }
                 existingSourceUrl = draft.sourceUrl
                 _uiState.update { state ->
                     state.copy(
                         imageUri = draft.imageUri,
+                        selectedTags = draft.tags,
                         title = draft.title,
                         ingredientsText = draft.rawIngredientLines.joinToString("\n"),
                         stepsText = draft.steps.joinToString("\n"),

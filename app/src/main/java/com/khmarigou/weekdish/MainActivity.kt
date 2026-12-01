@@ -1,14 +1,18 @@
 package com.khmarigou.weekdish
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
+import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.core.navigation.WeekDishApp
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
+import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
 import com.khmarigou.weekdish.domain.model.AppSettings
 import com.khmarigou.weekdish.domain.model.ThemeMode
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
@@ -17,9 +21,12 @@ import org.koin.android.ext.android.inject
 class MainActivity : ComponentActivity() {
 
     private val settingsRepository: AppSettingsRepository by inject()
+    private val incomingRecipeFiles: IncomingRecipeFiles by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A recreated activity (rotation...) must not import the same file again.
+        if (savedInstanceState == null) handleIncomingFile(intent)
         enableEdgeToEdge()
         setContent {
             val settings by settingsRepository.observeSettings()
@@ -33,5 +40,19 @@ class MainActivity : ComponentActivity() {
                 WeekDishApp()
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIncomingFile(intent)
+    }
+
+    private fun handleIncomingFile(intent: Intent?) {
+        val uri = when (intent?.action) {
+            Intent.ACTION_VIEW -> intent.data
+            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+            else -> null
+        }
+        if (uri != null) incomingRecipeFiles.offer(uri.toString())
     }
 }

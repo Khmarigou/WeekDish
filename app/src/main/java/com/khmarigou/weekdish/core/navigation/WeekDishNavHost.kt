@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.NavHost
@@ -42,6 +44,8 @@ import com.khmarigou.weekdish.core.navigation.NavTransitions.popEnter
 import com.khmarigou.weekdish.core.navigation.NavTransitions.popExit
 import com.khmarigou.weekdish.core.ui.LocalNavAnimatedVisibilityScope
 import com.khmarigou.weekdish.core.ui.LocalSharedTransitionScope
+import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
+import org.koin.compose.koinInject
 import com.khmarigou.weekdish.feature.pantry.PantryScreen
 import com.khmarigou.weekdish.feature.planner.PlannerScreen
 import com.khmarigou.weekdish.feature.recipes.RecipesScreen
@@ -60,6 +64,13 @@ fun WeekDishApp(
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+
+    // A recipe file opened from another app is imported by the recipe list: bring it to the front.
+    val incomingRecipeFiles = koinInject<IncomingRecipeFiles>()
+    val incomingFile by incomingRecipeFiles.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(incomingFile) {
+        if (incomingFile != null) navController.popBackStack(RecipesRoute, inclusive = false)
+    }
     val activeTopLevel = TopLevelDestination.entries.firstOrNull { destination ->
         currentDestination?.hierarchy?.any { it.hasRoute(destination.routeClass) } == true
     }

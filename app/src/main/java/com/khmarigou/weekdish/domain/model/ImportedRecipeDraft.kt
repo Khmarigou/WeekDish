@@ -9,7 +9,9 @@ data class ImportedRecipeDraft(
     val rawIngredientLines: List<String> = emptyList(),
     val steps: List<String> = emptyList(),
     val imageUri: String? = null,
-    val sourceUrl: String
+    val sourceUrl: String? = null,
+    /** Only filled for recipes received from another WeekDish user: web imports leave tagging to the user. */
+    val tags: List<String> = emptyList()
 )
 
 enum class ImportFailureReason {

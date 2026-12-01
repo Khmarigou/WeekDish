@@ -2,7 +2,7 @@ package com.khmarigou.weekdish.feature.recipes
 
 import com.khmarigou.weekdish.domain.repository.RecipeImageStore
 
-/** Pretends to copy pictures into "stored://n" and records which ones were deleted. */
+/** Pretends to copy pictures into "stored://n" and records which photos were deleted. */
 class FakeRecipeImageStore : RecipeImageStore {
     val imported = mutableListOf<String>()
     val deleted = mutableListOf<String>()
@@ -17,7 +17,8 @@ class FakeRecipeImageStore : RecipeImageStore {
     }
 
     override fun deleteIfOwned(imageUri: String?) {
-        if (imageUri != null && imageUri.startsWith("stored://")) deleted += imageUri
+        // Web images are never owned; anything else stands for a photo stored by the app.
+        if (imageUri != null && !imageUri.startsWith("http")) deleted += imageUri
     }
 
     override fun createCameraTarget(): String = "content://camera/capture.jpg"
