@@ -5,6 +5,7 @@ import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.model.RecipeViewMode
 
 data class RecipesUiState(
+    val isLoading: Boolean = false,
     val recipes: List<Recipe> = emptyList(),
     val availableTags: List<String> = emptyList(),
     val searchQuery: String = "",

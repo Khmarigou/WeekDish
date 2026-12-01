@@ -74,7 +74,7 @@ class RecipesViewModel(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = RecipesUiState()
+        initialValue = RecipesUiState(isLoading = true)
     )
 
     fun onSearchQueryChange(query: String) {

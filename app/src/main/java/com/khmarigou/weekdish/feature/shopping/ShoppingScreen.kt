@@ -65,6 +65,7 @@ import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.EmptyTabContent
 import com.khmarigou.weekdish.core.ui.ListMotion
+import com.khmarigou.weekdish.core.ui.ListSkeleton
 import com.khmarigou.weekdish.core.ui.SoftTextField
 import com.khmarigou.weekdish.core.ui.WeekNavigator
 import com.khmarigou.weekdish.core.ui.formatIngredientMeasure
@@ -177,7 +178,11 @@ fun ShoppingScreenContent(
                 modifier = Modifier.weight(1f)
             ) { target ->
                 when (target) {
-                    ShoppingContent.LOADING -> Box(modifier = Modifier.fillMaxSize())
+                    ShoppingContent.LOADING -> ListSkeleton(
+                        leadingSize = 22.dp,
+                        leadingShape = RoundedCornerShape(4.dp),
+                        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp)
+                    )
                     ShoppingContent.LIST -> LazyColumn(
                         state = rememberStableListState(rows = uiState.rows, resetKey = uiState.weekStart),
                         modifier = Modifier

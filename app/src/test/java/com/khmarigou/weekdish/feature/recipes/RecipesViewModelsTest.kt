@@ -99,6 +99,21 @@ class RecipesViewModelsTest {
     }
 
     @Test
+    fun `RecipesViewModel starts loading then reports its recipes`() = runTest {
+        val repository = mockk<RecipeRepository> {
+            every { observeRecipes() } returns flowOf(emptyList())
+            every { observeAllTags() } returns flowOf(emptyList())
+        }
+        val viewModel = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), FakeAppSettingsRepository())
+        assertTrue(viewModel.uiState.value.isLoading)
+
+        viewModel.uiState.launchIn(backgroundScope)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isLoading)
+        assertFalse(viewModel.uiState.value.hasAnyRecipes)
+    }
+
+    @Test
     fun `RecipesViewModel toggles and remembers the view mode`() = runTest {
         val repository = mockk<RecipeRepository> {
             every { observeRecipes() } returns flowOf(listOf(Recipe(id = 1L, title = "Gratin")))

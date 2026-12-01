@@ -3,9 +3,11 @@ package com.khmarigou.weekdish.feature.recipes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
+import com.khmarigou.weekdish.core.ui.SKELETON_TAG
 import com.khmarigou.weekdish.core.units.MeasurementUnit
 import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.model.RecipeStep
@@ -65,6 +68,25 @@ class RecipeScreensUiTest {
 
         composeRule.onNodeWithContentDescription("Afficher les recettes en grille").performClick()
         assertTrue(toggled)
+    }
+
+    @Test
+    fun `RecipesScreenContent shows skeletons instead of the empty state while loading`() {
+        composeRule.setContent {
+            WeekDishTheme {
+                RecipesScreenContent(
+                    uiState = RecipesUiState(isLoading = true),
+                    onSearchQueryChange = {},
+                    onTagSelected = {},
+                    onRecipeClick = {},
+                    onAddRecipeClick = {}
+                )
+            }
+        }
+
+        // Regression: "Aucune recette" used to flash before the recipes were loaded.
+        composeRule.onAllNodesWithTag(SKELETON_TAG).assertCountEquals(6)
+        composeRule.onNodeWithText("Aucune recette").assertDoesNotExist()
     }
 
     @Test

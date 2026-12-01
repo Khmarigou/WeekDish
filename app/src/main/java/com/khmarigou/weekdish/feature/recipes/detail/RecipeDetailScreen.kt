@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -54,6 +55,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
+import com.khmarigou.weekdish.core.ui.SkeletonBlock
+import com.khmarigou.weekdish.core.ui.SkeletonLine
 import com.khmarigou.weekdish.core.ui.formatIngredientMeasure
 import com.khmarigou.weekdish.core.ui.labelRes
 import com.khmarigou.weekdish.core.ui.recipeImageSharedBounds
@@ -153,13 +156,28 @@ fun RecipeDetailContent(
     ) { innerPadding ->
         when {
             uiState.isLoading -> {
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
                     header(null)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SkeletonLine(width = 320.dp)
+                        SkeletonLine(width = 280.dp)
+                        SkeletonLine(width = 200.dp)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        repeat(3) { SkeletonBlock(modifier = Modifier.size(width = 96.dp, height = 32.dp), shape = CircleShape) }
+                    }
+                    SkeletonBlock(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(64.dp),
+                        shape = RoundedCornerShape(24.dp)
+                    )
                 }
             }
             recipe == null -> {
@@ -402,9 +420,10 @@ private fun RecipeHeader(recipeId: Long, recipe: Recipe?) {
             .fillMaxWidth()
             .height(190.dp)
             .clip(headerShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
-        if (recipe != null) {
+        if (recipe == null) {
+            SkeletonBlock(modifier = Modifier.fillMaxSize(), shape = RectangleShape)
+        } else {
             RecipeVisualBackground(
                 seed = recipe.id,
                 imageUri = recipe.imageUri,

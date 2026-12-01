@@ -58,6 +58,7 @@ import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.EmptyTabContent
 import com.khmarigou.weekdish.core.ui.ListMotion
+import com.khmarigou.weekdish.core.ui.ListSkeleton
 import com.khmarigou.weekdish.core.ui.SoftTextField
 import com.khmarigou.weekdish.core.ui.formatFullDate
 import com.khmarigou.weekdish.core.ui.formatIngredientMeasure
@@ -115,7 +116,9 @@ fun PantryScreenContent(
             label = "pantryContent"
         ) { target ->
             when (target) {
-                PantryContent.LOADING -> Box(modifier = Modifier.fillMaxSize())
+                PantryContent.LOADING -> ListSkeleton(
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp)
+                )
                 PantryContent.EMPTY -> EmptyTabContent(
                     icon = Icons.Outlined.Kitchen,
                     title = stringResource(R.string.pantry_empty_title),

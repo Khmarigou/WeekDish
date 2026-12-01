@@ -81,6 +81,7 @@ import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.ListMotion
 import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
+import com.khmarigou.weekdish.core.ui.SkeletonBlock
 import com.khmarigou.weekdish.core.ui.SoftTextField
 import com.khmarigou.weekdish.core.ui.WeekNavigator
 import com.khmarigou.weekdish.core.ui.recipeTitleScrimBrush
@@ -204,7 +205,8 @@ fun PlannerScreenContent(
                     selectedSlots = uiState.selectedSlots,
                     onMealClick = actions.onMealClick,
                     onToggleLock = actions.onToggleLock,
-                    onEmptySlotClick = actions.onEmptySlotClick
+                    onEmptySlotClick = actions.onEmptySlotClick,
+                    isLoading = uiState.isLoading
                 )
             }
         }
@@ -326,7 +328,8 @@ private fun DayRow(
     selectedSlots: Set<MealSlot>,
     onMealClick: (PlannedMeal) -> Unit,
     onToggleLock: (PlannedMeal) -> Unit,
-    onEmptySlotClick: (MealSlot) -> Unit
+    onEmptySlotClick: (MealSlot) -> Unit,
+    isLoading: Boolean = false
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
@@ -346,15 +349,25 @@ private fun DayRow(
                     val meal = meals[slot]
                     // Keyed by meal id: a new dish fades in, while lock or servings changes update in place.
                     AnimatedContent(
-                        targetState = meal,
-                        contentKey = { it?.id },
+                        targetState = SlotState(isLoading, meal),
+                        contentKey = { if (it.isLoading) SLOT_LOADING_KEY else it.meal?.id },
                         transitionSpec = { ListMotion.sequencedFade },
                         label = "mealSlot"
-                    ) { current ->
-                        if (current != null) {
-                            MealCard(meal = current, onClick = { onMealClick(current) }, onToggleLock = { onToggleLock(current) })
-                        } else {
-                            EmptySlotCard(
+                    ) { state ->
+                        val current = state.meal
+                        when {
+                            state.isLoading -> SkeletonBlock(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(SLOT_HEIGHT),
+                                shape = slotCardShape
+                            )
+                            current != null -> MealCard(
+                                meal = current,
+                                onClick = { onMealClick(current) },
+                                onToggleLock = { onToggleLock(current) }
+                            )
+                            else -> EmptySlotCard(
                                 isSelected = slot in selectedSlots,
                                 onClick = { onEmptySlotClick(slot) }
                             )
@@ -367,6 +380,11 @@ private fun DayRow(
 }
 
 private val slotCardShape = RoundedCornerShape(20.dp)
+
+/** What a slot shows; the content key keeps lock or servings changes from re-animating the slot. */
+private data class SlotState(val isLoading: Boolean, val meal: PlannedMeal?)
+
+private const val SLOT_LOADING_KEY = -1L
 
 @Composable
 private fun MealCard(

@@ -74,6 +74,8 @@ import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.EmptyTabContent
 import com.khmarigou.weekdish.core.ui.ListMotion
+import com.khmarigou.weekdish.core.ui.ListSkeleton
+import com.khmarigou.weekdish.core.ui.RecipeGridSkeleton
 import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
 import com.khmarigou.weekdish.core.ui.SoftTextField
 import com.khmarigou.weekdish.core.ui.recipeImageSharedBounds
@@ -223,6 +225,7 @@ fun RecipesScreenContent(
             }
 
             val content = when {
+                uiState.isLoading -> RecipesContent.LOADING
                 uiState.recipes.isEmpty() -> RecipesContent.EMPTY
                 uiState.viewMode == RecipeViewMode.GRID -> RecipesContent.GRID
                 else -> RecipesContent.LIST
@@ -234,6 +237,11 @@ fun RecipesScreenContent(
                 modifier = Modifier.weight(1f)
             ) { target ->
                 when (target) {
+                    RecipesContent.LOADING -> if (uiState.viewMode == RecipeViewMode.GRID) {
+                        RecipeGridSkeleton()
+                    } else {
+                        ListSkeleton(leadingSize = 48.dp, showTrailing = false)
+                    }
                     RecipesContent.EMPTY -> {
                         val isFiltered = uiState.hasAnyRecipes
                         EmptyTabContent(
@@ -373,7 +381,7 @@ fun RecipesScreenContent(
     }
 }
 
-private enum class RecipesContent { EMPTY, GRID, LIST }
+private enum class RecipesContent { LOADING, EMPTY, GRID, LIST }
 
 @Composable
 private fun WebSearchDialog(
