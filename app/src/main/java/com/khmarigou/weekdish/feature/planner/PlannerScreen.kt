@@ -71,6 +71,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -88,6 +89,7 @@ import com.khmarigou.weekdish.core.ui.SkeletonBlock
 import com.khmarigou.weekdish.core.ui.SoftTextField
 import com.khmarigou.weekdish.core.ui.WeekToolbar
 import com.khmarigou.weekdish.core.ui.WeekToolbarAction
+import com.khmarigou.weekdish.core.ui.weekSwipe
 import com.khmarigou.weekdish.core.ui.recipeTitleScrimBrush
 import com.khmarigou.weekdish.domain.model.MealSlot
 import com.khmarigou.weekdish.domain.model.MealType
@@ -201,7 +203,10 @@ fun PlannerScreenContent(
             .nestedScroll(toolbarScrollBehavior)
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .weekSwipe(uiState.weekStart, actions.onPreviousWeek, actions.onNextWeek)
+                .testTag(PLANNER_WEEK_TAG),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -392,6 +397,8 @@ private fun DayRow(
 private val slotCardShape = RoundedCornerShape(20.dp)
 
 /** What a slot shows; the content key keeps lock or servings changes from re-animating the slot. */
+const val PLANNER_WEEK_TAG = "planner_week"
+
 private data class SlotState(val isLoading: Boolean, val meal: PlannedMeal?)
 
 private const val SLOT_LOADING_KEY = -1L

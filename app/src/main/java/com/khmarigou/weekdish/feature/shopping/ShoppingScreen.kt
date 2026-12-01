@@ -66,6 +66,7 @@ import com.khmarigou.weekdish.core.ui.ListSkeleton
 import com.khmarigou.weekdish.core.ui.SoftTextField
 import com.khmarigou.weekdish.core.ui.WeekToolbar
 import com.khmarigou.weekdish.core.ui.WeekToolbarAction
+import com.khmarigou.weekdish.core.ui.weekSwipe
 import com.khmarigou.weekdish.core.ui.formatIngredientMeasure
 import com.khmarigou.weekdish.core.ui.labelRes
 import com.khmarigou.weekdish.core.units.MeasurementUnit
@@ -172,7 +173,9 @@ fun ShoppingScreenContent(
                 targetState = content,
                 transitionSpec = { ListMotion.sequencedFade },
                 label = "shoppingContent",
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .weekSwipe(uiState.weekStart, actions.onPreviousWeek, actions.onNextWeek)
             ) { target ->
                 when (target) {
                     ShoppingContent.LOADING -> ListSkeleton(

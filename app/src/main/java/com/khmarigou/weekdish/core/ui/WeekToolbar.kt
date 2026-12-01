@@ -73,6 +73,8 @@ fun WeekToolbar(
                 contentDescription = stringResource(R.string.week_next_cd)
             )
         }
+    }
+    val currentWeekShortcut: @Composable RowScope.() -> Unit = {
         AnimatedVisibility(visible = !isCurrentWeek) {
             IconButton(onClick = onGoToCurrentWeek) {
                 Icon(
@@ -89,6 +91,9 @@ fun WeekToolbar(
             modifier = modifier,
             colors = colors,
             scrollBehavior = scrollBehavior,
+            // Without trailing content the toolbar adds a "balancing" padding that is computed
+            // from the first icon button and blows the toolbar up around our label.
+            trailingContent = currentWeekShortcut,
             content = content
         )
     } else {
@@ -101,9 +106,11 @@ fun WeekToolbar(
             },
             modifier = modifier,
             colors = colors,
-            scrollBehavior = scrollBehavior,
-            content = content
-        )
+            scrollBehavior = scrollBehavior
+        ) {
+            content()
+            currentWeekShortcut()
+        }
     }
 }
 

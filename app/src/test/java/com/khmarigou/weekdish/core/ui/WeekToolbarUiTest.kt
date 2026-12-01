@@ -5,7 +5,12 @@ import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
@@ -60,5 +65,29 @@ class WeekToolbarUiTest {
 
         composeRule.onNodeWithContentDescription("Ranger les achats (2)").performClick()
         assertTrue(actionClicked)
+    }
+
+    @Test
+    fun `toolbar without action keeps the standard height`() {
+        composeRule.setContent {
+            WeekDishTheme {
+                WeekToolbar(
+                    weekStart = currentWeek,
+                    isCurrentWeek = true,
+                    onPreviousWeek = {},
+                    onNextWeek = {},
+                    onGoToCurrentWeek = {},
+                    modifier = Modifier.testTag("toolbar")
+                )
+            }
+        }
+
+        // Regression: the toolbar's "balancing" padding blew it up on the shopping list.
+        // The arrow must sit right after the standard 8 dp padding of the toolbar.
+        val toolbar = composeRule.onNodeWithTag("toolbar").getUnclippedBoundsInRoot()
+        val arrow = composeRule.onNodeWithContentDescription("Semaine précédente").getUnclippedBoundsInRoot()
+        val inset = arrow.left - toolbar.left
+        assertTrue("arrow inset was $inset", inset <= 24.dp)
+        assertTrue("toolbar overflow was ${toolbar.bottom - arrow.bottom}", toolbar.bottom - arrow.bottom <= 48.dp)
     }
 }
