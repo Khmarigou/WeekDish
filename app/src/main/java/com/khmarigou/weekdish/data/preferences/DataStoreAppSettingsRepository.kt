@@ -31,11 +31,11 @@ class DataStoreAppSettingsRepository(
                 recipeViewMode = preferences[RECIPE_VIEW_MODE]
                     ?.let { runCatching { RecipeViewMode.valueOf(it) }.getOrNull() }
                     ?: defaults.recipeViewMode,
-                // Absent key means "never edited" (defaults); an empty value means the user removed every site.
-                recipeSearchSites = preferences[RECIPE_SEARCH_SITES]
+                // Absent key means "never edited" (defaults of the app language); an empty value means the user
+                // removed every site.
+                customRecipeSearchSites = preferences[RECIPE_SEARCH_SITES]
                     ?.split(SITES_SEPARATOR)
                     ?.filter { it.isNotBlank() }
-                    ?: defaults.recipeSearchSites
             )
         }
         .distinctUntilChanged()
@@ -58,6 +58,10 @@ class DataStoreAppSettingsRepository(
 
     override suspend fun setRecipeSearchSites(sites: List<String>) {
         dataStore.edit { it[RECIPE_SEARCH_SITES] = sites.distinct().joinToString(SITES_SEPARATOR) }
+    }
+
+    override suspend fun resetRecipeSearchSites() {
+        dataStore.edit { it.remove(RECIPE_SEARCH_SITES) }
     }
 
     private companion object {

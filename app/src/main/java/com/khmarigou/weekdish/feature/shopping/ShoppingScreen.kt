@@ -70,7 +70,7 @@ import com.khmarigou.weekdish.core.ui.WeekToolbar
 import com.khmarigou.weekdish.core.ui.WeekToolbarAction
 import com.khmarigou.weekdish.core.ui.weekSwipe
 import com.khmarigou.weekdish.core.ui.formatIngredientMeasure
-import com.khmarigou.weekdish.core.ui.labelRes
+import com.khmarigou.weekdish.core.ui.unitLabel
 import com.khmarigou.weekdish.core.units.MeasurementUnit
 import java.time.LocalDate
 import org.koin.androidx.compose.koinViewModel
@@ -313,7 +313,7 @@ private fun ShoppingRow(
     val measure = formatIngredientMeasure(
         quantity = row.quantity,
         unit = row.unit,
-        unitLabel = stringResource(row.unit.labelRes())
+        unitLabel = unitLabel(row.unit, row.quantity)
     )
     val contentAlpha = if (row.checked) 0.5f else 1f
     Row(

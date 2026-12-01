@@ -47,6 +47,16 @@ class RecipeWebSearchTest {
 
     @Test
     fun `default sites are valid domains`() {
-        RecipeWebSearch.DEFAULT_SITES.forEach { assertEquals(it, RecipeWebSearch.normalizeSite(it)) }
+        RecipeWebSearch.FRENCH_SITES.forEach { assertEquals(it, RecipeWebSearch.normalizeSite(it)) }
+    }
+
+    @Test
+    fun `default sites and search language follow the app language`() {
+        assertEquals(RecipeWebSearch.ENGLISH_SITES, RecipeWebSearch.defaultSites("en"))
+        assertEquals(RecipeWebSearch.FRENCH_SITES, RecipeWebSearch.defaultSites("fr"))
+        assertEquals(RecipeWebSearch.FRENCH_SITES, RecipeWebSearch.defaultSites("de"))
+        RecipeWebSearch.ENGLISH_SITES.forEach { assertEquals(it, RecipeWebSearch.normalizeSite(it)) }
+        assertTrue(RecipeWebSearch.buildSearchUrl("pancakes", emptyList(), language = "en").endsWith("&hl=en"))
+        assertTrue(RecipeWebSearch.buildSearchUrl("crêpes", emptyList(), language = "fr").endsWith("&hl=fr"))
     }
 }

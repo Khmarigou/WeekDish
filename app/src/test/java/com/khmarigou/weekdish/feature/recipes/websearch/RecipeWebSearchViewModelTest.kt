@@ -47,7 +47,7 @@ class RecipeWebSearchViewModelTest {
     private fun createViewModel(sites: List<String> = listOf("marmiton.org", "750g.com")) =
         RecipeWebSearchViewModel(
             query = "gratin",
-            settingsRepository = FakeAppSettingsRepository(AppSettings(recipeSearchSites = sites)),
+            settingsRepository = FakeAppSettingsRepository(AppSettings(customRecipeSearchSites = sites)),
             webRecipeImporter = importer,
             pendingImportStore = importStore
         )

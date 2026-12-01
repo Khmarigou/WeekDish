@@ -7,6 +7,10 @@ plugins {
 }
 
 android {
+    androidResources {
+        // Lists the app languages for Android 13+ (Settings > App languages).
+        generateLocaleConfig = true
+    }
     namespace = "com.khmarigou.weekdish"
     compileSdk {
         version = release(37) {
@@ -40,6 +44,11 @@ android {
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // Quantities and dates follow the default locale: tests expect French unless they say otherwise.
+        unitTests.all {
+            it.systemProperty("user.language", "fr")
+            it.systemProperty("user.country", "FR")
+        }
     }
     sourceSets {
         getByName("debug").assets.directories.add("$projectDir/schemas")
@@ -61,6 +70,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.navigation.compose)

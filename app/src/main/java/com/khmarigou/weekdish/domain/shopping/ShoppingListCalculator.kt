@@ -29,9 +29,13 @@ object ShoppingListCalculator {
     ) {
         var total: Double? = null
         val recipeTitles = linkedSetOf<String>()
+        val sourceUnits = mutableSetOf<MeasurementUnit>()
 
-        fun add(quantity: Double?, recipeTitle: String) {
-            if (quantity != null) total = (total ?: 0.0) + quantity
+        fun add(quantity: Double?, sourceUnit: MeasurementUnit, recipeTitle: String) {
+            if (quantity != null) {
+                total = (total ?: 0.0) + quantity
+                sourceUnits += sourceUnit
+            }
             if (recipeTitle.isNotBlank()) recipeTitles += recipeTitle
         }
     }
@@ -53,7 +57,7 @@ object ShoppingListCalculator {
                 val key = "$normalized|${groupOf(item.unit)}"
                 val accumulator = accumulators.getOrPut(key) { Accumulator(key, name, normalized, unit) }
                 val scaled = item.quantity?.let { it * ratio }
-                accumulator.add(scaled?.let { UnitConverter.convert(it, item.unit, unit) }, recipe.title.trim())
+                accumulator.add(scaled?.let { UnitConverter.convert(it, item.unit, unit) }, item.unit, recipe.title.trim())
             }
         }
 
@@ -80,7 +84,14 @@ object ShoppingListCalculator {
         val remaining = total - available
         if (remaining <= EPSILON) return null
 
-        val (quantity, unit) = roundForPurchase(remaining, accumulator.unit)
+        // An ingredient only ever written in cups, oz or lb stays in that unit instead of ml or g.
+        val imperialUnit = accumulator.sourceUnits.singleOrNull()?.takeIf { it.isImperial }
+        val (quantity, unit) = if (imperialUnit != null) {
+            val converted = UnitConverter.convert(remaining, accumulator.unit, imperialUnit) ?: remaining
+            roundForPurchase(converted, imperialUnit)
+        } else {
+            roundForPurchase(remaining, accumulator.unit)
+        }
         return ShoppingNeed(accumulator.key, accumulator.name, quantity, unit, accumulator.recipeTitles.toList())
     }
 

@@ -1,27 +1,36 @@
 package com.khmarigou.weekdish.core.ui
 
-import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.units.MeasurementUnit
 import com.khmarigou.weekdish.core.units.UnitConverter
 
-@StringRes
-fun MeasurementUnit.labelRes(): Int = when (this) {
-    MeasurementUnit.GRAM -> R.string.unit_gram
-    MeasurementUnit.KILOGRAM -> R.string.unit_kilogram
-    MeasurementUnit.MILLILITER -> R.string.unit_milliliter
-    MeasurementUnit.CENTILITER -> R.string.unit_centiliter
-    MeasurementUnit.LITER -> R.string.unit_liter
-    MeasurementUnit.TEASPOON -> R.string.unit_teaspoon
-    MeasurementUnit.TABLESPOON -> R.string.unit_tablespoon
-    MeasurementUnit.PIECE -> R.string.unit_piece
-    MeasurementUnit.CLOVE -> R.string.unit_clove
-    MeasurementUnit.SLICE -> R.string.unit_slice
-    MeasurementUnit.BUNCH -> R.string.unit_bunch
-    MeasurementUnit.CAN -> R.string.unit_can
-    MeasurementUnit.SACHET -> R.string.unit_sachet
-    MeasurementUnit.PINCH -> R.string.unit_pinch
-    MeasurementUnit.NONE -> R.string.unit_none
+/** Unit name in the app language, plural when [quantity] is above 1 ("2 gousses", "2 cloves"). */
+@Composable
+fun unitLabel(unit: MeasurementUnit, quantity: Double?): String {
+    val count = if (quantity != null && quantity > 1.0) 2 else 1
+    return when (unit) {
+        MeasurementUnit.GRAM -> stringResource(R.string.unit_gram)
+        MeasurementUnit.KILOGRAM -> stringResource(R.string.unit_kilogram)
+        MeasurementUnit.OUNCE -> stringResource(R.string.unit_ounce)
+        MeasurementUnit.POUND -> stringResource(R.string.unit_pound)
+        MeasurementUnit.MILLILITER -> stringResource(R.string.unit_milliliter)
+        MeasurementUnit.CENTILITER -> stringResource(R.string.unit_centiliter)
+        MeasurementUnit.LITER -> stringResource(R.string.unit_liter)
+        MeasurementUnit.TEASPOON -> stringResource(R.string.unit_teaspoon)
+        MeasurementUnit.TABLESPOON -> stringResource(R.string.unit_tablespoon)
+        MeasurementUnit.CUP -> pluralStringResource(R.plurals.unit_cup, count)
+        MeasurementUnit.PIECE -> pluralStringResource(R.plurals.unit_piece, count)
+        MeasurementUnit.CLOVE -> pluralStringResource(R.plurals.unit_clove, count)
+        MeasurementUnit.SLICE -> pluralStringResource(R.plurals.unit_slice, count)
+        MeasurementUnit.BUNCH -> pluralStringResource(R.plurals.unit_bunch, count)
+        MeasurementUnit.CAN -> pluralStringResource(R.plurals.unit_can, count)
+        MeasurementUnit.SACHET -> pluralStringResource(R.plurals.unit_sachet, count)
+        MeasurementUnit.PINCH -> pluralStringResource(R.plurals.unit_pinch, count)
+        MeasurementUnit.NONE -> stringResource(R.string.unit_none)
+    }
 }
 
 val suggestedTagLabelRes: List<Int> = listOf(

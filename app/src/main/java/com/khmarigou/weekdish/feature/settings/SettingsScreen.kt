@@ -56,6 +56,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -74,6 +75,7 @@ import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.SoftTextField
 import com.khmarigou.weekdish.domain.model.AppSettings
 import com.khmarigou.weekdish.domain.model.ThemeMode
+import com.khmarigou.weekdish.domain.repository.AppLanguage
 import org.koin.androidx.compose.koinViewModel
 
 /** Callbacks of the settings screen; file pickers stay in the stateful wrapper. */
@@ -82,6 +84,7 @@ data class SettingsActions(
     val onAboutClick: () -> Unit = {},
     val onThemeModeChange: (ThemeMode) -> Unit = {},
     val onDynamicColorChange: (Boolean) -> Unit = {},
+    val onLanguageChange: (AppLanguage) -> Unit = {},
     val onIncrementDefaultServings: () -> Unit = {},
     val onDecrementDefaultServings: () -> Unit = {},
     val onSearchSiteInputChange: (String) -> Unit = {},
@@ -110,19 +113,21 @@ fun SettingsScreen(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let { viewModel.onImportFileChosen(it.toString()) } }
 
-    val actions = remember(viewModel, onBackClick, onAboutClick) {
+    val backupFilePrefix = stringResource(R.string.settings_export_file_prefix)
+    val actions = remember(viewModel, onBackClick, onAboutClick, backupFilePrefix) {
         SettingsActions(
             onBackClick = onBackClick,
             onAboutClick = onAboutClick,
             onThemeModeChange = viewModel::onThemeModeChange,
             onDynamicColorChange = viewModel::onDynamicColorChange,
+            onLanguageChange = viewModel::onLanguageChange,
             onIncrementDefaultServings = viewModel::onIncrementDefaultServings,
             onDecrementDefaultServings = viewModel::onDecrementDefaultServings,
             onSearchSiteInputChange = viewModel::onSearchSiteInputChange,
             onAddSearchSite = viewModel::onAddSearchSite,
             onRemoveSearchSite = viewModel::onRemoveSearchSite,
             onResetSearchSites = viewModel::onResetSearchSites,
-            onExportClick = { exportLauncher.launch(viewModel.exportFileName()) },
+            onExportClick = { exportLauncher.launch(viewModel.exportFileName(backupFilePrefix)) },
             // Zip archives, plus the plain JSON backups of older versions; some file managers label
             // them as plain text or a generic binary.
             onImportClick = { importLauncher.launch(BACKUP_IMPORT_MIME_TYPES) },
@@ -202,6 +207,21 @@ fun SettingsScreenContent(
                         }
                     }
                 }
+                Text(
+                    text = stringResource(R.string.settings_language),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    AppLanguage.entries.forEachIndexed { index, language ->
+                        SegmentedButton(
+                            selected = uiState.language == language,
+                            onClick = { actions.onLanguageChange(language) },
+                            shape = SegmentedButtonDefaults.itemShape(index, AppLanguage.entries.size)
+                        ) {
+                            Text(stringResource(language.labelRes()))
+                        }
+                    }
+                }
                 if (isDynamicColorAvailable) {
                     SwitchRow(
                         title = stringResource(R.string.settings_dynamic_color),
@@ -257,7 +277,8 @@ fun SettingsScreenContent(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    uiState.settings.recipeSearchSites.forEach { site ->
+                    // Read from the configuration so that the default sites change with the language.
+                    uiState.settings.recipeSearchSites(LocalConfiguration.current.locales[0].language).forEach { site ->
                         InputChip(
                             selected = false,
                             onClick = { actions.onRemoveSearchSite(site) },
@@ -462,6 +483,12 @@ private val BACKUP_IMPORT_MIME_TYPES = arrayOf(
 )
 
 @StringRes
+private fun AppLanguage.labelRes(): Int = when (this) {
+    AppLanguage.SYSTEM -> R.string.settings_language_system
+    AppLanguage.FRENCH -> R.string.settings_language_french
+    AppLanguage.ENGLISH -> R.string.settings_language_english
+}
+
 private fun ThemeMode.labelRes(): Int = when (this) {
     ThemeMode.SYSTEM -> R.string.settings_theme_system
     ThemeMode.LIGHT -> R.string.settings_theme_light

@@ -79,7 +79,7 @@ import com.khmarigou.weekdish.core.ui.ListSkeleton
 import com.khmarigou.weekdish.core.ui.SoftTextField
 import com.khmarigou.weekdish.core.ui.formatFullDate
 import com.khmarigou.weekdish.core.ui.formatIngredientMeasure
-import com.khmarigou.weekdish.core.ui.labelRes
+import com.khmarigou.weekdish.core.ui.unitLabel
 import com.khmarigou.weekdish.core.units.IngredientParser
 import com.khmarigou.weekdish.core.units.MeasurementUnit
 import com.khmarigou.weekdish.domain.model.Ingredient
@@ -385,7 +385,7 @@ private fun PantryItemRow(
     val measure = formatIngredientMeasure(
         quantity = item.quantity,
         unit = item.unit,
-        unitLabel = stringResource(item.unit.labelRes())
+        unitLabel = unitLabel(item.unit, item.quantity)
     )
     Surface(
         selected = selected,
@@ -694,7 +694,7 @@ private fun editorSupportingText(editor: PantryEditorState): (@Composable () -> 
             val measure = formatIngredientMeasure(
                 quantity = parsed.quantity,
                 unit = parsed.unit,
-                unitLabel = stringResource(parsed.unit.labelRes())
+                unitLabel = unitLabel(parsed.unit, parsed.quantity)
             )
             if (measure.isEmpty()) parsed.name else "$measure · ${parsed.name}"
         }

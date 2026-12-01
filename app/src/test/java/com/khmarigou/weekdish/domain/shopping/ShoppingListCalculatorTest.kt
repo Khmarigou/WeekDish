@@ -144,4 +144,25 @@ class ShoppingListCalculatorTest {
         assertEquals("creme fraiche|VOLUME", first)
         assertEquals(first, doubled)
     }
+
+    @Test
+    fun `an ingredient only written in US units stays in that unit, mixed units fall back to metric`() {
+        val pancakes = recipe(1L, 4, ingredient("Flour", 1.5, MeasurementUnit.CUP), ingredient("Milk", 1.0, MeasurementUnit.CUP))
+        val cake = recipe(2L, 4, ingredient("flour", 0.5, MeasurementUnit.CUP), ingredient("Milk", 100.0, MeasurementUnit.MILLILITER))
+
+        val needs = ShoppingListCalculator.compute(
+            meals = listOf(MealRequirement(pancakes, servings = 4), MealRequirement(cake, servings = 4)),
+            pantry = listOf(stock("Flour", 120.0, MeasurementUnit.MILLILITER))
+        )
+
+        // 2 cups of flour minus 120 ml (half a cup) in stock.
+        val flour = needs.byName("Flour")
+        assertEquals(1.5, requireNotNull(flour.quantity), 0.001)
+        assertEquals(MeasurementUnit.CUP, flour.unit)
+
+        // 1 cup (240 ml) + 100 ml: no single unit, so metric.
+        val milk = needs.byName("Milk")
+        assertEquals(340.0, requireNotNull(milk.quantity), 0.001)
+        assertEquals(MeasurementUnit.MILLILITER, milk.unit)
+    }
 }

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">WeekDish</string>
+    <string name="app_name" translatable="false">WeekDish</string>
 
     <string name="nav_recipes">Recettes</string>
     <string name="nav_planner">Planning</string>
@@ -91,18 +91,53 @@
 
     <string name="unit_gram">g</string>
     <string name="unit_kilogram">kg</string>
+    <string name="unit_ounce">oz</string>
+    <string name="unit_pound">lb</string>
+    <plurals name="unit_cup">
+        <item quantity="one">tasse</item>
+        <item quantity="many">tasses</item>
+        <item quantity="other">tasses</item>
+    </plurals>
     <string name="unit_milliliter">ml</string>
     <string name="unit_centiliter">cl</string>
     <string name="unit_liter">l</string>
     <string name="unit_teaspoon">c. à café</string>
     <string name="unit_tablespoon">c. à soupe</string>
-    <string name="unit_piece">pièce</string>
-    <string name="unit_clove">gousse</string>
-    <string name="unit_slice">tranche</string>
-    <string name="unit_bunch">botte</string>
-    <string name="unit_can">boîte</string>
-    <string name="unit_sachet">sachet</string>
-    <string name="unit_pinch">pincée</string>
+    <plurals name="unit_piece">
+        <item quantity="one">pièce</item>
+        <item quantity="many">pièces</item>
+        <item quantity="other">pièces</item>
+    </plurals>
+    <plurals name="unit_clove">
+        <item quantity="one">gousse</item>
+        <item quantity="many">gousses</item>
+        <item quantity="other">gousses</item>
+    </plurals>
+    <plurals name="unit_slice">
+        <item quantity="one">tranche</item>
+        <item quantity="many">tranches</item>
+        <item quantity="other">tranches</item>
+    </plurals>
+    <plurals name="unit_bunch">
+        <item quantity="one">botte</item>
+        <item quantity="many">bottes</item>
+        <item quantity="other">bottes</item>
+    </plurals>
+    <plurals name="unit_can">
+        <item quantity="one">boîte</item>
+        <item quantity="many">boîtes</item>
+        <item quantity="other">boîtes</item>
+    </plurals>
+    <plurals name="unit_sachet">
+        <item quantity="one">sachet</item>
+        <item quantity="many">sachets</item>
+        <item quantity="other">sachets</item>
+    </plurals>
+    <plurals name="unit_pinch">
+        <item quantity="one">pincée</item>
+        <item quantity="many">pincées</item>
+        <item quantity="other">pincées</item>
+    </plurals>
     <string name="unit_none">Sans unité</string>
 
     <string name="tag_quick">Rapide</string>
@@ -242,6 +277,11 @@
     <string name="settings_theme_system">Système</string>
     <string name="settings_theme_light">Clair</string>
     <string name="settings_theme_dark">Sombre</string>
+    <string name="settings_language">Langue</string>
+    <string name="settings_language_system">Système</string>
+    <!-- Each language is named in itself, whatever the app language. -->
+    <string name="settings_language_french" translatable="false">Français</string>
+    <string name="settings_language_english" translatable="false">English</string>
     <string name="settings_dynamic_color">Couleurs Material You</string>
     <string name="settings_dynamic_color_hint">Utiliser les couleurs de votre fond d’écran.</string>
     <string name="settings_section_planner">Planning</string>
@@ -257,6 +297,7 @@
     <string name="settings_search_sites_reset">Rétablir les sites par défaut</string>
     <string name="settings_message_invalid_site">Adresse de site invalide.</string>
     <string name="settings_section_data">Sauvegarde</string>
+    <string name="settings_export_file_prefix">weekdish-sauvegarde</string>
     <string name="settings_backup_hint">Exportez vos recettes avec leurs photos, vos stocks, plannings et listes de courses dans un fichier, puis restaurez-les sur ce téléphone ou un autre.</string>
     <string name="settings_export">Exporter mes données</string>
     <string name="settings_import">Restaurer une sauvegarde</string>

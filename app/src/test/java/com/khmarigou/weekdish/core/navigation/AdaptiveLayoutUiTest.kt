@@ -49,7 +49,7 @@ class AdaptiveLayoutUiTest {
     }
 
     @Test
-    @Config(sdk = [34], qualifiers = "w1200dp-h800dp")
+    @Config(sdk = [34], qualifiers = "fr-w1200dp-h800dp")
     fun `content keeps a readable width on a wide screen and is centred`() {
         composeRule.setContent {
             Box(modifier = Modifier.fillMaxWidth()) {
@@ -70,7 +70,7 @@ class AdaptiveLayoutUiTest {
     }
 
     @Test
-    @Config(sdk = [34], qualifiers = "w360dp-h740dp")
+    @Config(sdk = [34], qualifiers = "fr-w360dp-h740dp")
     fun `content takes the whole width on a phone`() {
         composeRule.setContent {
             Box(modifier = Modifier.fillMaxWidth()) {

@@ -46,7 +46,7 @@ class PlannerWeekLayoutUiTest {
     }
 
     @Test
-    @Config(sdk = [34], qualifiers = "w1200dp-h800dp")
+    @Config(sdk = [34], qualifiers = "fr-w1200dp-h800dp")
     fun `a wide tablet shows the whole week side by side`() {
         setPlanner()
 
@@ -57,7 +57,7 @@ class PlannerWeekLayoutUiTest {
     }
 
     @Test
-    @Config(sdk = [34], qualifiers = "w400dp-h800dp")
+    @Config(sdk = [34], qualifiers = "fr-w400dp-h800dp")
     fun `a phone shows one day per row`() {
         setPlanner()
 

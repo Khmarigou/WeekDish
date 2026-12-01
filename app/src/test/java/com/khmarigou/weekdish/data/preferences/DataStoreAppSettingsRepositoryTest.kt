@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import java.util.Locale
 import org.junit.Test
 
 class DataStoreAppSettingsRepositoryTest {
@@ -31,14 +32,33 @@ class DataStoreAppSettingsRepositoryTest {
         assertEquals(ThemeMode.DARK, saved.themeMode)
         assertFalse(saved.dynamicColor)
         assertEquals(50, saved.defaultServings)
-        assertEquals(RecipeWebSearch.DEFAULT_SITES, saved.recipeSearchSites)
+        assertEquals(RecipeWebSearch.FRENCH_SITES, saved.recipeSearchSites())
         repository.setRecipeSearchSites(listOf("marmiton.org", "750g.com", "marmiton.org"))
-        assertEquals(listOf("marmiton.org", "750g.com"), repository.observeSettings().first().recipeSearchSites)
+        assertEquals(listOf("marmiton.org", "750g.com"), repository.observeSettings().first().recipeSearchSites())
         // Removing every site is remembered, not replaced by the defaults.
         repository.setRecipeSearchSites(emptyList())
-        assertEquals(emptyList<String>(), repository.observeSettings().first().recipeSearchSites)
+        assertEquals(emptyList<String>(), repository.observeSettings().first().recipeSearchSites())
 
         // Both repositories share one store without stepping on each other's keys.
         assertEquals(setOf("Dessert"), excluded.observeExcludedTags().first())
+    }
+
+    @Test
+    fun `unedited sites follow the app language, and reset goes back to that`() = runTest {
+        val repository = DataStoreAppSettingsRepository(InMemoryPreferencesDataStore())
+        val previous = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.ENGLISH)
+            assertEquals(RecipeWebSearch.ENGLISH_SITES, repository.observeSettings().first().recipeSearchSites())
+
+            repository.setRecipeSearchSites(listOf("food52.com"))
+            Locale.setDefault(Locale.FRENCH)
+            assertEquals(listOf("food52.com"), repository.observeSettings().first().recipeSearchSites())
+
+            repository.resetRecipeSearchSites()
+            assertEquals(RecipeWebSearch.FRENCH_SITES, repository.observeSettings().first().recipeSearchSites())
+        } finally {
+            Locale.setDefault(previous)
+        }
     }
 }

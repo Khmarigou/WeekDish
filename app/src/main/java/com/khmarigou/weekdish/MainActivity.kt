@@ -4,10 +4,10 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -21,7 +21,10 @@ import com.khmarigou.weekdish.domain.model.ThemeMode
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
 import org.koin.android.ext.android.inject
 
-class MainActivity : ComponentActivity() {
+// AppCompatActivity applies the language chosen in the settings, including before Android 13. The activity
+// handles language changes itself (configChanges in the manifest): Compose redraws the texts in place instead
+// of the activity being recreated, which flashed a black screen.
+class MainActivity : AppCompatActivity() {
 
     private val settingsRepository: AppSettingsRepository by inject()
     private val incomingRecipeFiles: IncomingRecipeFiles by inject()

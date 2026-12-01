@@ -1,6 +1,7 @@
 package com.khmarigou.weekdish.domain.model
 
 import com.khmarigou.weekdish.domain.recipesearch.RecipeWebSearch
+import java.util.Locale
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
@@ -14,6 +15,13 @@ data class AppSettings(
     /** Servings used by a week of the planner that has no setting of its own yet. */
     val defaultServings: Int = WeekPlan.DEFAULT_SERVINGS,
     val recipeViewMode: RecipeViewMode = RecipeViewMode.GRID,
-    /** Sites the web recipe search is restricted to; empty means the whole web. */
-    val recipeSearchSites: List<String> = RecipeWebSearch.DEFAULT_SITES
-)
+    /**
+     * Sites chosen by the user for the web recipe search (empty means the whole web), or null when never edited:
+     * the defaults of the app language then apply, see [recipeSearchSites].
+     */
+    val customRecipeSearchSites: List<String>? = null
+) {
+    /** Sites the web recipe search is restricted to, for the app [language]. */
+    fun recipeSearchSites(language: String = Locale.getDefault().language): List<String> =
+        customRecipeSearchSites ?: RecipeWebSearch.defaultSites(language)
+}

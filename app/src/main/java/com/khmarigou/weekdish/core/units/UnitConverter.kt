@@ -16,10 +16,6 @@ data class ScaledQuantity(
  */
 object UnitConverter {
 
-    private val frenchFormatter = DecimalFormat(
-        "0.##",
-        DecimalFormatSymbols(Locale.FRANCE)
-    )
 
     /**
      * Converts [quantity] from [from] to [to] within the same convertible unit family.
@@ -58,9 +54,10 @@ object UnitConverter {
         )
     }
 
-    fun formatQuantity(quantity: Double?): String {
+    /** "1,5" in French, "1.5" in English: [locale] defaults to the app language. */
+    fun formatQuantity(quantity: Double?, locale: Locale = Locale.getDefault()): String {
         if (quantity == null) return ""
-        return frenchFormatter.format(quantity)
+        return DecimalFormat("0.##", DecimalFormatSymbols(locale)).format(quantity)
     }
 
     private fun simplify(quantity: Double, unit: MeasurementUnit): Pair<Double, MeasurementUnit> {
@@ -106,7 +103,10 @@ object UnitConverter {
             }
             MeasurementUnit.CENTILITER -> roundToDecimals(value, 1).coerceAtLeast(0.5)
             MeasurementUnit.KILOGRAM,
-            MeasurementUnit.LITER -> roundToDecimals(value, 2)
+            MeasurementUnit.LITER,
+            MeasurementUnit.POUND,
+            MeasurementUnit.CUP -> roundToDecimals(value, 2)
+            MeasurementUnit.OUNCE -> if (value >= 10.0) value.roundToInt().toDouble() else roundToDecimals(value, 1)
             MeasurementUnit.TEASPOON,
             MeasurementUnit.TABLESPOON -> roundToHalf(value).coerceAtLeast(0.5)
             else -> {

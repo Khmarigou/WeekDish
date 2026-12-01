@@ -6,6 +6,8 @@ import com.khmarigou.weekdish.data.backup.BackupFileGateway
 import com.khmarigou.weekdish.domain.model.AppSettings
 import com.khmarigou.weekdish.domain.model.ThemeMode
 import com.khmarigou.weekdish.domain.recipesearch.RecipeWebSearch
+import com.khmarigou.weekdish.domain.repository.AppLanguage
+import com.khmarigou.weekdish.domain.repository.AppLanguageRepository
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
 import com.khmarigou.weekdish.domain.repository.BackupRepository
 import com.khmarigou.weekdish.domain.repository.InvalidBackupException
@@ -23,6 +25,7 @@ enum class SettingsMessage { EXPORTED, IMPORTED, INVALID_BACKUP, INVALID_SITE, E
 
 data class SettingsUiState(
     val settings: AppSettings = AppSettings(),
+    val language: AppLanguage = AppLanguage.SYSTEM,
     val searchSiteInput: String = "",
     val isBackupInProgress: Boolean = false,
     /** Document chosen for restore, waiting for the user's confirmation. */
@@ -34,8 +37,11 @@ class SettingsViewModel(
     private val settingsRepository: AppSettingsRepository,
     private val backupRepository: BackupRepository,
     private val backupFileGateway: BackupFileGateway,
-    private val clock: Clock
+    private val clock: Clock,
+    private val languageRepository: AppLanguageRepository
 ) : ViewModel() {
+
+    private val language = MutableStateFlow(languageRepository.selectedLanguage())
 
     private val isBackupInProgress = MutableStateFlow(false)
     private val pendingImportUri = MutableStateFlow<String?>(null)
@@ -43,20 +49,26 @@ class SettingsViewModel(
     private val searchSiteInput = MutableStateFlow("")
 
     val uiState: StateFlow<SettingsUiState> = combine(
-        settingsRepository.observeSettings(),
+        combine(settingsRepository.observeSettings(), language, ::Pair),
         searchSiteInput,
         isBackupInProgress,
         pendingImportUri,
         message
-    ) { settings, siteInput, inProgress, importUri, currentMessage ->
-        SettingsUiState(settings, siteInput, inProgress, importUri, currentMessage)
+    ) { (settings, currentLanguage), siteInput, inProgress, importUri, currentMessage ->
+        SettingsUiState(settings, currentLanguage, siteInput, inProgress, importUri, currentMessage)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = SettingsUiState()
     )
 
-    fun exportFileName(): String = "weekdish-sauvegarde-${LocalDate.now(clock)}.zip"
+    /** [prefix] comes from the resources, in the app language ("weekdish-sauvegarde"). */
+    fun exportFileName(prefix: String): String = "$prefix-${LocalDate.now(clock)}.zip"
+
+    fun onLanguageChange(selected: AppLanguage) {
+        language.value = selected
+        languageRepository.selectLanguage(selected)
+    }
 
     fun onThemeModeChange(mode: ThemeMode) = launchSafely { settingsRepository.setThemeMode(mode) }
 
@@ -82,18 +94,18 @@ class SettingsViewModel(
             return
         }
         searchSiteInput.value = ""
-        val current = uiState.value.settings.recipeSearchSites
+        val current = uiState.value.settings.recipeSearchSites()
         if (site in current) return
         launchSafely { settingsRepository.setRecipeSearchSites(current + site) }
     }
 
     fun onRemoveSearchSite(site: String) {
-        val remaining = uiState.value.settings.recipeSearchSites - site
+        val remaining = uiState.value.settings.recipeSearchSites() - site
         launchSafely { settingsRepository.setRecipeSearchSites(remaining) }
     }
 
     fun onResetSearchSites() = launchSafely {
-        settingsRepository.setRecipeSearchSites(RecipeWebSearch.DEFAULT_SITES)
+        settingsRepository.resetRecipeSearchSites()
     }
 
     fun onExportTo(uri: String) = runBackupTask(successMessage = SettingsMessage.EXPORTED) {

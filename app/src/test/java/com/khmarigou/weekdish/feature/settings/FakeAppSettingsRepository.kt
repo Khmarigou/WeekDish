@@ -22,5 +22,8 @@ class FakeAppSettingsRepository(initial: AppSettings = AppSettings()) : AppSetti
     override suspend fun setRecipeViewMode(mode: RecipeViewMode) = settings.update { it.copy(recipeViewMode = mode) }
 
     override suspend fun setRecipeSearchSites(sites: List<String>) =
-        settings.update { it.copy(recipeSearchSites = sites.distinct()) }
+        settings.update { it.copy(customRecipeSearchSites = sites.distinct()) }
+
+    override suspend fun resetRecipeSearchSites() =
+        settings.update { it.copy(customRecipeSearchSites = null) }
 }

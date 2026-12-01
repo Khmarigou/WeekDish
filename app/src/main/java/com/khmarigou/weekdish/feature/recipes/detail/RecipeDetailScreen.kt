@@ -69,7 +69,7 @@ import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
 import com.khmarigou.weekdish.core.ui.SkeletonBlock
 import com.khmarigou.weekdish.core.ui.SkeletonLine
 import com.khmarigou.weekdish.core.ui.formatIngredientMeasure
-import com.khmarigou.weekdish.core.ui.labelRes
+import com.khmarigou.weekdish.core.ui.unitLabel
 import com.khmarigou.weekdish.core.ui.recipeImageSharedBounds
 import com.khmarigou.weekdish.core.ui.recipeTitleScrimBrush
 import com.khmarigou.weekdish.core.units.MeasurementUnit
@@ -366,7 +366,7 @@ fun RecipeDetailContent(
                                     val measure = formatIngredientMeasure(
                                         quantity = item.quantity,
                                         unit = item.unit,
-                                        unitLabel = stringResource(item.unit.labelRes())
+                                        unitLabel = unitLabel(item.unit, item.quantity)
                                     )
                                     val line = buildString {
                                         if (measure.isNotEmpty()) {
