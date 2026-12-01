@@ -18,15 +18,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -40,6 +39,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,11 +53,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
-import com.khmarigou.weekdish.core.units.MeasurementUnit
 import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
 import com.khmarigou.weekdish.core.ui.formatIngredientMeasure
 import com.khmarigou.weekdish.core.ui.labelRes
+import com.khmarigou.weekdish.core.ui.recipeImageSharedBounds
 import com.khmarigou.weekdish.core.ui.recipeTitleScrimBrush
+import com.khmarigou.weekdish.core.units.MeasurementUnit
 import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.model.RecipeStep
 import org.koin.androidx.compose.koinViewModel
@@ -90,7 +92,8 @@ fun RecipeDetailScreen(
         onConfirmDelete = viewModel::onConfirmDelete,
         onIncrementServings = viewModel::onIncrementServings,
         onDecrementServings = viewModel::onDecrementServings,
-        modifier = modifier
+        modifier = modifier,
+        recipeId = recipeId
     )
 }
 
@@ -105,9 +108,16 @@ fun RecipeDetailContent(
     onConfirmDelete: () -> Unit,
     onIncrementServings: () -> Unit,
     onDecrementServings: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Known before the recipe loads, so the shared header can take part in the opening transition. */
+    recipeId: Long = uiState.recipe?.id ?: 0L
 ) {
     val recipe = uiState.recipe
+    // One header instance moves from the loading layout to the loaded one, so the shared image
+    // transition started from the recipe card is not interrupted when the data arrives.
+    val header = remember(recipeId) {
+        movableContentOf { headerRecipe: Recipe? -> RecipeHeader(recipeId = recipeId, recipe = headerRecipe) }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -146,10 +156,10 @@ fun RecipeDetailContent(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding),
-                    contentAlignment = Alignment.Center
+                        .padding(innerPadding)
+                        .padding(horizontal = 16.dp)
                 ) {
-                    CircularProgressIndicator()
+                    header(null)
                 }
             }
             recipe == null -> {
@@ -171,33 +181,7 @@ fun RecipeDetailContent(
                         .padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(190.dp)
-                            .clip(RoundedCornerShape(28.dp))
-                    ) {
-                        RecipeVisualBackground(
-                            seed = recipe.id,
-                            imageUri = recipe.imageUri,
-                            contentDescription = recipe.title
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(110.dp)
-                                .align(Alignment.BottomCenter)
-                                .background(recipeTitleScrimBrush())
-                        )
-                        Text(
-                            text = recipe.title,
-                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White,
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(20.dp)
-                        )
-                    }
+                    header(recipe)
 
                     if (recipe.description.isNotBlank()) {
                         Text(
@@ -404,6 +388,44 @@ fun RecipeDetailContent(
                 }
             }
         )
+    }
+}
+
+private val headerShape = RoundedCornerShape(28.dp)
+
+/** Hero image with the title; an empty tinted block while the recipe is loading. */
+@Composable
+private fun RecipeHeader(recipeId: Long, recipe: Recipe?) {
+    Box(
+        modifier = Modifier
+            .recipeImageSharedBounds(recipeId, headerShape)
+            .fillMaxWidth()
+            .height(190.dp)
+            .clip(headerShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+    ) {
+        if (recipe != null) {
+            RecipeVisualBackground(
+                seed = recipe.id,
+                imageUri = recipe.imageUri,
+                contentDescription = recipe.title
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(110.dp)
+                    .align(Alignment.BottomCenter)
+                    .background(recipeTitleScrimBrush())
+            )
+            Text(
+                text = recipe.title,
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(20.dp)
+            )
+        }
     }
 }
 

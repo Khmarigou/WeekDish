@@ -74,6 +74,7 @@ import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.EmptyTabContent
 import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
 import com.khmarigou.weekdish.core.ui.SoftTextField
+import com.khmarigou.weekdish.core.ui.recipeImageSharedBounds
 import com.khmarigou.weekdish.core.ui.recipeTitleScrimBrush
 import com.khmarigou.weekdish.domain.model.ImportFailureReason
 import com.khmarigou.weekdish.domain.model.Recipe
@@ -472,6 +473,7 @@ private fun RecipeGridCard(
     val cardShape = RoundedCornerShape(24.dp)
     Box(
         modifier = modifier
+            .recipeImageSharedBounds(recipe.id, cardShape)
             .fillMaxWidth()
             .aspectRatio(0.82f)
             .clip(cardShape)
@@ -520,6 +522,7 @@ private fun RecipeListRow(
     ) {
         Box(
             modifier = Modifier
+                .recipeImageSharedBounds(recipe.id, CircleShape)
                 .size(48.dp)
                 .clip(CircleShape)
         ) {
