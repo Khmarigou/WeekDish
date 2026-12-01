@@ -157,9 +157,71 @@ class ShoppingViewModelTest {
         advanceUntilIdle()
         assertTrue(state.value.rows.single().checked)
 
-        fixture.viewModel.onDeleteManualItem(state.value.rows.single())
+        fixture.viewModel.onRemoveRow(state.value.rows.single())
         advanceUntilIdle()
         assertTrue(state.value.rows.isEmpty())
+    }
+
+    @Test
+    fun `a recipe line can be removed, stays removed and can be restored`() = runTest {
+        val fixture = createFixture()
+        val state = fixture.viewModel.uiState
+        fixture.mealPlan.setMeal(week, MealSlot(DayOfWeek.MONDAY, MealType.DINNER), 1L, locked = false)
+        advanceUntilIdle()
+
+        fixture.viewModel.onRemoveRow(state.value.rows.first { it.name == "Farine" })
+        advanceUntilIdle()
+        assertEquals(listOf("Oeufs", "Sel"), state.value.rows.map { it.name })
+        assertEquals(ShoppingMessage.Removed("Farine"), state.value.message)
+
+        // More servings need more flour: the removed line does not come back.
+        fixture.mealPlan.updateWeekSettings(week, 8, emptySet())
+        advanceUntilIdle()
+        assertEquals(listOf("Oeufs", "Sel"), state.value.rows.map { it.name })
+
+        fixture.viewModel.onUndoRemove()
+        advanceUntilIdle()
+        assertEquals(listOf("Farine", "Oeufs", "Sel"), state.value.rows.map { it.name })
+
+        // Only the week where it was removed is affected.
+        fixture.viewModel.onRemoveRow(state.value.rows.first { it.name == "Farine" })
+        advanceUntilIdle()
+        assertEquals(setOf(week to "farine|MASS"), fixture.shopping.removed.value)
+    }
+
+    @Test
+    fun `removing every line shows an empty list instead of everything in stock`() = runTest {
+        val fixture = createFixture()
+        val state = fixture.viewModel.uiState
+        fixture.mealPlan.setMeal(week, MealSlot(DayOfWeek.MONDAY, MealType.DINNER), 1L, locked = false)
+        advanceUntilIdle()
+
+        state.value.rows.toList().forEach {
+            fixture.viewModel.onRemoveRow(it)
+            advanceUntilIdle()
+        }
+
+        assertTrue(state.value.rows.isEmpty())
+        assertTrue(state.value.hasRemovedNeeds)
+    }
+
+    @Test
+    fun `a removed manual item can be restored`() = runTest {
+        val fixture = createFixture()
+        val state = fixture.viewModel.uiState
+        fixture.viewModel.onNewItemTextChange("2 citrons")
+        fixture.viewModel.onAddManualItem()
+        advanceUntilIdle()
+
+        fixture.viewModel.onRemoveRow(state.value.rows.single())
+        advanceUntilIdle()
+        assertTrue(state.value.rows.isEmpty())
+
+        fixture.viewModel.onUndoRemove()
+        advanceUntilIdle()
+        val restored = state.value.rows.single()
+        assertEquals("citrons", restored.name)
+        assertEquals(2.0, restored.quantity)
     }
 
     @Test

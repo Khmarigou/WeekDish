@@ -12,6 +12,7 @@ import com.khmarigou.weekdish.data.local.entity.RecipeIngredientEntity
 import com.khmarigou.weekdish.data.local.entity.RecipeStepEntity
 import com.khmarigou.weekdish.data.local.entity.RecipeTagEntity
 import com.khmarigou.weekdish.data.local.entity.ShoppingCheckEntity
+import com.khmarigou.weekdish.data.local.entity.ShoppingRemovedEntity
 import com.khmarigou.weekdish.data.local.entity.ShoppingManualItemEntity
 
 /** Whole-table reads and writes used only by backup export and restore. */
@@ -27,6 +28,7 @@ interface BackupDao {
     @Query("SELECT * FROM planned_meals") suspend fun plannedMeals(): List<PlannedMealEntity>
     @Query("SELECT * FROM shopping_checks") suspend fun shoppingChecks(): List<ShoppingCheckEntity>
     @Query("SELECT * FROM shopping_manual_items") suspend fun shoppingManualItems(): List<ShoppingManualItemEntity>
+    @Query("SELECT * FROM shopping_removed") suspend fun shoppingRemoved(): List<ShoppingRemovedEntity>
 
     @Insert suspend fun insertIngredients(items: List<IngredientEntity>)
     @Insert suspend fun insertRecipes(items: List<RecipeEntity>)
@@ -38,7 +40,9 @@ interface BackupDao {
     @Insert suspend fun insertPlannedMeals(items: List<PlannedMealEntity>)
     @Insert suspend fun insertShoppingChecks(items: List<ShoppingCheckEntity>)
     @Insert suspend fun insertShoppingManualItems(items: List<ShoppingManualItemEntity>)
+    @Insert suspend fun insertShoppingRemoved(items: List<ShoppingRemovedEntity>)
 
+    @Query("DELETE FROM shopping_removed") suspend fun clearShoppingRemoved()
     @Query("DELETE FROM shopping_manual_items") suspend fun clearShoppingManualItems()
     @Query("DELETE FROM shopping_checks") suspend fun clearShoppingChecks()
     @Query("DELETE FROM planned_meals") suspend fun clearPlannedMeals()

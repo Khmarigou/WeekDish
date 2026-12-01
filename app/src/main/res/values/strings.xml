@@ -187,6 +187,10 @@
     <string name="shopping_all_in_stock_title">Tout est déjà en stock</string>
     <string name="shopping_all_in_stock_subtitle">Les ingrédients des repas de cette semaine sont couverts par vos stocks.</string>
     <string name="shopping_message_error">Une erreur est survenue. Réessayez.</string>
+    <string name="shopping_message_removed">Retiré de la liste : %1$s</string>
+    <string name="shopping_undo">Annuler</string>
+    <string name="shopping_all_removed_title">Liste vide</string>
+    <string name="shopping_all_removed_subtitle">Vous avez retiré tous les articles de cette semaine. Ajoutez-en à la main si besoin.</string>
     <string name="shopping_store_purchases">Ranger les achats (%1$d)</string>
     <plurals name="shopping_message_stored">
         <item quantity="one">%1$d article rangé dans les stocks.</item>

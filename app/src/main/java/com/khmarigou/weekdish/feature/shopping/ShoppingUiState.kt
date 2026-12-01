@@ -25,7 +25,8 @@ data class ShoppingUiState(
     val rows: List<ShoppingRowUi> = emptyList(),
     val newItemText: String = "",
     val isStoring: Boolean = false,
-    val message: ShoppingMessage? = null
+    val message: ShoppingMessage? = null,
+    val hasRemovedNeeds: Boolean = false
 ) {
     val checkedCount: Int
         get() = rows.count { it.checked }
@@ -34,4 +35,6 @@ data class ShoppingUiState(
 sealed interface ShoppingMessage {
     data class Stored(val count: Int) : ShoppingMessage
     data object Error : ShoppingMessage
+    /** A line was removed; the snackbar offers to undo it. */
+    data class Removed(val name: String) : ShoppingMessage
 }

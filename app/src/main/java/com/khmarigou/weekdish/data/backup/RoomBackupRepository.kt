@@ -111,6 +111,7 @@ class RoomBackupRepository(
                 plannedMeals = backupDao.plannedMeals().map { it.toDto() },
                 shoppingChecks = backupDao.shoppingChecks().map { it.toDto() },
                 shoppingManualItems = backupDao.shoppingManualItems().map { it.toDto() },
+                shoppingRemoved = backupDao.shoppingRemoved().map { it.toDto() },
                 excludedTags = excludedTags
             )
         }
@@ -181,6 +182,7 @@ class RoomBackupRepository(
 
     private suspend fun replaceAll(backup: BackupFile) {
         // Children before parents, then parents before children, to satisfy foreign keys.
+        backupDao.clearShoppingRemoved()
         backupDao.clearShoppingManualItems()
         backupDao.clearShoppingChecks()
         backupDao.clearPlannedMeals()
@@ -202,6 +204,7 @@ class RoomBackupRepository(
         backupDao.insertPlannedMeals(backup.plannedMeals.map { it.toEntity() })
         backupDao.insertShoppingChecks(backup.shoppingChecks.map { it.toEntity() })
         backupDao.insertShoppingManualItems(backup.shoppingManualItems.map { it.toEntity() })
+        backupDao.insertShoppingRemoved(backup.shoppingRemoved.map { it.toEntity() })
     }
 
     private fun startsWithZipSignature(input: BufferedInputStream): Boolean {

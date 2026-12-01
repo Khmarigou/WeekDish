@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.khmarigou.weekdish.data.local.entity.ShoppingCheckEntity
 import com.khmarigou.weekdish.data.local.entity.ShoppingManualItemEntity
+import com.khmarigou.weekdish.data.local.entity.ShoppingRemovedEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -18,6 +19,15 @@ interface ShoppingDao {
 
     @Query("DELETE FROM shopping_checks WHERE weekStartEpochDay = :weekStartEpochDay AND itemKey = :itemKey")
     suspend fun deleteCheck(weekStartEpochDay: Long, itemKey: String)
+
+    @Query("SELECT itemKey FROM shopping_removed WHERE weekStartEpochDay = :weekStartEpochDay")
+    fun observeRemovedKeys(weekStartEpochDay: Long): Flow<List<String>>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertRemoved(removed: ShoppingRemovedEntity)
+
+    @Query("DELETE FROM shopping_removed WHERE weekStartEpochDay = :weekStartEpochDay AND itemKey = :itemKey")
+    suspend fun deleteRemoved(weekStartEpochDay: Long, itemKey: String)
 
     @Query("SELECT * FROM shopping_manual_items WHERE weekStartEpochDay = :weekStartEpochDay ORDER BY id ASC")
     fun observeManualItems(weekStartEpochDay: Long): Flow<List<ShoppingManualItemEntity>>

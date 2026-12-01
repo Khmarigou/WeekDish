@@ -15,6 +15,19 @@ data class ShoppingCheckEntity(
     val itemKey: String
 )
 
+/**
+ * Presence of a row means the computed line [itemKey] was removed from that week's list by the user.
+ * It stays removed even if the plan later needs more of it.
+ */
+@Entity(
+    tableName = "shopping_removed",
+    primaryKeys = ["weekStartEpochDay", "itemKey"]
+)
+data class ShoppingRemovedEntity(
+    val weekStartEpochDay: Long,
+    val itemKey: String
+)
+
 @Entity(
     tableName = "shopping_manual_items",
     indices = [Index(value = ["weekStartEpochDay"])]

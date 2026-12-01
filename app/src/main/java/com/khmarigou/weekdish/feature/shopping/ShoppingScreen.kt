@@ -33,8 +33,10 @@ import androidx.compose.material3.FloatingToolbarExitDirection
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -79,7 +81,8 @@ data class ShoppingActions(
     val onNextWeek: () -> Unit = {},
     val onGoToCurrentWeek: () -> Unit = {},
     val onToggleRow: (ShoppingRowUi) -> Unit = {},
-    val onDeleteManualItem: (ShoppingRowUi) -> Unit = {},
+    val onRemoveRow: (ShoppingRowUi) -> Unit = {},
+    val onUndoRemove: () -> Unit = {},
     val onNewItemTextChange: (String) -> Unit = {},
     val onAddManualItem: () -> Unit = {},
     val onStorePurchases: () -> Unit = {},
@@ -98,7 +101,8 @@ fun ShoppingScreen(
             onNextWeek = viewModel::onNextWeek,
             onGoToCurrentWeek = viewModel::onGoToCurrentWeek,
             onToggleRow = viewModel::onToggleRow,
-            onDeleteManualItem = viewModel::onDeleteManualItem,
+            onRemoveRow = viewModel::onRemoveRow,
+            onUndoRemove = viewModel::onUndoRemove,
             onNewItemTextChange = viewModel::onNewItemTextChange,
             onAddManualItem = viewModel::onAddManualItem,
             onStorePurchases = viewModel::onStorePurchases,
@@ -119,11 +123,19 @@ fun ShoppingScreenContent(
     val messageText = when (val message = uiState.message) {
         is ShoppingMessage.Stored -> pluralStringResource(R.plurals.shopping_message_stored, message.count, message.count)
         ShoppingMessage.Error -> stringResource(R.string.shopping_message_error)
+        is ShoppingMessage.Removed -> stringResource(R.string.shopping_message_removed, message.name)
         null -> null
     }
+    val undoLabel = stringResource(R.string.shopping_undo)
     LaunchedEffect(uiState.message) {
         if (messageText != null) {
-            snackbarHostState.showSnackbar(messageText)
+            val canUndo = uiState.message is ShoppingMessage.Removed
+            val result = snackbarHostState.showSnackbar(
+                message = messageText,
+                actionLabel = if (canUndo) undoLabel else null,
+                duration = SnackbarDuration.Short
+            )
+            if (canUndo && result == SnackbarResult.ActionPerformed) actions.onUndoRemove()
             actions.onMessageShown()
         }
     }
@@ -166,6 +178,8 @@ fun ShoppingScreenContent(
             val content = when {
                 uiState.isLoading -> ShoppingContent.LOADING
                 uiState.rows.isNotEmpty() -> ShoppingContent.LIST
+                // "Everything in stock" would be wrong when the user removed the lines themselves.
+                uiState.hasRemovedNeeds -> ShoppingContent.ALL_REMOVED
                 uiState.hasPlannedMeals -> ShoppingContent.ALL_IN_STOCK
                 else -> ShoppingContent.NO_MEALS
             }
@@ -194,7 +208,7 @@ fun ShoppingScreenContent(
                             ShoppingRow(
                                 row = row,
                                 onToggle = { actions.onToggleRow(row) },
-                                onDelete = { actions.onDeleteManualItem(row) },
+                                onDelete = { actions.onRemoveRow(row) },
                                 modifier = Modifier.animateItem(
                                     fadeInSpec = ListMotion.fade(),
                                     placementSpec = ListMotion.placement(),
@@ -207,6 +221,12 @@ fun ShoppingScreenContent(
                         icon = Icons.Rounded.Inventory2,
                         title = stringResource(R.string.shopping_all_in_stock_title),
                         subtitle = stringResource(R.string.shopping_all_in_stock_subtitle),
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    ShoppingContent.ALL_REMOVED -> EmptyTabContent(
+                        icon = Icons.Outlined.ShoppingCart,
+                        title = stringResource(R.string.shopping_all_removed_title),
+                        subtitle = stringResource(R.string.shopping_all_removed_subtitle),
                         modifier = Modifier.fillMaxSize()
                     )
                     ShoppingContent.NO_MEALS -> EmptyTabContent(
@@ -250,7 +270,7 @@ fun ShoppingScreenContent(
     }
 }
 
-private enum class ShoppingContent { LOADING, LIST, ALL_IN_STOCK, NO_MEALS }
+private enum class ShoppingContent { LOADING, LIST, ALL_IN_STOCK, ALL_REMOVED, NO_MEALS }
 
 const val SHOPPING_LIST_TAG = "shopping_list"
 
@@ -337,15 +357,11 @@ private fun ShoppingRow(
                 modifier = Modifier.alpha(contentAlpha)
             )
         }
-        if (row.isManual) {
-            IconButton(onClick = onDelete) {
-                Icon(
-                    imageVector = Icons.Outlined.Close,
-                    contentDescription = stringResource(R.string.shopping_delete_cd, row.name)
-                )
-            }
-        } else {
-            Spacer(modifier = Modifier.width(12.dp))
+        IconButton(onClick = onDelete) {
+            Icon(
+                imageVector = Icons.Outlined.Close,
+                contentDescription = stringResource(R.string.shopping_delete_cd, row.name)
+            )
         }
     }
 }

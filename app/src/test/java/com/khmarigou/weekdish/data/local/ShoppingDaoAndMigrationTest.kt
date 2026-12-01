@@ -85,6 +85,59 @@ class ShoppingDaoAndMigrationTest {
     }
 
     @Test
+    fun `migration 6 to 7 adds removed lines and keeps the shopping data`() = runTest {
+        val dbName = "migration_6_to_7_test.db"
+        context.deleteDatabase(dbName)
+
+        val v6Config = SupportSQLiteOpenHelper.Configuration.builder(context)
+            .name(dbName)
+            .callback(object : SupportSQLiteOpenHelper.Callback(6) {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `app_meta` (`key` TEXT NOT NULL, `value` TEXT NOT NULL, PRIMARY KEY(`key`))"
+                    )
+                    WeekDishDatabase.MIGRATION_1_2.migrate(db)
+                    WeekDishDatabase.MIGRATION_2_3.migrate(db)
+                    WeekDishDatabase.MIGRATION_3_4.migrate(db)
+                    WeekDishDatabase.MIGRATION_4_5.migrate(db)
+                    WeekDishDatabase.MIGRATION_5_6.migrate(db)
+                    db.execSQL("INSERT INTO shopping_checks (weekStartEpochDay, itemKey) VALUES (${week.toEpochDay()}, 'sel|NONE')")
+                }
+
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+            })
+            .build()
+        FrameworkSQLiteOpenHelperFactory().create(v6Config).use { helper ->
+            helper.writableDatabase.close()
+        }
+
+        val migratedDb = Room.databaseBuilder(context, WeekDishDatabase::class.java, dbName)
+            .addMigrations(*WeekDishDatabase.ALL_MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val migratedRepo = RoomShoppingRepository(migratedDb.shoppingDao())
+            assertEquals(setOf("sel|NONE"), migratedRepo.observeCheckedKeys(week).first())
+            migratedRepo.setRemoved(week, "farine|MASS", removed = true)
+            assertEquals(setOf("farine|MASS"), migratedRepo.observeRemovedKeys(week).first())
+        } finally {
+            migratedDb.close()
+            context.deleteDatabase(dbName)
+        }
+    }
+
+    @Test
+    fun `removed lines are stored per week and can be restored`() = runTest {
+        repository.setRemoved(week, "farine|MASS", removed = true)
+        repository.setRemoved(week, "farine|MASS", removed = true)
+        assertEquals(setOf("farine|MASS"), repository.observeRemovedKeys(week).first())
+        assertTrue(repository.observeRemovedKeys(week.plusWeeks(1)).first().isEmpty())
+
+        repository.setRemoved(week, "farine|MASS", removed = false)
+        assertTrue(repository.observeRemovedKeys(week).first().isEmpty())
+    }
+
+    @Test
     fun `checks are stored per week and can be removed`() = runTest {
         repository.setChecked(week, "farine|MASS", true)
         repository.setChecked(week, "farine|MASS", true)

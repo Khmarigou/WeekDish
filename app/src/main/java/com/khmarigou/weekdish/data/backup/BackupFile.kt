@@ -10,6 +10,7 @@ import com.khmarigou.weekdish.data.local.entity.RecipeIngredientEntity
 import com.khmarigou.weekdish.data.local.entity.RecipeStepEntity
 import com.khmarigou.weekdish.data.local.entity.RecipeTagEntity
 import com.khmarigou.weekdish.data.local.entity.ShoppingCheckEntity
+import com.khmarigou.weekdish.data.local.entity.ShoppingRemovedEntity
 import com.khmarigou.weekdish.data.local.entity.ShoppingManualItemEntity
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
@@ -33,6 +34,8 @@ data class BackupFile(
     val plannedMeals: List<PlannedMealDto> = emptyList(),
     val shoppingChecks: List<ShoppingCheckDto> = emptyList(),
     val shoppingManualItems: List<ShoppingManualItemDto> = emptyList(),
+    /** Absent from backups made before lines could be removed: defaults to none. */
+    val shoppingRemoved: List<ShoppingRemovedDto> = emptyList(),
     val excludedTags: List<String> = emptyList()
 ) {
     companion object {
@@ -100,6 +103,9 @@ data class PlannedMealDto(
 data class ShoppingCheckDto(val weekStartEpochDay: Long, val itemKey: String)
 
 @Serializable
+data class ShoppingRemovedDto(val weekStartEpochDay: Long, val itemKey: String)
+
+@Serializable
 data class ShoppingManualItemDto(
     val id: Long,
     val weekStartEpochDay: Long,
@@ -145,6 +151,8 @@ fun PlannedMealDto.toEntity() =
 
 fun ShoppingCheckEntity.toDto() = ShoppingCheckDto(weekStartEpochDay, itemKey)
 fun ShoppingCheckDto.toEntity() = ShoppingCheckEntity(weekStartEpochDay, itemKey)
+fun ShoppingRemovedEntity.toDto() = ShoppingRemovedDto(weekStartEpochDay, itemKey)
+fun ShoppingRemovedDto.toEntity() = ShoppingRemovedEntity(weekStartEpochDay, itemKey)
 
 fun ShoppingManualItemEntity.toDto() =
     ShoppingManualItemDto(id, weekStartEpochDay, name, quantity, unit.name, checked)

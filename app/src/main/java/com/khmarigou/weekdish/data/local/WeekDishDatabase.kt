@@ -21,6 +21,7 @@ import com.khmarigou.weekdish.data.local.entity.RecipeStepEntity
 import com.khmarigou.weekdish.data.local.entity.RecipeTagEntity
 import com.khmarigou.weekdish.data.local.entity.ShoppingCheckEntity
 import com.khmarigou.weekdish.data.local.entity.ShoppingManualItemEntity
+import com.khmarigou.weekdish.data.local.entity.ShoppingRemovedEntity
 
 @Database(
     entities = [
@@ -33,9 +34,10 @@ import com.khmarigou.weekdish.data.local.entity.ShoppingManualItemEntity
         MealPlanWeekEntity::class,
         PlannedMealEntity::class,
         ShoppingCheckEntity::class,
-        ShoppingManualItemEntity::class
+        ShoppingManualItemEntity::class,
+        ShoppingRemovedEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = true
 )
 @TypeConverters(RoomTypeConverters::class)
@@ -291,12 +293,28 @@ abstract class WeekDishDatabase : RoomDatabase() {
             }
         }
 
+        /** Lines of recipes removed from a week's shopping list. */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `shopping_removed` (
+                        `weekStartEpochDay` INTEGER NOT NULL,
+                        `itemKey` TEXT NOT NULL,
+                        PRIMARY KEY(`weekStartEpochDay`, `itemKey`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         val ALL_MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_1_2,
             MIGRATION_2_3,
             MIGRATION_3_4,
             MIGRATION_4_5,
-            MIGRATION_5_6
+            MIGRATION_5_6,
+            MIGRATION_6_7
         )
     }
 }

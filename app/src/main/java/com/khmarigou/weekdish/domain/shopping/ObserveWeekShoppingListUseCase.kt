@@ -11,7 +11,7 @@ import java.time.LocalDate
 
 /**
  * Live shopping list of a week: recomputed whenever the plan, the recipes or the pantry change,
- * while check marks and manual items are kept in their own storage.
+ * while check marks, removed lines and manual items are kept in their own storage.
  */
 class ObserveWeekShoppingListUseCase(
     private val mealPlanRepository: MealPlanRepository,
@@ -23,18 +23,21 @@ class ObserveWeekShoppingListUseCase(
         mealPlanRepository.observeWeek(weekStart),
         recipeRepository.observeRecipes(),
         pantryRepository.observePantry(),
-        shoppingRepository.observeCheckedKeys(weekStart),
+        combine(shoppingRepository.observeCheckedKeys(weekStart), shoppingRepository.observeRemovedKeys(weekStart), ::Pair),
         shoppingRepository.observeManualItems(weekStart)
-    ) { week, recipes, pantry, checkedKeys, manualItems ->
+    ) { week, recipes, pantry, (checkedKeys, removedKeys), manualItems ->
         val recipesById = recipes.associateBy { it.id }
         val requirements = week.meals.mapNotNull { meal ->
             recipesById[meal.recipeId]?.let { recipe ->
                 MealRequirement(recipe = recipe, servings = meal.servingsOverride ?: week.defaultServings)
             }
         }
+        // A removed line stays removed for the week, even if the plan later needs more of it.
+        val (removed, needs) = ShoppingListCalculator.compute(requirements, pantry).partition { it.key in removedKeys }
         WeekShoppingList(
             hasPlannedMeals = requirements.isNotEmpty(),
-            needs = ShoppingListCalculator.compute(requirements, pantry),
+            needs = needs,
+            hasRemovedNeeds = removed.isNotEmpty(),
             checkedKeys = checkedKeys,
             manualItems = manualItems
         )

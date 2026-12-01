@@ -27,5 +27,7 @@ data class WeekShoppingList(
     val hasPlannedMeals: Boolean,
     val needs: List<ShoppingNeed>,
     val checkedKeys: Set<String>,
-    val manualItems: List<ManualShoppingItem>
+    val manualItems: List<ManualShoppingItem>,
+    /** Some lines needed by the plan were removed by the user, so [needs] is missing them. */
+    val hasRemovedNeeds: Boolean = false
 )

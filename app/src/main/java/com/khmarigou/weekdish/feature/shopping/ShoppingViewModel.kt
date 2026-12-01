@@ -53,6 +53,7 @@ class ShoppingViewModel(
             weekStart = week,
             isCurrentWeek = week == currentWeekStart,
             hasPlannedMeals = list.hasPlannedMeals,
+            hasRemovedNeeds = list.hasRemovedNeeds,
             rows = list.toRows(),
             newItemText = text,
             isStoring = storing,
@@ -84,9 +85,34 @@ class ShoppingViewModel(
         }
     }
 
-    fun onDeleteManualItem(row: ShoppingRowUi) {
-        val manualId = row.manualItemId ?: return
-        launchSafely { shoppingRepository.deleteManualItem(manualId) }
+    /** Last removed line and its week, kept to undo the removal from the snackbar. */
+    private var lastRemoved: Pair<LocalDate, ShoppingRowUi>? = null
+
+    /** Removes any line: a manual item is deleted, a recipe line is hidden for the rest of the week. */
+    fun onRemoveRow(row: ShoppingRowUi) {
+        val week = weekStart.value
+        lastRemoved = week to row
+        launchSafely {
+            val manualId = row.manualItemId
+            if (manualId != null) {
+                shoppingRepository.deleteManualItem(manualId)
+            } else {
+                shoppingRepository.setRemoved(week, row.id, removed = true)
+            }
+            message.value = ShoppingMessage.Removed(row.name)
+        }
+    }
+
+    fun onUndoRemove() {
+        val (week, row) = lastRemoved ?: return
+        lastRemoved = null
+        launchSafely {
+            if (row.isManual) {
+                shoppingRepository.addManualItem(week, row.name, row.quantity, row.unit)
+            } else {
+                shoppingRepository.setRemoved(week, row.id, removed = false)
+            }
+        }
     }
 
     fun onNewItemTextChange(text: String) {

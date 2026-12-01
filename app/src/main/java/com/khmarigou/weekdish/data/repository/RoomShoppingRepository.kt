@@ -4,6 +4,7 @@ import com.khmarigou.weekdish.core.units.MeasurementUnit
 import com.khmarigou.weekdish.data.local.dao.ShoppingDao
 import com.khmarigou.weekdish.data.local.entity.ShoppingCheckEntity
 import com.khmarigou.weekdish.data.local.entity.ShoppingManualItemEntity
+import com.khmarigou.weekdish.data.local.entity.ShoppingRemovedEntity
 import com.khmarigou.weekdish.domain.model.ManualShoppingItem
 import com.khmarigou.weekdish.domain.repository.ShoppingRepository
 import kotlinx.coroutines.flow.Flow
@@ -23,6 +24,18 @@ class RoomShoppingRepository(
             shoppingDao.insertCheck(ShoppingCheckEntity(epochDay, itemKey))
         } else {
             shoppingDao.deleteCheck(epochDay, itemKey)
+        }
+    }
+
+    override fun observeRemovedKeys(weekStart: LocalDate): Flow<Set<String>> =
+        shoppingDao.observeRemovedKeys(weekStart.toEpochDay()).map { it.toSet() }
+
+    override suspend fun setRemoved(weekStart: LocalDate, itemKey: String, removed: Boolean) {
+        val epochDay = weekStart.toEpochDay()
+        if (removed) {
+            shoppingDao.insertRemoved(ShoppingRemovedEntity(epochDay, itemKey))
+        } else {
+            shoppingDao.deleteRemoved(epochDay, itemKey)
         }
     }
 

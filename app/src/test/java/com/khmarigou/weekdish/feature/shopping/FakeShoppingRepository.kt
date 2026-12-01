@@ -21,6 +21,15 @@ class FakeShoppingRepository : ShoppingRepository {
         checks.update { if (checked) it + (weekStart to itemKey) else it - (weekStart to itemKey) }
     }
 
+    val removed = MutableStateFlow<Set<Pair<LocalDate, String>>>(emptySet())
+
+    override fun observeRemovedKeys(weekStart: LocalDate): Flow<Set<String>> =
+        removed.map { all -> all.filter { it.first == weekStart }.map { it.second }.toSet() }
+
+    override suspend fun setRemoved(weekStart: LocalDate, itemKey: String, removed: Boolean) {
+        this.removed.update { if (removed) it + (weekStart to itemKey) else it - (weekStart to itemKey) }
+    }
+
     override fun observeManualItems(weekStart: LocalDate): Flow<List<ManualShoppingItem>> =
         manualItems.map { it[weekStart].orEmpty() }
 

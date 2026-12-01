@@ -11,6 +11,11 @@ interface ShoppingRepository {
 
     suspend fun setChecked(weekStart: LocalDate, itemKey: String, checked: Boolean)
 
+    /** Keys of computed lines the user removed from that week's list. */
+    fun observeRemovedKeys(weekStart: LocalDate): Flow<Set<String>>
+
+    suspend fun setRemoved(weekStart: LocalDate, itemKey: String, removed: Boolean)
+
     fun observeManualItems(weekStart: LocalDate): Flow<List<ManualShoppingItem>>
 
     suspend fun addManualItem(weekStart: LocalDate, name: String, quantity: Double?, unit: MeasurementUnit)
