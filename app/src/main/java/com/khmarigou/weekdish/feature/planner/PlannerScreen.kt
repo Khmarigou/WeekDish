@@ -7,6 +7,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -204,28 +210,34 @@ fun PlannerScreenContent(
             .fillMaxSize()
             .nestedScroll(toolbarScrollBehavior)
     ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .weekSwipe(uiState.weekStart, actions.onPreviousWeek, actions.onNextWeek)
-                .testTag(PLANNER_WEEK_TAG),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            item(key = "header") {
-                ServingsHeader(uiState = uiState, actions = actions)
-            }
-            items(DayOfWeek.entries, key = { it.name }) { day ->
-                DayRow(
-                    day = day,
-                    date = uiState.weekStart.plusDays(day.value - 1L),
-                    meals = uiState.meals,
-                    selectedSlots = uiState.selectedSlots,
-                    onMealClick = actions.onMealClick,
-                    onToggleLock = actions.onToggleLock,
-                    onEmptySlotClick = actions.onEmptySlotClick,
-                    isLoading = uiState.isLoading
-                )
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val layout = plannerLayoutFor(maxWidth)
+            LazyVerticalGrid(
+                columns = layout.columns,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .weekSwipe(uiState.weekStart, actions.onPreviousWeek, actions.onNextWeek)
+                    .testTag(PLANNER_WEEK_TAG),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
+                horizontalArrangement = Arrangement.spacedBy(DAY_SPACING),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
+                    ServingsHeader(uiState = uiState, actions = actions)
+                }
+                gridItems(DayOfWeek.entries, key = { it.name }) { day ->
+                    DayRow(
+                        day = day,
+                        date = uiState.weekStart.plusDays(day.value - 1L),
+                        meals = uiState.meals,
+                        selectedSlots = uiState.selectedSlots,
+                        onMealClick = actions.onMealClick,
+                        onToggleLock = actions.onToggleLock,
+                        onEmptySlotClick = actions.onEmptySlotClick,
+                        isLoading = uiState.isLoading,
+                        stackedSlots = layout.stackedSlots
+                    )
+                }
             }
         }
 
@@ -346,19 +358,24 @@ private fun DayRow(
     onMealClick: (PlannedMeal) -> Unit,
     onToggleLock: (PlannedMeal) -> Unit,
     onEmptySlotClick: (MealSlot) -> Unit,
-    isLoading: Boolean = false
+    isLoading: Boolean = false,
+    /** Lunch above dinner, for the narrow columns of the whole-week layout. */
+    stackedSlots: Boolean = false
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(
+        modifier = Modifier.testTag(dayTag(day)),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
         Text(
             text = stringResource(R.string.planner_day_label, stringResource(day.fullNameRes()), date.dayOfMonth),
             // Day names use the title font: they give the week its rhythm.
             style = MaterialTheme.typography.titleMedium.copy(fontFamily = FrauncesFamily, fontSize = 18.sp),
             color = MaterialTheme.colorScheme.onSurface
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        SlotsLayout(stacked = stackedSlots) { slotModifier ->
             MealType.entries.forEach { mealType ->
                 val slot = MealSlot(day, mealType)
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(modifier = slotModifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = stringResource(mealType.labelRes()),
                         style = MaterialTheme.typography.labelMedium,
@@ -398,6 +415,38 @@ private fun DayRow(
 }
 
 private val slotCardShape = RoundedCornerShape(20.dp)
+
+/** Slots side by side (lunch | dinner), or stacked in the narrow columns of the week layout. */
+@Composable
+private fun SlotsLayout(stacked: Boolean, content: @Composable (slotModifier: Modifier) -> Unit) {
+    if (stacked) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { content(Modifier.fillMaxWidth()) }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { content(Modifier.weight(1f)) }
+    }
+}
+
+private val DAY_SPACING = 12.dp
+
+/** Day cards need about this width to show lunch and dinner side by side. */
+private val DAY_MIN_WIDTH = 320.dp
+
+/** Below this width, seven day columns would be too narrow to read the dishes. */
+internal val WEEK_COLUMNS_MIN_WIDTH = 1040.dp
+
+internal data class PlannerLayout(val columns: GridCells, val stackedSlots: Boolean)
+
+/**
+ * Phone: one day per row. Tablet in portrait: two or three days per row. Wide tablet in landscape:
+ * the whole week in seven columns, like a calendar.
+ */
+internal fun plannerLayoutFor(width: Dp): PlannerLayout = when {
+    width >= WEEK_COLUMNS_MIN_WIDTH -> PlannerLayout(GridCells.Fixed(7), stackedSlots = true)
+    width >= 600.dp -> PlannerLayout(GridCells.Adaptive(DAY_MIN_WIDTH), stackedSlots = false)
+    else -> PlannerLayout(GridCells.Fixed(1), stackedSlots = false)
+}
+
+internal fun dayTag(day: DayOfWeek) = "planner_day_${day.name}"
 
 /** What a slot shows; the content key keeps lock or servings changes from re-animating the slot. */
 const val PLANNER_WEEK_TAG = "planner_week"

@@ -270,7 +270,8 @@ fun WeekDishNavHost(
             )
         }
         composable<PlannerRoute> {
-            TopLevelScreen(topLevelPadding, maxContentWidth = ContentWidth.List) {
+            // No width cap: on a wide tablet the whole week is laid out in seven columns.
+            TopLevelScreen(topLevelPadding) {
                 PlannerScreen(
                     onOpenRecipe = { recipeId, servings ->
                         navController.navigate(RecipeDetailRoute(recipeId, servings))
