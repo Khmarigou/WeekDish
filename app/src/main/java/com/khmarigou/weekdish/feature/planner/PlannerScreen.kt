@@ -80,8 +80,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.R
+import com.khmarigou.weekdish.core.theme.FrauncesFamily
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.ListMotion
 import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
@@ -349,7 +351,8 @@ private fun DayRow(
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = stringResource(R.string.planner_day_label, stringResource(day.fullNameRes()), date.dayOfMonth),
-            style = MaterialTheme.typography.titleSmall,
+            // Day names use the title font: they give the week its rhythm.
+            style = MaterialTheme.typography.titleMedium.copy(fontFamily = FrauncesFamily, fontSize = 18.sp),
             color = MaterialTheme.colorScheme.onSurface
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
