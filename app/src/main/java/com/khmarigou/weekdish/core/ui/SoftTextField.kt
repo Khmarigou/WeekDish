@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
 /**
@@ -59,7 +61,7 @@ fun SoftTextField(
         maxLines = maxLines,
         textStyle = textStyle,
         shape = shape,
-        keyboardOptions = keyboardOptions,
+        keyboardOptions = keyboardOptions.withSentenceCapitalization(),
         keyboardActions = keyboardActions,
         colors = TextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -71,4 +73,17 @@ fun SoftTextField(
             errorIndicatorColor = Color.Transparent
         )
     )
+}
+
+/**
+ * Free text starts with a capital letter, like a sentence: only the first letter, not every word.
+ * Fields that ask for something else (a web address, a number, an explicit capitalization) keep it.
+ */
+internal fun KeyboardOptions.withSentenceCapitalization(): KeyboardOptions {
+    val isFreeText = keyboardType == KeyboardType.Unspecified || keyboardType == KeyboardType.Text
+    return if (isFreeText && capitalization == KeyboardCapitalization.Unspecified) {
+        copy(capitalization = KeyboardCapitalization.Sentences)
+    } else {
+        this
+    }
 }
