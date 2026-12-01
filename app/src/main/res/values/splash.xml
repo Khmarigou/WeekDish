@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Middle of the launcher icon gradient (#FF9A3C to #E8551A). -->
+    <color name="splash_background">#F37A2B</color>
+</resources>

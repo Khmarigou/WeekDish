@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Light or dark window (see values-night) behind the first Compose frame. -->
+    <style name="Base.Theme.WeekDish" parent="android:Theme.Material.Light.NoActionBar" />
 
-    <style name="Theme.WeekDish" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Before Android 12 there is no system splash screen: the window itself shows the logo. -->
+    <style name="Theme.WeekDish" parent="Base.Theme.WeekDish">
+        <item name="android:windowBackground">@drawable/splash_window</item>
+    </style>
 </resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        System splash screen (Android 12+): orange background from the middle of the icon gradient,
+        the white logo in the centre and "WeekDish" written in Cookie at the bottom. The system does
+        not allow gradients or text, hence the plain colour and the branding image.
+    -->
+    <style name="Theme.WeekDish" parent="Base.Theme.WeekDish">
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenBrandingImage">@drawable/splash_branding</item>
+    </style>
+</resources>
