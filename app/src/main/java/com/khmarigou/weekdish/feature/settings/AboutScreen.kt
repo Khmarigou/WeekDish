@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.khmarigou.weekdish.R
+import com.khmarigou.weekdish.core.ui.AppLauncherIcon
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 
 @Composable
@@ -78,15 +79,7 @@ fun AboutScreenContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // painterResource cannot draw adaptive icons, so the logo layers are composed here.
-            Image(
-                painter = painterResource(R.drawable.ic_launcher_foreground),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(96.dp)
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(colorResource(R.color.ic_launcher_background))
-            )
+            AppLauncherIcon(size = 96.dp)
             Text(
                 text = stringResource(R.string.settings_about_title, appVersion),
                 style = MaterialTheme.typography.headlineSmall,
