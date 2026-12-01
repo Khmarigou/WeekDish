@@ -44,7 +44,9 @@ import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.FloatingToolbarExitDirection
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -65,6 +67,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -83,7 +86,8 @@ import com.khmarigou.weekdish.core.ui.ListMotion
 import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
 import com.khmarigou.weekdish.core.ui.SkeletonBlock
 import com.khmarigou.weekdish.core.ui.SoftTextField
-import com.khmarigou.weekdish.core.ui.WeekNavigator
+import com.khmarigou.weekdish.core.ui.WeekToolbar
+import com.khmarigou.weekdish.core.ui.WeekToolbarAction
 import com.khmarigou.weekdish.core.ui.recipeTitleScrimBrush
 import com.khmarigou.weekdish.domain.model.MealSlot
 import com.khmarigou.weekdish.domain.model.MealType
@@ -172,7 +176,7 @@ fun PlannerScreen(
     PlannerScreenContent(uiState = uiState, actions = actions, modifier = modifier)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PlannerScreenContent(
     uiState: PlannerUiState,
@@ -188,14 +192,21 @@ fun PlannerScreenContent(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    val toolbarScrollBehavior = FloatingToolbarDefaults.exitAlwaysScrollBehavior(
+        exitDirection = FloatingToolbarExitDirection.Bottom
+    )
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .nestedScroll(toolbarScrollBehavior)
+    ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "header") {
-                WeekHeader(uiState = uiState, actions = actions)
+                ServingsHeader(uiState = uiState, actions = actions)
             }
             items(DayOfWeek.entries, key = { it.name }) { day ->
                 DayRow(
@@ -211,14 +222,21 @@ fun PlannerScreenContent(
             }
         }
 
-        ExtendedFloatingActionButton(
-            onClick = actions.onOpenGenerator,
-            icon = { Icon(imageVector = Icons.Rounded.AutoAwesome, contentDescription = null) },
-            text = { Text(stringResource(R.string.planner_generate)) },
-            shape = RoundedCornerShape(20.dp),
+        WeekToolbar(
+            weekStart = uiState.weekStart,
+            isCurrentWeek = uiState.isCurrentWeek,
+            onPreviousWeek = actions.onPreviousWeek,
+            onNextWeek = actions.onNextWeek,
+            onGoToCurrentWeek = actions.onGoToCurrentWeek,
+            action = WeekToolbarAction(
+                icon = Icons.Rounded.AutoAwesome,
+                contentDescription = stringResource(R.string.planner_generate),
+                onClick = actions.onOpenGenerator
+            ),
+            scrollBehavior = toolbarScrollBehavior,
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp)
+                .align(Alignment.BottomCenter)
+                .padding(bottom = FloatingToolbarDefaults.ScreenOffset)
         )
 
         SnackbarHost(
@@ -279,16 +297,8 @@ fun PlannerScreenContent(
 }
 
 @Composable
-private fun WeekHeader(uiState: PlannerUiState, actions: PlannerActions) {
+private fun ServingsHeader(uiState: PlannerUiState, actions: PlannerActions) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        WeekNavigator(
-            weekStart = uiState.weekStart,
-            isCurrentWeek = uiState.isCurrentWeek,
-            onPreviousWeek = actions.onPreviousWeek,
-            onNextWeek = actions.onNextWeek,
-            onGoToCurrentWeek = actions.onGoToCurrentWeek
-        )
-
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,

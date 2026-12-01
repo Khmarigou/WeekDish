@@ -64,10 +64,9 @@ class PlannerScreenUiTest {
             }
         }
 
-        composeRule.onNodeWithText("Semaine du 30 novembre").assertIsDisplayed()
-        composeRule.onNodeWithText("Cette semaine").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Semaine du 30 novembre, Cette semaine").assertIsDisplayed()
 
-        composeRule.onNodeWithText("Générer", useUnmergedTree = true).performClick()
+        composeRule.onNodeWithContentDescription("Générer").performClick()
         composeRule.onNodeWithText("Générer la semaine").assertIsDisplayed()
         composeRule.onNodeWithText("Générer le planning").performScrollTo().performClick()
         composeRule.waitForIdle()

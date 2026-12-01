@@ -77,7 +77,7 @@ class ShoppingScreenUiTest {
             }
         }
 
-        composeRule.onNodeWithText("Semaine du 30 novembre").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Semaine du 30 novembre", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Pommes de terre").assertIsDisplayed()
         composeRule.onNodeWithText("600 g").assertIsDisplayed()
 
@@ -96,7 +96,7 @@ class ShoppingScreenUiTest {
         composeRule.onNodeWithText("lait").assertDoesNotExist()
 
         composeRule.onNodeWithText("Gratin").assertIsDisplayed()
-        composeRule.onNodeWithText("Ranger les achats (1)", useUnmergedTree = true).performClick()
+        composeRule.onNodeWithContentDescription("Ranger les achats (1)").performClick()
         composeRule.waitForIdle()
         assertEquals(600.0, pantry.items.value.single().quantity)
         composeRule.onNodeWithText("Pommes de terre").assertDoesNotExist()

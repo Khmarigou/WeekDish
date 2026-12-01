@@ -1,11 +1,6 @@
 package com.khmarigou.weekdish.feature.shopping
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +27,9 @@ import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.FloatingToolbarExitDirection
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,12 +39,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
@@ -67,7 +64,8 @@ import com.khmarigou.weekdish.core.ui.EmptyTabContent
 import com.khmarigou.weekdish.core.ui.ListMotion
 import com.khmarigou.weekdish.core.ui.ListSkeleton
 import com.khmarigou.weekdish.core.ui.SoftTextField
-import com.khmarigou.weekdish.core.ui.WeekNavigator
+import com.khmarigou.weekdish.core.ui.WeekToolbar
+import com.khmarigou.weekdish.core.ui.WeekToolbarAction
 import com.khmarigou.weekdish.core.ui.formatIngredientMeasure
 import com.khmarigou.weekdish.core.ui.labelRes
 import com.khmarigou.weekdish.core.units.MeasurementUnit
@@ -109,6 +107,7 @@ fun ShoppingScreen(
     ShoppingScreenContent(uiState = uiState, actions = actions, modifier = modifier)
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ShoppingScreenContent(
     uiState: ShoppingUiState,
@@ -128,17 +127,15 @@ fun ShoppingScreenContent(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    val toolbarScrollBehavior = FloatingToolbarDefaults.exitAlwaysScrollBehavior(
+        exitDirection = FloatingToolbarExitDirection.Bottom
+    )
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .nestedScroll(toolbarScrollBehavior)
+    ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            WeekNavigator(
-                weekStart = uiState.weekStart,
-                isCurrentWeek = uiState.isCurrentWeek,
-                onPreviousWeek = actions.onPreviousWeek,
-                onNextWeek = actions.onNextWeek,
-                onGoToCurrentWeek = actions.onGoToCurrentWeek,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-            )
-
             SoftTextField(
                 value = uiState.newItemText,
                 onValueChange = actions.onNewItemTextChange,
@@ -162,7 +159,7 @@ fun ShoppingScreenContent(
                 keyboardActions = KeyboardActions(onDone = { actions.onAddManualItem() }),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp)
             )
 
             val content = when {
@@ -219,24 +216,27 @@ fun ShoppingScreenContent(
             }
         }
 
-        // Keeps the last count while the button animates out, instead of showing "(0)".
-        var displayedCount by remember { mutableIntStateOf(uiState.checkedCount) }
-        if (uiState.checkedCount > 0) displayedCount = uiState.checkedCount
-        AnimatedVisibility(
-            visible = uiState.checkedCount > 0,
-            enter = scaleIn() + fadeIn(),
-            exit = scaleOut() + fadeOut(),
+        WeekToolbar(
+            weekStart = uiState.weekStart,
+            isCurrentWeek = uiState.isCurrentWeek,
+            onPreviousWeek = actions.onPreviousWeek,
+            onNextWeek = actions.onNextWeek,
+            onGoToCurrentWeek = actions.onGoToCurrentWeek,
+            action = if (uiState.checkedCount > 0) {
+                WeekToolbarAction(
+                    icon = Icons.Rounded.Inventory2,
+                    contentDescription = stringResource(R.string.shopping_store_purchases, uiState.checkedCount),
+                    onClick = { if (!uiState.isStoring) actions.onStorePurchases() },
+                    badgeCount = uiState.checkedCount
+                )
+            } else {
+                null
+            },
+            scrollBehavior = toolbarScrollBehavior,
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp)
-        ) {
-            ExtendedFloatingActionButton(
-                onClick = { if (!uiState.isStoring) actions.onStorePurchases() },
-                icon = { Icon(imageVector = Icons.Rounded.Inventory2, contentDescription = null) },
-                text = { Text(stringResource(R.string.shopping_store_purchases, displayedCount)) },
-                shape = RoundedCornerShape(20.dp)
-            )
-        }
+                .align(Alignment.BottomCenter)
+                .padding(bottom = FloatingToolbarDefaults.ScreenOffset)
+        )
 
         SnackbarHost(
             hostState = snackbarHostState,

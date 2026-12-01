@@ -100,6 +100,7 @@
 
     <string name="week_of">Semaine du %1$s</string>
     <string name="week_this_week">Cette semaine</string>
+    <string name="week_label_prefix">Semaine du</string>
     <string name="week_go_to_current">Revenir à cette semaine</string>
     <string name="week_previous_cd">Semaine précédente</string>
     <string name="week_next_cd">Semaine suivante</string>
