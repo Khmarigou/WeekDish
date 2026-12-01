@@ -30,6 +30,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.khmarigou.weekdish.R
+import com.khmarigou.weekdish.feature.donation.DonateButton
+import com.khmarigou.weekdish.feature.donation.donationsAvailable
 import com.khmarigou.weekdish.core.ui.ContentWidth
 import com.khmarigou.weekdish.core.ui.centeredMaxWidth
 import com.khmarigou.weekdish.core.ui.AppLauncherIcon
@@ -52,7 +54,8 @@ fun AboutScreen(
 fun AboutScreenContent(
     appVersion: String,
     onBackClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showDonation: Boolean = donationsAvailable()
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -121,6 +124,19 @@ fun AboutScreenContent(
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
+            }
+            if (showDonation) {
+                Text(
+                    text = stringResource(R.string.support_section_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = stringResource(R.string.support_text),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                DonateButton()
             }
         }
     }

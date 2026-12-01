@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Debug builds show the donation section even with the provisional link, to preview it. -->
+    <bool name="preview_donation_placeholder">true</bool>
+</resources>

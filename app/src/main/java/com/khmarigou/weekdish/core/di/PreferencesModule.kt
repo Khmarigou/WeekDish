@@ -1,5 +1,7 @@
 package com.khmarigou.weekdish.core.di
 
+import com.khmarigou.weekdish.data.preferences.DataStoreDonationReminderRepository
+import com.khmarigou.weekdish.domain.repository.DonationReminderRepository
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -19,4 +21,5 @@ val preferencesModule = module {
     }
     single<PlannerPreferencesRepository> { DataStorePlannerPreferencesRepository(dataStore = get()) }
     single<AppSettingsRepository> { DataStoreAppSettingsRepository(dataStore = get()) }
+    single<DonationReminderRepository> { DataStoreDonationReminderRepository(dataStore = get()) }
 }

@@ -59,6 +59,9 @@ import com.khmarigou.weekdish.core.ui.isWideWindow
 import com.khmarigou.weekdish.feature.recipes.RecipesListDetail
 import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
 import org.koin.compose.koinInject
+import org.koin.androidx.compose.koinViewModel
+import com.khmarigou.weekdish.feature.donation.DonationReminderSheet
+import com.khmarigou.weekdish.feature.donation.DonationReminderViewModel
 import com.khmarigou.weekdish.feature.pantry.PantryScreen
 import com.khmarigou.weekdish.feature.planner.PlannerScreen
 import com.khmarigou.weekdish.feature.recipes.RecipesScreen
@@ -88,6 +91,17 @@ fun WeekDishApp(
     }
     val activeTopLevel = TopLevelDestination.entries.firstOrNull { destination ->
         currentDestination?.hierarchy?.any { it.hasRoute(destination.routeClass) } == true
+    }
+
+    // Rare donation reminder, only on the recipe list so it never interrupts a task.
+    val donationReminder = koinViewModel<DonationReminderViewModel>()
+    val showDonationReminder by donationReminder.showReminder.collectAsStateWithLifecycle()
+    if (showDonationReminder && activeTopLevel == TopLevelDestination.RECIPES) {
+        DonationReminderSheet(
+            onDonate = donationReminder::onDonate,
+            onLater = donationReminder::onLater,
+            onNeverAgain = donationReminder::onNeverAgain
+        )
     }
 
     // The bar height is remembered while the bar is hidden: tab screens keep the same bottom padding

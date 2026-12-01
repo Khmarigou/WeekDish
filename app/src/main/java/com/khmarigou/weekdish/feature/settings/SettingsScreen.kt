@@ -64,6 +64,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.R
+import com.khmarigou.weekdish.feature.donation.DonateButton
+import com.khmarigou.weekdish.feature.donation.donationsAvailable
 import com.khmarigou.weekdish.core.ui.ContentWidth
 import com.khmarigou.weekdish.core.ui.centeredMaxWidth
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
@@ -143,7 +145,9 @@ fun SettingsScreenContent(
     actions: SettingsActions,
     isDynamicColorAvailable: Boolean,
     appVersion: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Hidden in release builds while the donation link is provisional. */
+    showDonation: Boolean = donationsAvailable()
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val messageText = uiState.message?.let { stringResource(it.textRes()) }
@@ -331,6 +335,17 @@ fun SettingsScreenContent(
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
+                }
+            }
+
+            if (showDonation) {
+                SettingsSection(titleRes = R.string.support_section_title) {
+                    Text(
+                        text = stringResource(R.string.support_text),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    DonateButton()
                 }
             }
 

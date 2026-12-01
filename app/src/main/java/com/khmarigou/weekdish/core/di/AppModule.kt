@@ -26,6 +26,9 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
+import com.khmarigou.weekdish.R
+import com.khmarigou.weekdish.domain.donation.DonationLink
+import com.khmarigou.weekdish.feature.donation.DonationReminderViewModel
 import org.koin.android.ext.koin.androidContext
 import com.khmarigou.weekdish.data.image.FileRecipeImageStore
 import com.khmarigou.weekdish.data.share.FileRecipeSharing
@@ -62,6 +65,14 @@ val appModule = module {
     factoryOf(::StorePurchasesUseCase)
 
     viewModelOf(::RecipesViewModel)
+    viewModel {
+        DonationReminderViewModel(
+            repository = get(),
+            clock = get(),
+            donationsAvailable = DonationLink.isConfigured() ||
+                androidContext().resources.getBoolean(R.bool.preview_donation_placeholder)
+        )
+    }
     viewModelOf(::PantryViewModel)
     viewModelOf(::PlannerViewModel)
     viewModelOf(::ShoppingViewModel)

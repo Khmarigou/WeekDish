@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Release builds hide the donation button and reminder while the Ko-fi link is provisional. -->
+    <bool name="preview_donation_placeholder">false</bool>
+</resources>
