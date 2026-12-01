@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -23,6 +24,7 @@ import com.khmarigou.weekdish.domain.model.RecipeViewMode
 import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailContent
 import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailUiState
 import com.khmarigou.weekdish.feature.recipes.detail.ScaledIngredientUi
+import com.khmarigou.weekdish.feature.recipes.edit.RECIPE_PHOTO_TAG
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditContent
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditUiState
 import org.junit.Assert.assertEquals
@@ -211,5 +213,52 @@ class RecipeScreensUiTest {
         assertEquals("Tarte aux pommes", uiState.title)
         assertEquals("3 pommes", uiState.ingredientsText)
         assertTrue(saved)
+    }
+
+    @Test
+    fun `RecipeEditContent photo header offers camera gallery and removal`() {
+        var uiState by mutableStateOf(RecipeEditUiState())
+        var tookPhoto = false
+        var pickedGallery = false
+        var removed = false
+        composeRule.setContent {
+            WeekDishTheme {
+                RecipeEditContent(
+                    uiState = uiState,
+                    onBackClick = {},
+                    onSaveClick = {},
+                    onTitleChange = {},
+                    onIngredientsTextChange = {},
+                    onStepsTextChange = {},
+                    onDescriptionChange = {},
+                    onIncrementServings = {},
+                    onDecrementServings = {},
+                    onPrepTimeChange = {},
+                    onCookTimeChange = {},
+                    onToggleTag = {},
+                    onCustomTagInputChange = {},
+                    onAddCustomTag = {},
+                    onTakePhoto = { tookPhoto = true },
+                    onPickFromGallery = { pickedGallery = true },
+                    onRemoveImage = { removed = true }
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Ajouter une photo").assertIsDisplayed()
+        composeRule.onNodeWithTag(RECIPE_PHOTO_TAG).performClick()
+        composeRule.onNodeWithText("Retirer la photo").assertDoesNotExist()
+        composeRule.onNodeWithText("Prendre une photo").performClick()
+        assertTrue(tookPhoto)
+
+        composeRule.onNodeWithTag(RECIPE_PHOTO_TAG).performClick()
+        composeRule.onNodeWithText("Choisir dans la galerie").performClick()
+        assertTrue(pickedGallery)
+
+        uiState = uiState.copy(imageUri = "file:///photo.jpg")
+        composeRule.onNodeWithText("Ajouter une photo").assertDoesNotExist()
+        composeRule.onNodeWithTag(RECIPE_PHOTO_TAG).performClick()
+        composeRule.onNodeWithText("Retirer la photo").performClick()
+        assertTrue(removed)
     }
 }

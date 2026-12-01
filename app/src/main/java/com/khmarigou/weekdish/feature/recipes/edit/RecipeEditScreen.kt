@@ -1,5 +1,26 @@
 package com.khmarigou.weekdish.feature.recipes.edit
 
+import android.content.ActivityNotFoundException
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.rounded.AddAPhoto
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.core.net.toUri
+import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +88,22 @@ fun RecipeEditScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        viewModel.onCameraResult(success)
+    }
+    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        viewModel.onImagePicked(uri?.toString())
+    }
+    LaunchedEffect(uiState.cameraTargetUri) {
+        val target = uiState.cameraTargetUri ?: return@LaunchedEffect
+        viewModel.onCameraLaunched()
+        try {
+            cameraLauncher.launch(target.toUri())
+        } catch (_: ActivityNotFoundException) {
+            viewModel.onCameraUnavailable()
+        }
+    }
+
     LaunchedEffect(uiState.savedRecipeId) {
         val savedId = uiState.savedRecipeId
         if (savedId != null) {
@@ -90,7 +127,13 @@ fun RecipeEditScreen(
         onCustomTagInputChange = viewModel::onCustomTagInputChange,
         onAddCustomTag = viewModel::onAddCustomTag,
         modifier = modifier,
-        onSaveErrorShown = viewModel::onSaveErrorShown
+        onSaveErrorShown = viewModel::onSaveErrorShown,
+        onTakePhoto = viewModel::onTakePhoto,
+        onPickFromGallery = {
+            galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        },
+        onRemoveImage = viewModel::onRemoveImage,
+        onImageErrorShown = viewModel::onImageErrorShown
     )
 }
 
@@ -112,7 +155,11 @@ fun RecipeEditContent(
     onCustomTagInputChange: (String) -> Unit,
     onAddCustomTag: () -> Unit,
     modifier: Modifier = Modifier,
-    onSaveErrorShown: () -> Unit = {}
+    onSaveErrorShown: () -> Unit = {},
+    onTakePhoto: () -> Unit = {},
+    onPickFromGallery: () -> Unit = {},
+    onRemoveImage: () -> Unit = {},
+    onImageErrorShown: () -> Unit = {}
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val saveErrorText = stringResource(R.string.recipe_edit_save_error)
@@ -121,6 +168,32 @@ fun RecipeEditContent(
             snackbarHostState.showSnackbar(saveErrorText)
             onSaveErrorShown()
         }
+    }
+    val imageErrorText = stringResource(R.string.recipe_edit_photo_error)
+    LaunchedEffect(uiState.showImageError) {
+        if (uiState.showImageError) {
+            snackbarHostState.showSnackbar(imageErrorText)
+            onImageErrorShown()
+        }
+    }
+    var showPhotoSheet by rememberSaveable { mutableStateOf(false) }
+    if (showPhotoSheet) {
+        PhotoSourceSheet(
+            hasImage = !uiState.imageUri.isNullOrBlank(),
+            onDismiss = { showPhotoSheet = false },
+            onTakePhoto = {
+                showPhotoSheet = false
+                onTakePhoto()
+            },
+            onPickFromGallery = {
+                showPhotoSheet = false
+                onPickFromGallery()
+            },
+            onRemoveImage = {
+                showPhotoSheet = false
+                onRemoveImage()
+            }
+        )
     }
 
     Scaffold(
@@ -179,6 +252,12 @@ fun RecipeEditContent(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
+                RecipePhotoHeader(
+                    imageUri = uiState.imageUri,
+                    isImporting = uiState.isImportingImage,
+                    onClick = { showPhotoSheet = true }
+                )
+
                 SoftTextField(
                     value = uiState.title,
                     onValueChange = onTitleChange,
@@ -397,6 +476,117 @@ private fun SecondaryDetailsSection(
         )
     }
 }
+
+/** Photo at the top of the form, always shown: tapping it offers the camera, the gallery or removal. */
+@Composable
+private fun RecipePhotoHeader(
+    imageUri: String?,
+    isImporting: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val hasImage = !imageUri.isNullOrBlank()
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(190.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .clickable(
+                enabled = !isImporting,
+                onClickLabel = stringResource(R.string.recipe_edit_photo_change_cd),
+                onClick = onClick
+            )
+            .testTag(RECIPE_PHOTO_TAG)
+    ) {
+        RecipeVisualBackground(
+            seed = PHOTO_PLACEHOLDER_SEED,
+            imageUri = imageUri,
+            contentDescription = if (hasImage) stringResource(R.string.recipe_edit_photo_cd) else null,
+            modifier = Modifier.fillMaxSize()
+        )
+        if (hasImage) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(12.dp)
+                    .size(40.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(imageVector = Icons.Rounded.PhotoCamera, contentDescription = null)
+                }
+            }
+        } else {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                modifier = Modifier.align(Alignment.Center)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(imageVector = Icons.Rounded.AddAPhoto, contentDescription = null)
+                    Text(
+                        text = stringResource(R.string.recipe_edit_photo_add),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+        }
+        if (isImporting) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f)),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PhotoSourceSheet(
+    hasImage: Boolean,
+    onDismiss: () -> Unit,
+    onTakePhoto: () -> Unit,
+    onPickFromGallery: () -> Unit,
+    onRemoveImage: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(modifier = Modifier.padding(bottom = 16.dp)) {
+            PhotoSourceRow(Icons.Rounded.PhotoCamera, stringResource(R.string.recipe_edit_photo_camera), onTakePhoto)
+            PhotoSourceRow(Icons.Rounded.PhotoLibrary, stringResource(R.string.recipe_edit_photo_gallery), onPickFromGallery)
+            if (hasImage) {
+                PhotoSourceRow(Icons.Outlined.Delete, stringResource(R.string.recipe_edit_photo_remove), onRemoveImage)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhotoSourceRow(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Icon(imageVector = icon, contentDescription = null)
+        Text(text = label, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+const val RECIPE_PHOTO_TAG = "recipe_photo"
+private const val PHOTO_PLACEHOLDER_SEED = 0L
 
 @Preview(showBackground = true)
 @Composable

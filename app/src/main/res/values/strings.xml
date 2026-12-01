@@ -60,6 +60,13 @@
     <string name="recipe_edit_new_title">Nouvelle recette</string>
     <string name="recipe_edit_existing_title">Modifier</string>
     <string name="recipe_edit_save_error">Impossible d’enregistrer la recette. Réessayez.</string>
+    <string name="recipe_edit_photo_add">Ajouter une photo</string>
+    <string name="recipe_edit_photo_cd">Photo de la recette</string>
+    <string name="recipe_edit_photo_change_cd">Changer la photo</string>
+    <string name="recipe_edit_photo_camera">Prendre une photo</string>
+    <string name="recipe_edit_photo_gallery">Choisir dans la galerie</string>
+    <string name="recipe_edit_photo_remove">Retirer la photo</string>
+    <string name="recipe_edit_photo_error">Impossible d’utiliser cette photo.</string>
     <string name="recipe_edit_save">Enregistrer</string>
     <string name="recipe_edit_title_placeholder">Titre de la recette *</string>
     <string name="recipe_edit_title_error">Le titre est obligatoire</string>

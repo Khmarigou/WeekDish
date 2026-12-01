@@ -26,6 +26,9 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
+import org.koin.android.ext.koin.androidContext
+import com.khmarigou.weekdish.data.image.FileRecipeImageStore
+import com.khmarigou.weekdish.domain.repository.RecipeImageStore
 import java.time.Clock
 import kotlin.random.Random
 
@@ -42,6 +45,7 @@ val appModule = module {
         RoomMealPlanRepository(database = get(), mealPlanDao = get(), settingsRepository = get())
     }
     single<ShoppingRepository> { RoomShoppingRepository(shoppingDao = get()) }
+    single<RecipeImageStore> { FileRecipeImageStore(context = androidContext()) }
 
     single<Clock> { Clock.systemDefaultZone() }
     single<Random> { Random.Default }
@@ -60,7 +64,8 @@ val appModule = module {
         RecipeDetailViewModel(
             recipeId = recipeId,
             initialServings = initialServings,
-            recipeRepository = get()
+            recipeRepository = get(),
+            imageStore = get()
         )
     }
     viewModel { (query: String) ->
@@ -76,7 +81,8 @@ val appModule = module {
             recipeId = recipeId,
             fromImport = fromImport,
             recipeRepository = get(),
-            pendingImportStore = get()
+            pendingImportStore = get(),
+            imageStore = get()
         )
     }
 }

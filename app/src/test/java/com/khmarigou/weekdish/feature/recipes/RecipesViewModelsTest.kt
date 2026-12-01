@@ -201,7 +201,7 @@ class RecipesViewModelsTest {
             coEvery { deleteRecipe(10L) } returns Unit
         }
 
-        val viewModel = RecipeDetailViewModel(10L, 0, repository)
+        val viewModel = RecipeDetailViewModel(10L, 0, repository, FakeRecipeImageStore())
         viewModel.uiState.test {
             skipItems(1)
             val loaded = awaitItem()
@@ -239,7 +239,7 @@ class RecipesViewModelsTest {
             every { observeRecipe(11L) } returns MutableStateFlow(recipe)
         }
 
-        val viewModel = RecipeDetailViewModel(11L, 6, repository)
+        val viewModel = RecipeDetailViewModel(11L, 6, repository, FakeRecipeImageStore())
         viewModel.uiState.test {
             skipItems(1)
             val loaded = awaitItem()
@@ -274,7 +274,8 @@ class RecipesViewModelsTest {
             recipeId = 0L,
             fromImport = true,
             recipeRepository = repository,
-            pendingImportStore = importStore
+            pendingImportStore = importStore,
+            imageStore = FakeRecipeImageStore()
         )
 
         assertEquals("Tarte tatin", viewModel.uiState.value.title)
@@ -308,7 +309,8 @@ class RecipesViewModelsTest {
             recipeId = 0L,
             fromImport = false,
             recipeRepository = repository,
-            pendingImportStore = PendingRecipeImportStore()
+            pendingImportStore = PendingRecipeImportStore(),
+            imageStore = FakeRecipeImageStore()
         )
 
         viewModel.onTitleChange("Soupe")
@@ -331,7 +333,7 @@ class RecipesViewModelsTest {
         }
         val importStore = PendingRecipeImportStore()
 
-        val viewModel = RecipeEditViewModel(0L, false, repository, importStore)
+        val viewModel = RecipeEditViewModel(0L, false, repository, importStore, FakeRecipeImageStore())
         viewModel.onSave()
         assertTrue(viewModel.uiState.value.showTitleError)
 

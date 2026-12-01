@@ -2,6 +2,11 @@ package com.khmarigou.weekdish.feature.recipes.edit
 
 data class RecipeEditUiState(
     val isLoading: Boolean = false,
+    val imageUri: String? = null,
+    val isImportingImage: Boolean = false,
+    val showImageError: Boolean = false,
+    /** Set when the camera must be opened to write into this uri; cleared once launched. */
+    val cameraTargetUri: String? = null,
     val isEditMode: Boolean = false,
     val title: String = "",
     val showTitleError: Boolean = false,

@@ -8,6 +8,7 @@ import com.khmarigou.weekdish.domain.model.Ingredient
 import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.model.RecipeIngredient
 import com.khmarigou.weekdish.domain.model.RecipeStep
+import com.khmarigou.weekdish.domain.repository.RecipeImageStore
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +22,8 @@ class RecipeEditViewModel(
     private val recipeId: Long,
     fromImport: Boolean,
     private val recipeRepository: RecipeRepository,
-    pendingImportStore: PendingRecipeImportStore
+    pendingImportStore: PendingRecipeImportStore,
+    private val imageStore: RecipeImageStore
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -32,8 +34,11 @@ class RecipeEditViewModel(
     )
     val uiState: StateFlow<RecipeEditUiState> = _uiState.asStateFlow()
 
-    private var existingImageUri: String? = null
+    /** Image of the recipe as saved (or imported): only deleted once the replacement is saved. */
+    private var savedImageUri: String? = null
     private var existingSourceUrl: String? = null
+    private var cameraUri: String? = null
+    private var isSaved = false
 
     init {
         viewModelScope.launch {
@@ -45,11 +50,12 @@ class RecipeEditViewModel(
             viewModelScope.launch {
                 val recipe = recipeRepository.observeRecipe(recipeId).first()
                 if (recipe != null) {
-                    existingImageUri = recipe.imageUri
+                    savedImageUri = recipe.imageUri
                     existingSourceUrl = recipe.sourceUrl
                     _uiState.update { state ->
                         state.copy(
                             isLoading = false,
+                            imageUri = recipe.imageUri,
                             title = recipe.title,
                             ingredientsText = recipe.ingredients.joinToString("\n") { item ->
                                 IngredientParser.formatLine(
@@ -73,10 +79,11 @@ class RecipeEditViewModel(
             }
         } else if (fromImport) {
             pendingImportStore.consume()?.let { draft ->
-                existingImageUri = draft.imageUri
+                savedImageUri = draft.imageUri
                 existingSourceUrl = draft.sourceUrl
                 _uiState.update { state ->
                     state.copy(
+                        imageUri = draft.imageUri,
                         title = draft.title,
                         ingredientsText = draft.rawIngredientLines.joinToString("\n"),
                         stepsText = draft.steps.joinToString("\n"),
@@ -153,6 +160,63 @@ class RecipeEditViewModel(
         }
     }
 
+    fun onTakePhoto() {
+        val target = imageStore.createCameraTarget()
+        cameraUri = target
+        _uiState.update { it.copy(cameraTargetUri = target) }
+    }
+
+    fun onCameraLaunched() {
+        _uiState.update { it.copy(cameraTargetUri = null) }
+    }
+
+    fun onCameraResult(success: Boolean) {
+        val target = cameraUri ?: return
+        cameraUri = null
+        if (success) importImage(target)
+    }
+
+    fun onCameraUnavailable() {
+        cameraUri = null
+        _uiState.update { it.copy(showImageError = true) }
+    }
+
+    fun onImagePicked(uri: String?) {
+        if (uri != null) importImage(uri)
+    }
+
+    fun onRemoveImage() {
+        discardUnsavedImage()
+        _uiState.update { it.copy(imageUri = null) }
+    }
+
+    fun onImageErrorShown() {
+        _uiState.update { it.copy(showImageError = false) }
+    }
+
+    private fun importImage(sourceUri: String) {
+        _uiState.update { it.copy(isImportingImage = true) }
+        viewModelScope.launch {
+            val stored = imageStore.importImage(sourceUri)
+            if (stored == null) {
+                _uiState.update { it.copy(isImportingImage = false, showImageError = true) }
+            } else {
+                discardUnsavedImage()
+                _uiState.update { it.copy(isImportingImage = false, imageUri = stored) }
+            }
+        }
+    }
+
+    /** Deletes the current photo if it was picked in this form and never saved. */
+    private fun discardUnsavedImage() {
+        val current = _uiState.value.imageUri
+        if (current != savedImageUri) imageStore.deleteIfOwned(current)
+    }
+
+    override fun onCleared() {
+        if (!isSaved) discardUnsavedImage()
+    }
+
     fun onSave() {
         val current = _uiState.value
         if (current.isSaving) return
@@ -166,6 +230,9 @@ class RecipeEditViewModel(
         viewModelScope.launch {
             try {
                 val savedId = recipeRepository.saveRecipe(recipe)
+                isSaved = true
+                if (recipe.imageUri != savedImageUri) imageStore.deleteIfOwned(savedImageUri)
+                savedImageUri = recipe.imageUri
                 _uiState.update { it.copy(isSaving = false, savedRecipeId = savedId) }
             } catch (e: CancellationException) {
                 throw e
@@ -213,7 +280,7 @@ class RecipeEditViewModel(
             tags = state.selectedTags,
             ingredients = domainIngredients,
             steps = domainSteps,
-            imageUri = existingImageUri,
+            imageUri = state.imageUri,
             sourceUrl = existingSourceUrl
         )
     }

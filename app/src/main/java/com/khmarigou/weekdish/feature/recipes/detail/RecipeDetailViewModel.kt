@@ -4,18 +4,21 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.khmarigou.weekdish.core.units.UnitConverter
 import com.khmarigou.weekdish.domain.model.Recipe
+import com.khmarigou.weekdish.domain.repository.RecipeImageStore
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class RecipeDetailViewModel(
     private val recipeId: Long,
     initialServings: Int,
-    private val recipeRepository: RecipeRepository
+    private val recipeRepository: RecipeRepository,
+    private val imageStore: RecipeImageStore
 ) : ViewModel() {
 
     private val desiredServingsOverride = MutableStateFlow(initialServings.takeIf { it > 0 })
@@ -75,7 +78,9 @@ class RecipeDetailViewModel(
     fun onConfirmDelete() {
         showDeleteDialog.value = false
         viewModelScope.launch {
+            val imageUri = recipeRepository.observeRecipe(recipeId).first()?.imageUri
             recipeRepository.deleteRecipe(recipeId)
+            imageStore.deleteIfOwned(imageUri)
             isDeleted.value = true
         }
     }
