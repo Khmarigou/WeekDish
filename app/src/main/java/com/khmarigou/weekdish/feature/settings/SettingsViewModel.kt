@@ -94,13 +94,13 @@ class SettingsViewModel(
             return
         }
         searchSiteInput.value = ""
-        val current = uiState.value.settings.recipeSearchSites
+        val current = uiState.value.settings.recipeSearchSites()
         if (site in current) return
         launchSafely { settingsRepository.setRecipeSearchSites(current + site) }
     }
 
     fun onRemoveSearchSite(site: String) {
-        val remaining = uiState.value.settings.recipeSearchSites - site
+        val remaining = uiState.value.settings.recipeSearchSites() - site
         launchSafely { settingsRepository.setRecipeSearchSites(remaining) }
     }
 

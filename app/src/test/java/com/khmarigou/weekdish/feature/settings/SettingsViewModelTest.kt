@@ -157,7 +157,7 @@ class SettingsViewModelTest {
     @Test
     fun `search sites can be added, removed and reset`() = runTest {
         val viewModel = createViewModel()
-        fun sites() = viewModel.uiState.value.settings.recipeSearchSites
+        fun sites() = viewModel.uiState.value.settings.recipeSearchSites()
         assertEquals(RecipeWebSearch.FRENCH_SITES, sites())
 
         viewModel.onSearchSiteInputChange("https://www.Cuisine-Libre.org/recettes")

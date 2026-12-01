@@ -21,7 +21,9 @@ import com.khmarigou.weekdish.domain.model.ThemeMode
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
 import org.koin.android.ext.android.inject
 
-// AppCompatActivity applies the language chosen in the settings, including before Android 13.
+// AppCompatActivity applies the language chosen in the settings, including before Android 13. The activity
+// handles language changes itself (configChanges in the manifest): Compose redraws the texts in place instead
+// of the activity being recreated, which flashed a black screen.
 class MainActivity : AppCompatActivity() {
 
     private val settingsRepository: AppSettingsRepository by inject()

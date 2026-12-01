@@ -111,5 +111,8 @@ class SettingsScreensUiTest {
         composeRule.onNodeWithText("Français").performScrollTo().performClick()
         assertEquals(AppLanguage.FRENCH, chosen)
         composeRule.onNodeWithText("Source code on GitHub").performScrollTo().assertIsDisplayed()
+        // Never edited: the default sites are those of the app language.
+        composeRule.onNodeWithText("allrecipes.com").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("marmiton.org").assertDoesNotExist()
     }
 }

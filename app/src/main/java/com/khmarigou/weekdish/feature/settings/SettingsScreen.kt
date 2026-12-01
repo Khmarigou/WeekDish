@@ -56,6 +56,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -276,7 +277,8 @@ fun SettingsScreenContent(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    uiState.settings.recipeSearchSites.forEach { site ->
+                    // Read from the configuration so that the default sites change with the language.
+                    uiState.settings.recipeSearchSites(LocalConfiguration.current.locales[0].language).forEach { site ->
                         InputChip(
                             selected = false,
                             onClick = { actions.onRemoveSearchSite(site) },

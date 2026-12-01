@@ -9,7 +9,6 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.khmarigou.weekdish.domain.model.AppSettings
 import com.khmarigou.weekdish.domain.model.RecipeViewMode
 import com.khmarigou.weekdish.domain.model.ThemeMode
-import com.khmarigou.weekdish.domain.recipesearch.RecipeWebSearch
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -32,12 +31,11 @@ class DataStoreAppSettingsRepository(
                 recipeViewMode = preferences[RECIPE_VIEW_MODE]
                     ?.let { runCatching { RecipeViewMode.valueOf(it) }.getOrNull() }
                     ?: defaults.recipeViewMode,
-                // Absent key means "never edited": the defaults of the current app language. An empty value
-                // means the user removed every site.
-                recipeSearchSites = preferences[RECIPE_SEARCH_SITES]
+                // Absent key means "never edited" (defaults of the app language); an empty value means the user
+                // removed every site.
+                customRecipeSearchSites = preferences[RECIPE_SEARCH_SITES]
                     ?.split(SITES_SEPARATOR)
                     ?.filter { it.isNotBlank() }
-                    ?: RecipeWebSearch.defaultSites()
             )
         }
         .distinctUntilChanged()

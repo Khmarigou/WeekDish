@@ -41,7 +41,7 @@ class RecipeWebSearchViewModel(
 
     init {
         viewModelScope.launch {
-            val sites = settingsRepository.observeSettings().first().recipeSearchSites
+            val sites = settingsRepository.observeSettings().first().recipeSearchSites()
             _uiState.update { it.copy(searchUrl = RecipeWebSearch.buildSearchUrl(query, sites)) }
         }
     }

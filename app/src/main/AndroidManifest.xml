@@ -16,6 +16,7 @@
         android:theme="@style/Theme.WeekDish">
         <activity
             android:name=".MainActivity"
+            android:configChanges="locale|layoutDirection"
             android:exported="true"
             android:theme="@style/Theme.WeekDish"
             android:windowSoftInputMode="adjustResize">
