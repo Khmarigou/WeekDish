@@ -12,6 +12,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.SKELETON_TAG
 import com.khmarigou.weekdish.core.units.MeasurementUnit
+import com.khmarigou.weekdish.domain.model.Ingredient
+import com.khmarigou.weekdish.domain.model.PantryItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -65,6 +67,7 @@ class PantryScreenUiTest {
             WeekDishTheme {
                 PantryScreenContent(
                     uiState = PantryUiState(isLoading = true),
+                    onSearchQueryChange = {},
                     onAddClick = {},
                     onItemClick = {},
                     onEditorTextChange = {},
@@ -78,5 +81,29 @@ class PantryScreenUiTest {
 
         assertTrue(composeRule.onAllNodesWithTag(SKELETON_TAG).fetchSemanticsNodes().isNotEmpty())
         composeRule.onNodeWithText("Garde-manger vide").assertDoesNotExist()
+    }
+
+    @Test
+    fun `search filters the pantry and shows a message when nothing matches`() {
+        val repository = FakePantryRepository(
+            listOf(
+                PantryItem(id = 1L, ingredient = Ingredient(name = "Pâtes"), quantity = 500.0, unit = MeasurementUnit.GRAM),
+                PantryItem(id = 2L, ingredient = Ingredient(name = "Riz"), quantity = 1.0, unit = MeasurementUnit.KILOGRAM)
+            )
+        )
+        val viewModel = PantryViewModel(repository)
+        composeRule.setContent {
+            WeekDishTheme {
+                PantryScreen(viewModel = viewModel)
+            }
+        }
+
+        composeRule.onNode(hasSetTextAction()).performTextInput("pates")
+        composeRule.onNodeWithText("Pâtes").assertIsDisplayed()
+        composeRule.onNodeWithText("Riz").assertDoesNotExist()
+
+        composeRule.onNodeWithContentDescription("Effacer la recherche").performClick()
+        composeRule.onNode(hasSetTextAction()).performTextInput("chocolat")
+        composeRule.onNodeWithText("Aucun produit trouvé").assertIsDisplayed()
     }
 }

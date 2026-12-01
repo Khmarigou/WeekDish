@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.khmarigou.weekdish.core.units.IngredientParser
 import com.khmarigou.weekdish.domain.model.Ingredient
 import com.khmarigou.weekdish.domain.model.PantryItem
+import com.khmarigou.weekdish.domain.model.normalizeIngredientName
 import com.khmarigou.weekdish.domain.repository.PantryRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,17 +22,35 @@ class PantryViewModel(
 ) : ViewModel() {
 
     private val editor = MutableStateFlow<PantryEditorState?>(null)
+    private val searchQuery = MutableStateFlow("")
 
     val uiState: StateFlow<PantryUiState> = combine(
         pantryRepository.observePantry(),
+        searchQuery,
         editor
-    ) { items, editorState ->
-        PantryUiState(isLoading = false, items = items, editor = editorState)
+    ) { items, query, editorState ->
+        val normalizedQuery = normalizeIngredientName(query)
+        val visibleItems = if (normalizedQuery.isEmpty()) {
+            items
+        } else {
+            items.filter { normalizeIngredientName(it.ingredient.name).contains(normalizedQuery) }
+        }
+        PantryUiState(
+            isLoading = false,
+            items = visibleItems,
+            hasAnyItems = items.isNotEmpty(),
+            searchQuery = query,
+            editor = editorState
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = PantryUiState()
     )
+
+    fun onSearchQueryChange(query: String) {
+        searchQuery.value = query
+    }
 
     fun onAddClick() {
         editor.value = PantryEditorState()

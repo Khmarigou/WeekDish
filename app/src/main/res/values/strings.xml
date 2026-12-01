@@ -196,6 +196,10 @@
 
     <string name="pantry_empty_title">Garde-manger vide</string>
     <string name="pantry_empty_subtitle">Suivez ici les produits disponibles dans votre cuisine.</string>
+    <string name="pantry_search_placeholder">Rechercher un produit…</string>
+    <string name="pantry_search_clear_cd">Effacer la recherche</string>
+    <string name="pantry_search_empty_title">Aucun produit trouvé</string>
+    <string name="pantry_search_empty_subtitle">Essayez un autre mot ou ajoutez ce produit au stock.</string>
     <string name="pantry_add_cd">Ajouter un produit au stock</string>
     <string name="pantry_editor_title_add">Ajouter au stock</string>
     <string name="pantry_editor_title_edit">Modifier le produit</string>

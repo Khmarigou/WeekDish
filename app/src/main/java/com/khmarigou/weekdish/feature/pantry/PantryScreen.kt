@@ -23,6 +23,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Kitchen
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -80,6 +82,7 @@ fun PantryScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     PantryScreenContent(
         uiState = uiState,
+        onSearchQueryChange = viewModel::onSearchQueryChange,
         onAddClick = viewModel::onAddClick,
         onItemClick = viewModel::onItemClick,
         onEditorTextChange = viewModel::onEditorTextChange,
@@ -95,6 +98,7 @@ fun PantryScreen(
 @Composable
 fun PantryScreenContent(
     uiState: PantryUiState,
+    onSearchQueryChange: (String) -> Unit,
     onAddClick: () -> Unit,
     onItemClick: (PantryItem) -> Unit,
     onEditorTextChange: (String) -> Unit,
@@ -105,40 +109,57 @@ fun PantryScreenContent(
     modifier: Modifier = Modifier
 ) {
     Box(modifier = modifier.fillMaxSize()) {
-        val content = when {
-            uiState.isLoading -> PantryContent.LOADING
-            uiState.items.isEmpty() -> PantryContent.EMPTY
-            else -> PantryContent.LIST
-        }
-        AnimatedContent(
-            targetState = content,
-            transitionSpec = { ListMotion.sequencedFade },
-            label = "pantryContent"
-        ) { target ->
-            when (target) {
-                PantryContent.LOADING -> ListSkeleton(
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp)
+        Column(modifier = Modifier.fillMaxSize()) {
+            if (uiState.hasAnyItems || uiState.searchQuery.isNotEmpty()) {
+                PantrySearchField(
+                    query = uiState.searchQuery,
+                    onQueryChange = onSearchQueryChange,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 10.dp)
                 )
-                PantryContent.EMPTY -> EmptyTabContent(
-                    icon = Icons.Outlined.Kitchen,
-                    title = stringResource(R.string.pantry_empty_title),
-                    subtitle = stringResource(R.string.pantry_empty_subtitle)
-                )
-                PantryContent.LIST -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(uiState.items, key = { it.id }) { item ->
-                        PantryItemRow(
-                            item = item,
-                            onClick = { onItemClick(item) },
-                            modifier = Modifier.animateItem(
-                                fadeInSpec = ListMotion.fade(),
-                                placementSpec = ListMotion.placement(),
-                                fadeOutSpec = ListMotion.fade()
+            }
+            val content = when {
+                uiState.isLoading -> PantryContent.LOADING
+                !uiState.hasAnyItems -> PantryContent.EMPTY
+                uiState.items.isEmpty() -> PantryContent.NO_RESULTS
+                else -> PantryContent.LIST
+            }
+            AnimatedContent(
+                targetState = content,
+                transitionSpec = { ListMotion.sequencedFade },
+                label = "pantryContent"
+            ) { target ->
+                when (target) {
+                    PantryContent.LOADING -> ListSkeleton(
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp)
+                    )
+                    PantryContent.EMPTY -> EmptyTabContent(
+                        icon = Icons.Outlined.Kitchen,
+                        title = stringResource(R.string.pantry_empty_title),
+                        subtitle = stringResource(R.string.pantry_empty_subtitle)
+                    )
+                    PantryContent.NO_RESULTS -> EmptyTabContent(
+                        icon = Icons.Outlined.SearchOff,
+                        title = stringResource(R.string.pantry_search_empty_title),
+                        subtitle = stringResource(R.string.pantry_search_empty_subtitle)
+                    )
+                    PantryContent.LIST -> LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(uiState.items, key = { it.id }) { item ->
+                            PantryItemRow(
+                                item = item,
+                                onClick = { onItemClick(item) },
+                                modifier = Modifier.animateItem(
+                                    fadeInSpec = ListMotion.fade(),
+                                    placementSpec = ListMotion.placement(),
+                                    fadeOutSpec = ListMotion.fade()
+                                )
                             )
-                        )
+                        }
                     }
                 }
             }
@@ -179,7 +200,37 @@ fun PantryScreenContent(
     }
 }
 
-private enum class PantryContent { LOADING, EMPTY, LIST }
+private enum class PantryContent { LOADING, EMPTY, NO_RESULTS, LIST }
+
+@Composable
+private fun PantrySearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    SoftTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        placeholder = stringResource(R.string.pantry_search_placeholder),
+        leadingIcon = {
+            Icon(imageVector = Icons.Outlined.Search, contentDescription = null)
+        },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(
+                        imageVector = Icons.Outlined.Clear,
+                        contentDescription = stringResource(R.string.pantry_search_clear_cd)
+                    )
+                }
+            }
+        },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        shape = CircleShape,
+        modifier = modifier
+    )
+}
 
 @Composable
 private fun PantryItemRow(
@@ -393,7 +444,8 @@ private val previewItems = listOf(
 private fun PantryScreenPreview() {
     WeekDishTheme {
         PantryScreenContent(
-            uiState = PantryUiState(isLoading = false, items = previewItems),
+            uiState = PantryUiState(isLoading = false, items = previewItems, hasAnyItems = true),
+            onSearchQueryChange = {},
             onAddClick = {},
             onItemClick = {},
             onEditorTextChange = {},
@@ -411,6 +463,25 @@ private fun PantryEmptyPreview() {
     WeekDishTheme {
         PantryScreenContent(
             uiState = PantryUiState(isLoading = false),
+            onSearchQueryChange = {},
+            onAddClick = {},
+            onItemClick = {},
+            onEditorTextChange = {},
+            onExpiryDateChange = {},
+            onDismissEditor = {},
+            onSave = {},
+            onDelete = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PantryNoResultsPreview() {
+    WeekDishTheme {
+        PantryScreenContent(
+            uiState = PantryUiState(isLoading = false, hasAnyItems = true, searchQuery = "chocolat"),
+            onSearchQueryChange = {},
             onAddClick = {},
             onItemClick = {},
             onEditorTextChange = {},

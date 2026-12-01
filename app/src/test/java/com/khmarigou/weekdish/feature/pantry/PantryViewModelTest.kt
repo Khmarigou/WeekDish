@@ -154,4 +154,32 @@ class PantryViewModelTest {
         advanceUntilIdle()
         assertNull(viewModel.uiState.value.editor)
     }
+
+    @Test
+    fun `search ignores case and accents and keeps the full pantry count`() = runTest {
+        val repository = FakePantryRepository(
+            listOf(
+                PantryItem(id = 1L, ingredient = Ingredient(name = "Crème fraîche"), quantity = 20.0, unit = MeasurementUnit.CENTILITER),
+                PantryItem(id = 2L, ingredient = Ingredient(name = "Farine"), quantity = 1.0, unit = MeasurementUnit.KILOGRAM)
+            )
+        )
+        val viewModel = PantryViewModel(repository)
+        viewModel.uiState.launchIn(backgroundScope)
+
+        viewModel.onSearchQueryChange("  CREME ")
+        advanceUntilIdle()
+        var state = viewModel.uiState.value
+        assertEquals(listOf(1L), state.items.map { it.id })
+        assertTrue(state.hasAnyItems)
+
+        viewModel.onSearchQueryChange("chocolat")
+        advanceUntilIdle()
+        state = viewModel.uiState.value
+        assertTrue(state.items.isEmpty())
+        assertTrue(state.hasAnyItems)
+
+        viewModel.onSearchQueryChange("")
+        advanceUntilIdle()
+        assertEquals(2, viewModel.uiState.value.items.size)
+    }
 }

@@ -6,7 +6,10 @@ import java.time.LocalDate
 
 data class PantryUiState(
     val isLoading: Boolean = true,
+    /** Items matching [searchQuery]; the whole pantry when the query is blank. */
     val items: List<PantryItem> = emptyList(),
+    val hasAnyItems: Boolean = false,
+    val searchQuery: String = "",
     val editor: PantryEditorState? = null
 )
 
