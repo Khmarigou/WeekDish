@@ -89,18 +89,45 @@
 
     <string name="unit_gram">g</string>
     <string name="unit_kilogram">kg</string>
+    <string name="unit_ounce">oz</string>
+    <string name="unit_pound">lb</string>
+    <plurals name="unit_cup">
+        <item quantity="one">cup</item>
+        <item quantity="other">cups</item>
+    </plurals>
     <string name="unit_milliliter">ml</string>
     <string name="unit_centiliter">cl</string>
     <string name="unit_liter">l</string>
     <string name="unit_teaspoon">tsp</string>
     <string name="unit_tablespoon">tbsp</string>
-    <string name="unit_piece">piece</string>
-    <string name="unit_clove">clove</string>
-    <string name="unit_slice">slice</string>
-    <string name="unit_bunch">bunch</string>
-    <string name="unit_can">can</string>
-    <string name="unit_sachet">packet</string>
-    <string name="unit_pinch">pinch</string>
+    <plurals name="unit_piece">
+        <item quantity="one">piece</item>
+        <item quantity="other">pieces</item>
+    </plurals>
+    <plurals name="unit_clove">
+        <item quantity="one">clove</item>
+        <item quantity="other">cloves</item>
+    </plurals>
+    <plurals name="unit_slice">
+        <item quantity="one">slice</item>
+        <item quantity="other">slices</item>
+    </plurals>
+    <plurals name="unit_bunch">
+        <item quantity="one">bunch</item>
+        <item quantity="other">bunches</item>
+    </plurals>
+    <plurals name="unit_can">
+        <item quantity="one">can</item>
+        <item quantity="other">cans</item>
+    </plurals>
+    <plurals name="unit_sachet">
+        <item quantity="one">packet</item>
+        <item quantity="other">packets</item>
+    </plurals>
+    <plurals name="unit_pinch">
+        <item quantity="one">pinch</item>
+        <item quantity="other">pinches</item>
+    </plurals>
     <string name="unit_none">No unit</string>
 
     <string name="tag_quick">Quick</string>

@@ -2,6 +2,7 @@ package com.khmarigou.weekdish.core.units
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import java.util.Locale
 import org.junit.Test
 
 class UnitConverterTest {
@@ -60,5 +61,15 @@ class UnitConverterTest {
         assertEquals("1,5", UnitConverter.formatQuantity(1.5))
         assertEquals("1,25", UnitConverter.formatQuantity(1.25))
         assertEquals("", UnitConverter.formatQuantity(null))
+    }
+
+    @Test
+    fun `quantities use the decimal separator of the language and US units convert`() {
+        assertEquals("1.5", UnitConverter.formatQuantity(1.5, Locale.ENGLISH))
+        assertEquals("1,5", UnitConverter.formatQuantity(1.5, Locale.FRENCH))
+        assertEquals(480.0, UnitConverter.convert(2.0, MeasurementUnit.CUP, MeasurementUnit.MILLILITER)!!, 0.001)
+        assertEquals(453.592, UnitConverter.convert(1.0, MeasurementUnit.POUND, MeasurementUnit.GRAM)!!, 0.001)
+        assertEquals(16.0, UnitConverter.convert(1.0, MeasurementUnit.POUND, MeasurementUnit.OUNCE)!!, 0.001)
+        assertEquals(0.33, UnitConverter.scale(1.0, MeasurementUnit.CUP, 3, 1).quantity!!, 0.001)
     }
 }

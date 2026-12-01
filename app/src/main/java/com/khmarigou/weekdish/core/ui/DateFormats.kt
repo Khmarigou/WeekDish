@@ -4,14 +4,13 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// The UI is French-only, so dates follow French formatting regardless of the device language.
-private val appLocale: Locale = Locale.FRANCE
+// Dates follow the app language, read when formatting since the user can change it at any time.
+private fun isEnglish(locale: Locale): Boolean = locale.language == "en"
 
-private val dayMonthFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", appLocale)
-private val fullDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", appLocale)
+/** "30 novembre" or "November 30" */
+fun LocalDate.formatDayMonth(locale: Locale = Locale.getDefault()): String =
+    DateTimeFormatter.ofPattern(if (isEnglish(locale)) "MMMM d" else "d MMMM", locale).format(this)
 
-/** "30 novembre" */
-fun LocalDate.formatDayMonth(): String = dayMonthFormatter.format(this)
-
-/** "12 déc. 2026" */
-fun LocalDate.formatFullDate(): String = fullDateFormatter.format(this)
+/** "12 déc. 2026" or "Dec 12, 2026" */
+fun LocalDate.formatFullDate(locale: Locale = Locale.getDefault()): String =
+    DateTimeFormatter.ofPattern(if (isEnglish(locale)) "MMM d, yyyy" else "d MMM yyyy", locale).format(this)

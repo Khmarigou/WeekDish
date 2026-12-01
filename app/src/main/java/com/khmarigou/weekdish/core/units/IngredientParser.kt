@@ -1,5 +1,7 @@
 package com.khmarigou.weekdish.core.units
 
+import java.util.Locale
+
 data class ParsedIngredient(
     val name: String,
     val quantity: Double?,
@@ -12,14 +14,17 @@ data class ParsedAmount(val quantity: Double, val unit: MeasurementUnit?)
 
 /**
  * Pure Kotlin parser extracting optional quantity, measurement unit, ingredient name,
- * and optional parenthetical note from free-form French ingredient lines.
+ * and optional parenthetical note from free-form ingredient lines. It reads French and English whatever
+ * the app language, so a recipe shared between the two still parses.
  */
 object IngredientParser {
 
-    private val leadingBulletRegex = Regex("^\\s*(?:[-•*·]+|\\d+\\)|\\d+\\.)\\s*")
+    // "1." numbers a list, but "1.5" is an English decimal.
+    private val leadingBulletRegex = Regex("^\\s*(?:[-•*·]+|\\d+\\)|\\d+\\.(?!\\d))\\s*")
     private val trailingNoteRegex = Regex("^(.*?)\\s*\\(([^)]+)\\)\\s*$")
+    // Mixed numbers ("1 1/2", "1½") come first, as in English recipes.
     private val leadingNumberRegex = Regex(
-        "^\\s*(\\d+(?:[.,]\\d+)?|\\d+/\\d+|[½¼¾⅓⅔])\\s*(.*)$"
+        "^\\s*(\\d+\\s+\\d+/\\d+|\\d+\\s*[½¼¾⅓⅔]|\\d+(?:[.,]\\d+)?|\\d+/\\d+|[½¼¾⅓⅔])\\s*(.*)$"
     )
 
     private val trailingAmountRegex = Regex(
@@ -37,39 +42,50 @@ object IngredientParser {
         Regex("^c\\.?\\s*[àa]\\.?\\s*c\\.?\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.TEASPOON,
         Regex("^(?:cac|cc)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.TEASPOON,
 
-        Regex("^(?:kilogrammes?|kilos?|kg)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.KILOGRAM,
-        Regex("^(?:grammes?|gr|g)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.GRAM,
-        Regex("^(?:millilitres?|ml)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.MILLILITER,
-        Regex("^(?:centilitres?|cl)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.CENTILITER,
-        Regex("^(?:litres?|l)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.LITER,
+        Regex("^(?:tablespoons?|tbsps?|tbs|tbl)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.TABLESPOON,
+        Regex("^(?:teaspoons?|tsps?)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.TEASPOON,
+        Regex("^(?:cups?|tasses?)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.CUP,
+        Regex("^(?:ounces?|oz)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.OUNCE,
+        Regex("^(?:pounds?|lbs?)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.POUND,
 
-        Regex("^pinc[ée]es?\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.PINCH,
-        Regex("^gousses?\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.CLOVE,
-        Regex("^tranches?\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.SLICE,
-        Regex("^bottes?\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.BUNCH,
-        Regex("^bo[îi]tes?\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.CAN,
-        Regex("^sachets?\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.SACHET,
+        Regex("^(?:kilogrammes?|kilograms?|kilos?|kg)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.KILOGRAM,
+        Regex("^(?:grammes?|grams?|gr|g)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.GRAM,
+        Regex("^(?:millilitres?|milliliters?|ml)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.MILLILITER,
+        Regex("^(?:centilitres?|centiliters?|cl)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.CENTILITER,
+        Regex("^(?:litres?|liters?|l)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.LITER,
+
+        Regex("^(?:pinc[ée]es?|pinch(?:es)?)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.PINCH,
+        Regex("^(?:gousses?|cloves?)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.CLOVE,
+        Regex("^(?:tranches?|slices?)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.SLICE,
+        Regex("^(?:bottes?|bunch(?:es)?)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.BUNCH,
+        Regex("^(?:bo[îi]tes?|cans?|tins?)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.CAN,
+        Regex("^(?:sachets?|packets?)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.SACHET,
         Regex("^pi[èe]ces?\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.PIECE
     )
 
-    private val frenchPrepositionRegex = Regex(
-        "^(?:de\\s+la\\s+|de\\s+l['’]|des\\s+|du\\s+|de\\s+|d['’])",
+    private val prepositionRegex = Regex(
+        "^(?:de\\s+la\\s+|de\\s+l['’]|des\\s+|du\\s+|de\\s+|d['’]|of\\s+)",
         RegexOption.IGNORE_CASE
     )
+
+    /** "une pincée de sel", "a pinch of salt": the article stands for the missing quantity. */
+    private val leadingArticleRegex = Regex("^(?:une?|an?)\\s+", RegexOption.IGNORE_CASE)
 
     fun parseLines(rawText: String): List<ParsedIngredient> =
         rawText.lineSequence()
             .mapNotNull { parseLine(it) }
             .toList()
 
+    /** Writes an ingredient line in the app language ([locale]), which [parseLine] reads back. */
     fun formatLine(
         quantity: Double?,
         unit: MeasurementUnit,
         name: String,
-        note: String? = null
+        note: String? = null,
+        locale: Locale = Locale.getDefault()
     ): String = buildString {
-        val qtyText = UnitConverter.formatQuantity(quantity)
-        val unitToken = unitToken(unit)
+        val qtyText = UnitConverter.formatQuantity(quantity, locale)
+        val unitToken = if (locale.language == "en") englishUnitToken(unit, quantity) else frenchUnitToken(unit)
         if (qtyText.isNotEmpty()) {
             append(qtyText)
             if (unitToken.isNotEmpty()) {
@@ -89,7 +105,7 @@ object IngredientParser {
         }
     }
 
-    private fun unitToken(unit: MeasurementUnit): String = when (unit) {
+    private fun frenchUnitToken(unit: MeasurementUnit): String = when (unit) {
         MeasurementUnit.GRAM -> "g"
         MeasurementUnit.KILOGRAM -> "kg"
         MeasurementUnit.MILLILITER -> "ml"
@@ -104,7 +120,35 @@ object IngredientParser {
         MeasurementUnit.CAN -> "boîte"
         MeasurementUnit.SACHET -> "sachet"
         MeasurementUnit.PINCH -> "pincée"
+        MeasurementUnit.CUP -> "tasse"
+        MeasurementUnit.OUNCE -> "oz"
+        MeasurementUnit.POUND -> "lb"
         MeasurementUnit.NONE -> ""
+    }
+
+    private fun englishUnitToken(unit: MeasurementUnit, quantity: Double?): String {
+        val plural = quantity != null && quantity > 1.0
+        fun noun(singular: String, pluralForm: String = singular + "s") = if (plural) pluralForm else singular
+        return when (unit) {
+            MeasurementUnit.GRAM -> "g"
+            MeasurementUnit.KILOGRAM -> "kg"
+            MeasurementUnit.MILLILITER -> "ml"
+            MeasurementUnit.CENTILITER -> "cl"
+            MeasurementUnit.LITER -> "l"
+            MeasurementUnit.TEASPOON -> "tsp"
+            MeasurementUnit.TABLESPOON -> "tbsp"
+            MeasurementUnit.CUP -> noun("cup")
+            MeasurementUnit.OUNCE -> "oz"
+            MeasurementUnit.POUND -> "lb"
+            MeasurementUnit.PIECE -> ""
+            MeasurementUnit.CLOVE -> noun("clove")
+            MeasurementUnit.SLICE -> noun("slice")
+            MeasurementUnit.BUNCH -> noun("bunch", "bunches")
+            MeasurementUnit.CAN -> noun("can")
+            MeasurementUnit.SACHET -> noun("packet")
+            MeasurementUnit.PINCH -> noun("pinch", "pinches")
+            MeasurementUnit.NONE -> ""
+        }
     }
 
     fun parseLine(rawLine: String): ParsedIngredient? {
@@ -155,8 +199,8 @@ object IngredientParser {
             )
         }
 
-        // Handle unit without numeric quantity (e.g. "pincée de sel")
-        val (unitWithoutQty, afterUnit) = extractUnit(body)
+        // Handle unit without numeric quantity (e.g. "pincée de sel", "a pinch of salt")
+        val (unitWithoutQty, afterUnit) = extractUnit(body.replace(leadingArticleRegex, ""))
         if (unitWithoutQty != null) {
             val strippedName = stripPreposition(afterUnit)
             if (strippedName.isNotEmpty()) {
@@ -214,9 +258,21 @@ object IngredientParser {
     }
 
     private fun stripPreposition(text: String): String =
-        text.replace(frenchPrepositionRegex, "").trim()
+        text.replace(prepositionRegex, "").trim()
 
-    private fun parseQuantityToken(token: String): Double? = when (token) {
+    private fun parseQuantityToken(token: String): Double? {
+        val mixed = mixedNumberRegex.matchEntire(token.trim())
+        if (mixed != null) {
+            val whole = mixed.groupValues[1].toDoubleOrNull() ?: return null
+            val fraction = parseSimpleQuantity(mixed.groupValues[2]) ?: return null
+            return whole + fraction
+        }
+        return parseSimpleQuantity(token)
+    }
+
+    private val mixedNumberRegex = Regex("^(\\d+)\\s*(\\d+/\\d+|[½¼¾⅓⅔])$")
+
+    private fun parseSimpleQuantity(token: String): Double? = when (token) {
         "½" -> 0.5
         "¼" -> 0.25
         "¾" -> 0.75

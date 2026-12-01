@@ -44,6 +44,11 @@ android {
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // Quantities and dates follow the default locale: tests expect French unless they say otherwise.
+        unitTests.all {
+            it.systemProperty("user.language", "fr")
+            it.systemProperty("user.country", "FR")
+        }
     }
     sourceSets {
         getByName("debug").assets.directories.add("$projectDir/schemas")
