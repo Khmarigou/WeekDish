@@ -183,7 +183,7 @@ class PantryScreenUiTest {
     }
 
     @Test
-    @Config(sdk = [34], qualifiers = "w1200dp-h800dp")
+    @Config(sdk = [34], qualifiers = "fr-w1200dp-h800dp")
     fun `on a wide screen the editor opens in a pane next to the list`() {
         val flour = PantryItem(id = 1L, ingredient = Ingredient(name = "farine"), quantity = 500.0, unit = MeasurementUnit.GRAM)
         var uiState by mutableStateOf(PantryUiState(isLoading = false, items = listOf(flour), hasAnyItems = true))

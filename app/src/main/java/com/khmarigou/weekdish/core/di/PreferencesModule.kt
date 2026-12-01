@@ -10,6 +10,8 @@ import com.khmarigou.weekdish.data.preferences.DataStoreAppSettingsRepository
 import com.khmarigou.weekdish.data.preferences.DataStorePlannerPreferencesRepository
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
 import com.khmarigou.weekdish.domain.repository.PlannerPreferencesRepository
+import com.khmarigou.weekdish.data.locale.AppCompatLanguageRepository
+import com.khmarigou.weekdish.domain.repository.AppLanguageRepository
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
@@ -21,5 +23,6 @@ val preferencesModule = module {
     }
     single<PlannerPreferencesRepository> { DataStorePlannerPreferencesRepository(dataStore = get()) }
     single<AppSettingsRepository> { DataStoreAppSettingsRepository(dataStore = get()) }
+    single<AppLanguageRepository> { AppCompatLanguageRepository() }
     single<DonationReminderRepository> { DataStoreDonationReminderRepository(dataStore = get()) }
 }

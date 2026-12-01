@@ -3,6 +3,8 @@ package com.khmarigou.weekdish.feature.settings
 import com.khmarigou.weekdish.data.backup.BackupFileGateway
 import com.khmarigou.weekdish.domain.model.ThemeMode
 import com.khmarigou.weekdish.domain.recipesearch.RecipeWebSearch
+import com.khmarigou.weekdish.domain.repository.AppLanguage
+import com.khmarigou.weekdish.domain.repository.AppLanguageRepository
 import com.khmarigou.weekdish.domain.repository.BackupRepository
 import com.khmarigou.weekdish.domain.repository.InvalidBackupException
 import io.mockk.coEvery
@@ -39,6 +41,13 @@ class SettingsViewModelTest {
     private val settings = FakeAppSettingsRepository()
     private val backupRepository = mockk<BackupRepository>(relaxUnitFun = true)
     private val gateway = mockk<BackupFileGateway>(relaxUnitFun = true)
+    private val languageRepository = object : AppLanguageRepository {
+        var selected = AppLanguage.SYSTEM
+        override fun selectedLanguage() = selected
+        override fun selectLanguage(language: AppLanguage) {
+            selected = language
+        }
+    }
 
     @Before
     fun setUp() {
@@ -55,7 +64,8 @@ class SettingsViewModelTest {
             settingsRepository = settings,
             backupRepository = backupRepository,
             backupFileGateway = gateway,
-            clock = Clock.fixed(Instant.parse("2026-12-02T10:00:00Z"), ZoneOffset.UTC)
+            clock = Clock.fixed(Instant.parse("2026-12-02T10:00:00Z"), ZoneOffset.UTC),
+            languageRepository = languageRepository
         )
         viewModel.uiState.launchIn(backgroundScope)
         advanceUntilIdle()
@@ -90,7 +100,7 @@ class SettingsViewModelTest {
             secondArg<suspend (OutputStream) -> Unit>().invoke(output)
         }
         val viewModel = createViewModel()
-        assertEquals("weekdish-sauvegarde-2026-12-02.zip", viewModel.exportFileName())
+        assertEquals("weekdish-sauvegarde-2026-12-02.zip", viewModel.exportFileName("weekdish-sauvegarde"))
 
         viewModel.onExportTo("content://doc/1")
         advanceUntilIdle()
@@ -175,5 +185,18 @@ class SettingsViewModelTest {
         viewModel.onResetSearchSites()
         advanceUntilIdle()
         assertEquals(RecipeWebSearch.DEFAULT_SITES, sites())
+    }
+
+    @Test
+    fun `language starts from the saved choice and applies a new one`() = runTest {
+        languageRepository.selected = AppLanguage.FRENCH
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        assertEquals(AppLanguage.FRENCH, viewModel.uiState.value.language)
+
+        viewModel.onLanguageChange(AppLanguage.ENGLISH)
+        advanceUntilIdle()
+        assertEquals(AppLanguage.ENGLISH, languageRepository.selected)
+        assertEquals(AppLanguage.ENGLISH, viewModel.uiState.value.language)
     }
 }

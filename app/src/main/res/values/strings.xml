@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">WeekDish</string>
+    <string name="app_name" translatable="false">WeekDish</string>
 
     <string name="nav_recipes">Recettes</string>
     <string name="nav_planner">Planning</string>
@@ -242,6 +242,11 @@
     <string name="settings_theme_system">Système</string>
     <string name="settings_theme_light">Clair</string>
     <string name="settings_theme_dark">Sombre</string>
+    <string name="settings_language">Langue</string>
+    <string name="settings_language_system">Système</string>
+    <!-- Each language is named in itself, whatever the app language. -->
+    <string name="settings_language_french" translatable="false">Français</string>
+    <string name="settings_language_english" translatable="false">English</string>
     <string name="settings_dynamic_color">Couleurs Material You</string>
     <string name="settings_dynamic_color_hint">Utiliser les couleurs de votre fond d’écran.</string>
     <string name="settings_section_planner">Planning</string>
@@ -257,6 +262,7 @@
     <string name="settings_search_sites_reset">Rétablir les sites par défaut</string>
     <string name="settings_message_invalid_site">Adresse de site invalide.</string>
     <string name="settings_section_data">Sauvegarde</string>
+    <string name="settings_export_file_prefix">weekdish-sauvegarde</string>
     <string name="settings_backup_hint">Exportez vos recettes avec leurs photos, vos stocks, plannings et listes de courses dans un fichier, puis restaurez-les sur ce téléphone ou un autre.</string>
     <string name="settings_export">Exporter mes données</string>
     <string name="settings_import">Restaurer une sauvegarde</string>

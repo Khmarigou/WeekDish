@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
+import com.khmarigou.weekdish.domain.repository.AppLanguage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -88,5 +89,27 @@ class SettingsScreensUiTest {
         composeRule.onNodeWithText("Texte de présentation détaillé à venir.").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Retour").performClick()
         assertTrue(backClicked)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "en")
+    fun `settings are in English on an English device and offer the language choice`() {
+        var chosen: AppLanguage? = null
+        composeRule.setContent {
+            WeekDishTheme {
+                SettingsScreenContent(
+                    uiState = SettingsUiState(language = AppLanguage.SYSTEM),
+                    actions = SettingsActions(onLanguageChange = { chosen = it }),
+                    isDynamicColorAvailable = true,
+                    appVersion = "1.0"
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Settings").assertIsDisplayed()
+        composeRule.onNodeWithText("Language").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Français").performScrollTo().performClick()
+        assertEquals(AppLanguage.FRENCH, chosen)
+        composeRule.onNodeWithText("Source code on GitHub").performScrollTo().assertIsDisplayed()
     }
 }
