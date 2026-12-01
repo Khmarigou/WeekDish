@@ -43,6 +43,7 @@ import com.khmarigou.weekdish.core.navigation.NavTransitions.exit
 import com.khmarigou.weekdish.core.navigation.NavTransitions.popEnter
 import com.khmarigou.weekdish.core.navigation.NavTransitions.popExit
 import com.khmarigou.weekdish.core.ui.LocalNavAnimatedVisibilityScope
+import com.khmarigou.weekdish.core.theme.ProvideBackgroundContentColor
 import com.khmarigou.weekdish.core.ui.LocalSharedTransitionScope
 import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
 import org.koin.compose.koinInject
@@ -82,36 +83,38 @@ fun WeekDishApp(
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val topLevelPadding = PaddingValues(top = statusBarTop, bottom = bottomBarHeight)
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        SharedTransitionLayout {
-            CompositionLocalProvider(LocalSharedTransitionScope provides this) {
-                WeekDishNavHost(
-                    navController = navController,
-                    topLevelPadding = topLevelPadding,
-                    modifier = Modifier.fillMaxSize()
+    ProvideBackgroundContentColor {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+        ) {
+            SharedTransitionLayout {
+                CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                    WeekDishNavHost(
+                        navController = navController,
+                        topLevelPadding = topLevelPadding,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+
+            AnimatedVisibility(
+                visible = activeTopLevel != null,
+                enter = slideInVertically { it },
+                exit = slideOutVertically { it },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            ) {
+                WeekDishBottomBar(
+                    currentDestination = currentDestination,
+                    onSelectDestination = { destination ->
+                        navController.navigateToTopLevel(destination)
+                    },
+                    modifier = Modifier.onSizeChanged { size ->
+                        bottomBarHeight = with(density) { size.height.toDp() }
+                    }
                 )
             }
-        }
-
-        AnimatedVisibility(
-            visible = activeTopLevel != null,
-            enter = slideInVertically { it },
-            exit = slideOutVertically { it },
-            modifier = Modifier.align(Alignment.BottomCenter)
-        ) {
-            WeekDishBottomBar(
-                currentDestination = currentDestination,
-                onSelectDestination = { destination ->
-                    navController.navigateToTopLevel(destination)
-                },
-                modifier = Modifier.onSizeChanged { size ->
-                    bottomBarHeight = with(density) { size.height.toDp() }
-                }
-            )
         }
     }
 }
