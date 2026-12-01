@@ -1,5 +1,9 @@
 package com.khmarigou.weekdish.feature.pantry
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -176,5 +180,39 @@ class PantryScreenUiTest {
         composeRule.onNodeWithText("Produit et quantité").assertIsDisplayed()
         composeRule.onNodeWithText("Ajouter une quantité").assertDoesNotExist()
         composeRule.onNodeWithText("Ajouter à la liste de courses").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w1200dp-h800dp")
+    fun `on a wide screen the editor opens in a pane next to the list`() {
+        val flour = PantryItem(id = 1L, ingredient = Ingredient(name = "farine"), quantity = 500.0, unit = MeasurementUnit.GRAM)
+        var uiState by mutableStateOf(PantryUiState(isLoading = false, items = listOf(flour), hasAnyItems = true))
+        var dismissed = false
+        composeRule.setContent {
+            WeekDishTheme {
+                PantryScreenContent(
+                    uiState = uiState,
+                    onSearchQueryChange = {},
+                    onAddClick = {},
+                    onItemClick = {},
+                    onEditorTextChange = {},
+                    onExpiryDateChange = {},
+                    onDismissEditor = { dismissed = true },
+                    onSave = {},
+                    onDelete = {},
+                    isTwoPane = true
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(PANTRY_EDITOR_PANE_TAG).assertIsDisplayed()
+        composeRule.onNodeWithText("Choisissez un produit").assertIsDisplayed()
+
+        uiState = uiState.copy(editor = PantryEditorState(editingItemId = 1L, original = flour, text = "500 g farine"))
+        composeRule.onNodeWithText("Modifier le produit").assertIsDisplayed()
+        composeRule.onNodeWithText("farine").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Fermer").performClick()
+        assertTrue(dismissed)
     }
 }

@@ -39,6 +39,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.fillMaxHeight
+import com.khmarigou.weekdish.core.ui.isExpandedWindow
 import androidx.compose.material.icons.outlined.AddShoppingCart
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.FilledTonalButton
@@ -60,6 +63,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -107,7 +111,8 @@ fun PantryScreen(
         onAddToShoppingList = viewModel::onAddToShoppingList,
         onMessageShown = viewModel::onMessageShown,
         onToggleShoppingForm = viewModel::onToggleShoppingForm,
-        onShoppingQuantityTextChange = viewModel::onShoppingQuantityTextChange
+        onShoppingQuantityTextChange = viewModel::onShoppingQuantityTextChange,
+        isTwoPane = isExpandedWindow()
     )
 }
 
@@ -129,7 +134,9 @@ fun PantryScreenContent(
     onAddToShoppingList: () -> Unit = {},
     onMessageShown: () -> Unit = {},
     onToggleShoppingForm: () -> Unit = {},
-    onShoppingQuantityTextChange: (String) -> Unit = {}
+    onShoppingQuantityTextChange: (String) -> Unit = {},
+    /** Wide screens: the editor sits in a pane next to the list instead of a bottom sheet. */
+    isTwoPane: Boolean = false
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val messageText = when (val message = uiState.message) {
@@ -148,86 +155,122 @@ fun PantryScreenContent(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            if (uiState.hasAnyItems || uiState.searchQuery.isNotEmpty()) {
-                PantrySearchField(
-                    query = uiState.searchQuery,
-                    onQueryChange = onSearchQueryChange,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 10.dp)
-                )
-            }
-            val content = when {
-                uiState.isLoading -> PantryContent.LOADING
-                !uiState.hasAnyItems -> PantryContent.EMPTY
-                uiState.items.isEmpty() -> PantryContent.NO_RESULTS
-                else -> PantryContent.LIST
-            }
-            AnimatedContent(
-                targetState = content,
-                transitionSpec = { ListMotion.sequencedFade },
-                label = "pantryContent"
-            ) { target ->
-                when (target) {
-                    PantryContent.LOADING -> ListSkeleton(
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp)
+    val editor = uiState.editor
+    Row(
+        modifier = modifier.fillMaxSize(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (uiState.hasAnyItems || uiState.searchQuery.isNotEmpty()) {
+                    PantrySearchField(
+                        query = uiState.searchQuery,
+                        onQueryChange = onSearchQueryChange,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, top = 10.dp)
                     )
-                    PantryContent.EMPTY -> EmptyTabContent(
-                        icon = Icons.Outlined.Kitchen,
-                        title = stringResource(R.string.pantry_empty_title),
-                        subtitle = stringResource(R.string.pantry_empty_subtitle)
-                    )
-                    PantryContent.NO_RESULTS -> EmptyTabContent(
-                        icon = Icons.Outlined.SearchOff,
-                        title = stringResource(R.string.pantry_search_empty_title),
-                        subtitle = stringResource(R.string.pantry_search_empty_subtitle)
-                    )
-                    PantryContent.LIST -> LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(uiState.items, key = { it.id }) { item ->
-                            PantryItemRow(
-                                item = item,
-                                onClick = { onItemClick(item) },
-                                modifier = Modifier.animateItem(
-                                    fadeInSpec = ListMotion.fade(),
-                                    placementSpec = ListMotion.placement(),
-                                    fadeOutSpec = ListMotion.fade()
+                }
+                val content = when {
+                    uiState.isLoading -> PantryContent.LOADING
+                    !uiState.hasAnyItems -> PantryContent.EMPTY
+                    uiState.items.isEmpty() -> PantryContent.NO_RESULTS
+                    else -> PantryContent.LIST
+                }
+                AnimatedContent(
+                    targetState = content,
+                    transitionSpec = { ListMotion.sequencedFade },
+                    label = "pantryContent"
+                ) { target ->
+                    when (target) {
+                        PantryContent.LOADING -> ListSkeleton(
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp)
+                        )
+                        PantryContent.EMPTY -> EmptyTabContent(
+                            icon = Icons.Outlined.Kitchen,
+                            title = stringResource(R.string.pantry_empty_title),
+                            subtitle = stringResource(R.string.pantry_empty_subtitle)
+                        )
+                        PantryContent.NO_RESULTS -> EmptyTabContent(
+                            icon = Icons.Outlined.SearchOff,
+                            title = stringResource(R.string.pantry_search_empty_title),
+                            subtitle = stringResource(R.string.pantry_search_empty_subtitle)
+                        )
+                        PantryContent.LIST -> LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(uiState.items, key = { it.id }) { item ->
+                                PantryItemRow(
+                                    item = item,
+                                    selected = isTwoPane && item.id == editor?.editingItemId,
+                                    onClick = { onItemClick(item) },
+                                    modifier = Modifier.animateItem(
+                                        fadeInSpec = ListMotion.fade(),
+                                        placementSpec = ListMotion.placement(),
+                                        fadeOutSpec = ListMotion.fade()
+                                    )
                                 )
-                            )
+                            }
                         }
                     }
                 }
             }
-        }
 
-        FloatingActionButton(
-            onClick = onAddClick,
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Add,
-                contentDescription = stringResource(R.string.pantry_add_cd)
+            FloatingActionButton(
+                onClick = onAddClick,
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = stringResource(R.string.pantry_add_cd)
+                )
+            }
+
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 16.dp, end = 16.dp, bottom = 88.dp)
             )
         }
-
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(start = 16.dp, end = 16.dp, bottom = 88.dp)
-        )
+        if (isTwoPane) {
+            PantryEditorPane(
+                editor = editor,
+                onDismiss = onDismissEditor,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .padding(top = 10.dp, end = 16.dp, bottom = 16.dp)
+            ) { current ->
+                PantryEditorContent(
+                    editor = current,
+                    onTextChange = onEditorTextChange,
+                    onExpiryDateChange = onExpiryDateChange,
+                    onSave = onSave,
+                    onDelete = onDelete,
+                    onAddQuantityTextChange = onAddQuantityTextChange,
+                    onAddQuantity = onAddQuantity,
+                    onAddToShoppingList = onAddToShoppingList,
+                    onToggleShoppingForm = onToggleShoppingForm,
+                    onShoppingQuantityTextChange = onShoppingQuantityTextChange,
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .imePadding()
+                )
+            }
+        }
     }
 
-    val editor = uiState.editor
-    if (editor != null) {
+    if (editor != null && !isTwoPane) {
         ModalBottomSheet(
             onDismissRequest = onDismissEditor,
             sheetState = rememberBottomSheetState(
@@ -253,6 +296,54 @@ fun PantryScreenContent(
 }
 
 private enum class PantryContent { LOADING, EMPTY, NO_RESULTS, LIST }
+
+const val PANTRY_EDITOR_PANE_TAG = "pantry_editor_pane"
+
+/** Editor pane next to the list on wide screens; shows a hint until a product is chosen or added. */
+@Composable
+private fun PantryEditorPane(
+    editor: PantryEditorState?,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (PantryEditorState) -> Unit
+) {
+    BackHandler(enabled = editor != null, onBack = onDismiss)
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = modifier.testTag(PANTRY_EDITOR_PANE_TAG)
+    ) {
+        // Keyed by item: another product fades in, while typing updates the editor in place.
+        AnimatedContent(
+            targetState = editor,
+            contentKey = { it?.editingItemId ?: if (it == null) PANE_EMPTY_KEY else PANE_NEW_ITEM_KEY },
+            transitionSpec = { ListMotion.sequencedFade },
+            label = "pantryEditorPane"
+        ) { current ->
+            if (current == null) {
+                EmptyTabContent(
+                    icon = Icons.Outlined.Kitchen,
+                    title = stringResource(R.string.pantry_pane_empty_title),
+                    subtitle = stringResource(R.string.pantry_pane_empty_subtitle),
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    content(current)
+                    IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd)) {
+                        Icon(
+                            imageVector = Icons.Outlined.Clear,
+                            contentDescription = stringResource(R.string.pantry_pane_close_cd)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private const val PANE_EMPTY_KEY = -1L
+private const val PANE_NEW_ITEM_KEY = -2L
 
 @Composable
 private fun PantrySearchField(
@@ -288,7 +379,8 @@ private fun PantrySearchField(
 private fun PantryItemRow(
     item: PantryItem,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    selected: Boolean = false
 ) {
     val measure = formatIngredientMeasure(
         quantity = item.quantity,
@@ -296,9 +388,10 @@ private fun PantryItemRow(
         unitLabel = stringResource(item.unit.labelRes())
     )
     Surface(
+        selected = selected,
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)

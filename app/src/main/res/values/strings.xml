@@ -202,6 +202,9 @@
 
     <string name="pantry_empty_title">Garde-manger vide</string>
     <string name="pantry_empty_subtitle">Suivez ici les produits disponibles dans votre cuisine.</string>
+    <string name="pantry_pane_empty_title">Choisissez un produit</string>
+    <string name="pantry_pane_empty_subtitle">Touchez un produit pour le modifier, ou + pour en ajouter un.</string>
+    <string name="pantry_pane_close_cd">Fermer</string>
     <string name="pantry_editor_field_label">Produit et quantité</string>
     <string name="pantry_add_quantity_label">Ajouter une quantité</string>
     <string name="pantry_add_quantity_placeholder">Ex. 500 g ou 2</string>

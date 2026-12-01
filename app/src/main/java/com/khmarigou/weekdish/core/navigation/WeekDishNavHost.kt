@@ -283,7 +283,9 @@ fun WeekDishNavHost(
             TopLevelScreen(topLevelPadding, maxContentWidth = ContentWidth.List) { ShoppingScreen() }
         }
         composable<PantryRoute> {
-            TopLevelScreen(topLevelPadding, maxContentWidth = ContentWidth.List) { PantryScreen() }
+            // Two panes on wide screens use the whole width; otherwise the list keeps a readable width.
+            val pantryWidth = if (isExpandedWindow()) Dp.Unspecified else ContentWidth.List
+            TopLevelScreen(topLevelPadding, maxContentWidth = pantryWidth) { PantryScreen() }
         }
         composable<SettingsRoute> {
             SettingsScreen(
