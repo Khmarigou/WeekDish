@@ -336,15 +336,6 @@ fun SettingsScreenContent(
                     text = stringResource(R.string.settings_about_title, appVersion),
                     style = MaterialTheme.typography.titleMedium
                 )
-                Text(
-                    text = stringResource(R.string.settings_about_author),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Text(
-                    text = stringResource(R.string.settings_about_free),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
                 TextButton(onClick = actions.onAboutClick) {
                     Text(stringResource(R.string.settings_about_more))
                 }

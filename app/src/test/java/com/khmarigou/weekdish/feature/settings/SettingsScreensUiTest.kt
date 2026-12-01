@@ -35,12 +35,15 @@ class SettingsScreensUiTest {
             }
         }
 
+        // The settings only show the name and version; the rest lives on the About page.
+        composeRule.onNodeWithText("WeekDish 1.0").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Luca Policastro", substring = true).assertDoesNotExist()
         composeRule.onNodeWithText("En savoir plus").performScrollTo().performClick()
         assertTrue(aboutOpened)
     }
 
     @Test
-    fun `about page shows version, author and details, and goes back`() {
+    fun `about page shows version, author and privacy, and goes back`() {
         var backClicked = false
         composeRule.setContent {
             WeekDishTheme {
@@ -49,8 +52,11 @@ class SettingsScreensUiTest {
         }
 
         composeRule.onNodeWithText("WeekDish 1.0").assertIsDisplayed()
+        composeRule.onNodeWithText("Luca Policastro", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Gratuite, sans publicité", substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText("Texte de présentation détaillé à venir.").assertIsDisplayed()
+        composeRule.onNodeWithText("Vie privée").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Aucune donnée n’est collectée", substring = true).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Texte de présentation détaillé à venir.").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Retour").performClick()
         assertTrue(backClicked)
     }
