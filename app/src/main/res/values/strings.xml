@@ -63,6 +63,8 @@
     <string name="recipe_detail_share_cd">Partager la recette</string>
     <string name="recipe_share_chooser">Partager « %1$s »</string>
     <string name="recipe_share_error">Impossible de préparer le partage de la recette.</string>
+    <string name="recipes_pane_empty_title">Choisissez une recette</string>
+    <string name="recipes_pane_empty_subtitle">Sa fiche s’affichera ici.</string>
     <string name="recipes_add_import_file">Importer un fichier de recette</string>
     <string name="recipes_import_file_error">Ce fichier n’est pas une recette WeekDish valide.</string>
     <string name="recipe_edit_photo_add">Ajouter une photo</string>

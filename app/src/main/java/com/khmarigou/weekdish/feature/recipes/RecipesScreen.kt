@@ -3,6 +3,8 @@ package com.khmarigou.weekdish.feature.recipes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,6 +80,7 @@ import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.EmptyTabContent
 import com.khmarigou.weekdish.core.ui.ListMotion
 import com.khmarigou.weekdish.core.ui.ListSkeleton
+import com.khmarigou.weekdish.core.ui.RecipeGridMinCardWidth
 import com.khmarigou.weekdish.core.ui.RecipeGridSkeleton
 import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
 import com.khmarigou.weekdish.core.ui.SoftTextField
@@ -98,6 +101,7 @@ fun RecipesScreen(
     modifier: Modifier = Modifier,
     onSettingsClick: () -> Unit = {},
     onWebSearch: (String) -> Unit = {},
+    selectedRecipeId: Long? = null,
     viewModel: RecipesViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -126,6 +130,7 @@ fun RecipesScreen(
         onSettingsClick = onSettingsClick,
         onToggleViewMode = viewModel::onToggleViewMode,
         onWebSearch = onWebSearch,
+        selectedRecipeId = selectedRecipeId,
         onImportFileClick = { recipeFileLauncher.launch(arrayOf("*/*")) },
         onFileImportErrorShown = viewModel::onFileImportErrorShown,
         modifier = modifier
@@ -147,6 +152,8 @@ fun RecipesScreenContent(
     onSettingsClick: () -> Unit = {},
     onToggleViewMode: () -> Unit = {},
     onWebSearch: (String) -> Unit = {},
+    /** Recipe shown in the detail pane next to the list, highlighted in it. */
+    selectedRecipeId: Long? = null,
     onImportFileClick: () -> Unit = {},
     onFileImportErrorShown: () -> Unit = {}
 ) {
@@ -279,7 +286,7 @@ fun RecipesScreenContent(
                         )
                     }
                     RecipesContent.GRID -> LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
+                        columns = GridCells.Adaptive(minSize = RecipeGridMinCardWidth),
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
                             start = 16.dp,
@@ -293,6 +300,7 @@ fun RecipesScreenContent(
                         items(uiState.recipes, key = { it.id }) { recipe ->
                             RecipeGridCard(
                                 recipe = recipe,
+                                selected = recipe.id == selectedRecipeId,
                                 onClick = { onRecipeClick(recipe.id) },
                                 modifier = Modifier.animateItem(
                                     fadeInSpec = ListMotion.fade(),
@@ -309,6 +317,7 @@ fun RecipesScreenContent(
                         items(uiState.recipes, key = { it.id }) { recipe ->
                             RecipeListRow(
                                 recipe = recipe,
+                                selected = recipe.id == selectedRecipeId,
                                 onClick = { onRecipeClick(recipe.id) },
                                 modifier = Modifier.animateItem(
                                     fadeInSpec = ListMotion.fade(),
@@ -542,7 +551,8 @@ private fun ImportRecipeDialog(
 private fun RecipeGridCard(
     recipe: Recipe,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    selected: Boolean = false
 ) {
     val cardShape = RoundedCornerShape(24.dp)
     Box(
@@ -551,7 +561,10 @@ private fun RecipeGridCard(
             .fillMaxWidth()
             .aspectRatio(0.82f)
             .clip(cardShape)
-            .clickable(onClick = onClick)
+            .then(
+                if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, cardShape) else Modifier
+            )
+            .selectable(selected = selected, onClick = onClick)
     ) {
         RecipeVisualBackground(
             seed = recipe.id,
@@ -583,14 +596,16 @@ private fun RecipeGridCard(
 private fun RecipeListRow(
     recipe: Recipe,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    selected: Boolean = false
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
+            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .selectable(selected = selected, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

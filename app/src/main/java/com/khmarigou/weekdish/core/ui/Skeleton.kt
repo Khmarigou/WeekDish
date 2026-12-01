@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -73,24 +74,36 @@ fun SkeletonLine(width: Dp, modifier: Modifier = Modifier, height: Dp = 14.dp) {
     SkeletonBlock(modifier = modifier.width(width).height(height), shape = RoundedCornerShape(7.dp))
 }
 
-/** Two-column grid of recipe cards, matching the recipe grid. */
+/** Minimum width of a recipe card: two columns on any phone, more on tablets. */
+val RecipeGridMinCardWidth = 136.dp
+private val RecipeGridSpacing = 12.dp
+private val RecipeGridSidePadding = 16.dp
+
+/** Number of columns [GridCells.Adaptive] gives for [RecipeGridMinCardWidth] in [width]. */
+fun recipeGridColumns(width: Dp): Int {
+    val available = width - RecipeGridSidePadding * 2 + RecipeGridSpacing
+    return (available / (RecipeGridMinCardWidth + RecipeGridSpacing)).toInt().coerceAtLeast(1)
+}
+
+/** Grid of recipe cards with as many columns as the real recipe grid. */
 @Composable
-fun RecipeGridSkeleton(modifier: Modifier = Modifier, cards: Int = 6) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(start = 16.dp, end = 16.dp, top = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        repeat((cards + 1) / 2) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                repeat(2) {
-                    SkeletonBlock(
-                        modifier = Modifier
-                            .weight(1f)
-                            .aspectRatio(0.82f),
-                        shape = RoundedCornerShape(24.dp)
-                    )
+fun RecipeGridSkeleton(modifier: Modifier = Modifier, rows: Int = 3) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val columns = recipeGridColumns(maxWidth)
+        Column(
+            modifier = Modifier.padding(start = RecipeGridSidePadding, end = RecipeGridSidePadding, top = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(RecipeGridSpacing)
+        ) {
+            repeat(rows) {
+                Row(horizontalArrangement = Arrangement.spacedBy(RecipeGridSpacing)) {
+                    repeat(columns) {
+                        SkeletonBlock(
+                            modifier = Modifier
+                                .weight(1f)
+                                .aspectRatio(0.82f),
+                            shape = RoundedCornerShape(24.dp)
+                        )
+                    }
                 }
             }
         }
@@ -143,7 +156,7 @@ fun ListSkeleton(
 private fun SkeletonPreview() {
     WeekDishTheme {
         Column {
-            RecipeGridSkeleton(modifier = Modifier.height(320.dp), cards = 2)
+            RecipeGridSkeleton(modifier = Modifier.height(320.dp), rows = 1)
             ListSkeleton(rows = 3, leadingSize = 48.dp)
         }
     }

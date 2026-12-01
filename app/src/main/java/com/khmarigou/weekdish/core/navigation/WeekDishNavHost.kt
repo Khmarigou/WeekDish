@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
@@ -26,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +54,9 @@ import com.khmarigou.weekdish.core.ui.LocalNavAnimatedVisibilityScope
 import com.khmarigou.weekdish.core.theme.ProvideBackgroundContentColor
 import com.khmarigou.weekdish.core.ui.ContentWidth
 import com.khmarigou.weekdish.core.ui.LocalSharedTransitionScope
+import com.khmarigou.weekdish.core.ui.isExpandedWindow
 import com.khmarigou.weekdish.core.ui.isWideWindow
+import com.khmarigou.weekdish.feature.recipes.RecipesListDetail
 import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
 import org.koin.compose.koinInject
 import com.khmarigou.weekdish.feature.pantry.PantryScreen
@@ -166,7 +170,9 @@ private fun TopLevelScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(padding),
+            .padding(padding)
+            // The padding already covers the system bars: screens inside must not add them again.
+            .consumeWindowInsets(padding),
         contentAlignment = Alignment.TopCenter
     ) {
         // On wide screens lists stay at a readable width instead of stretching.
@@ -201,21 +207,43 @@ fun WeekDishNavHost(
         predictivePopExitTransition = { popExit() }
     ) {
         composable<RecipesRoute> {
+            val isTwoPane = isExpandedWindow()
+            var selectedRecipeId by rememberSaveable { mutableStateOf<Long?>(null) }
             SharedElementsHost {
-                TopLevelScreen(topLevelPadding) {
-                    RecipesScreen(
-                        onRecipeClick = { recipeId ->
-                            navController.navigate(RecipeDetailRoute(recipeId))
-                        },
-                        onAddRecipeClick = {
-                            navController.navigate(RecipeEditRoute())
-                        },
-                        onImportedPreviewClick = {
-                            navController.navigate(RecipeEditRoute(fromImport = true))
-                        },
-                        onSettingsClick = { navController.navigate(SettingsRoute) },
-                        onWebSearch = { query -> navController.navigate(RecipeWebSearchRoute(query)) }
-                    )
+                // Side by side there is no screen change, so no card-to-detail image transition.
+                val visibilityScope = if (isTwoPane) null else LocalNavAnimatedVisibilityScope.current
+                CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides visibilityScope) {
+                    TopLevelScreen(topLevelPadding) {
+                        RecipesListDetail(
+                            isTwoPane = isTwoPane,
+                            selectedRecipeId = selectedRecipeId,
+                            onSelectRecipe = { selectedRecipeId = it },
+                            onOpenRecipe = { recipeId -> navController.navigate(RecipeDetailRoute(recipeId)) },
+                            listPane = { onRecipeClick ->
+                                RecipesScreen(
+                                    onRecipeClick = onRecipeClick,
+                                    onAddRecipeClick = {
+                                        navController.navigate(RecipeEditRoute())
+                                    },
+                                    onImportedPreviewClick = {
+                                        navController.navigate(RecipeEditRoute(fromImport = true))
+                                    },
+                                    onSettingsClick = { navController.navigate(SettingsRoute) },
+                                    onWebSearch = { query -> navController.navigate(RecipeWebSearchRoute(query)) },
+                                    selectedRecipeId = selectedRecipeId.takeIf { isTwoPane }
+                                )
+                            },
+                            detailPane = { recipeId ->
+                                RecipeDetailScreen(
+                                    recipeId = recipeId,
+                                    // Called once the recipe is deleted: the pane goes back to its placeholder.
+                                    onBackClick = { selectedRecipeId = null },
+                                    onEditClick = { id -> navController.navigate(RecipeEditRoute(id)) },
+                                    inPane = true
+                                )
+                            }
+                        )
+                    }
                 }
             }
         }

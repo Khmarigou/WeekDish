@@ -33,3 +33,9 @@ fun Modifier.centeredMaxWidth(max: Dp): Modifier =
 fun isWideWindow(): Boolean =
     currentWindowAdaptiveInfoV2().windowSizeClass
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+
+/** From the "expanded" width class (840 dp: tablets in landscape), where two panes fit side by side. */
+@Composable
+fun isExpandedWindow(): Boolean =
+    currentWindowAdaptiveInfoV2().windowSizeClass
+        .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)

@@ -39,6 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import android.content.ClipData
 import android.content.Intent
@@ -84,6 +85,8 @@ fun RecipeDetailScreen(
     onEditClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
     initialServings: Int = 0,
+    /** Shown next to the recipe list on a tablet: no back arrow, pane background. */
+    inPane: Boolean = false,
     viewModel: RecipeDetailViewModel = koinViewModel(key = "detail_${recipeId}_$initialServings") {
         parametersOf(recipeId, initialServings)
     }
@@ -122,6 +125,7 @@ fun RecipeDetailScreen(
         modifier = modifier,
         recipeId = recipeId,
         onShareClick = viewModel::onShare,
+        inPane = inPane,
         isPreparingShare = share.isPreparing,
         showShareError = share.showError,
         onShareErrorShown = viewModel::onShareErrorShown
@@ -143,6 +147,7 @@ fun RecipeDetailContent(
     /** Known before the recipe loads, so the shared header can take part in the opening transition. */
     recipeId: Long = uiState.recipe?.id ?: 0L,
     onShareClick: () -> Unit = {},
+    inPane: Boolean = false,
     isPreparingShare: Boolean = false,
     showShareError: Boolean = false,
     onShareErrorShown: () -> Unit = {}
@@ -165,16 +170,24 @@ fun RecipeDetailContent(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = if (inPane) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {},
                 navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.recipe_detail_back_cd)
-                        )
+                    if (!inPane) {
+                        IconButton(onClick = onBackClick) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.recipe_detail_back_cd)
+                            )
+                        }
                     }
+                },
+                colors = if (inPane) {
+                    TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                } else {
+                    TopAppBarDefaults.topAppBarColors()
                 },
                 actions = {
                     if (recipe != null) {
