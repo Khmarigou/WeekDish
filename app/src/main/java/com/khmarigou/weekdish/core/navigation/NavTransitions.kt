@@ -19,6 +19,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
  * - top level (navigation bar): fade through, no spatial link between unrelated tabs;
  * - recipe card to detail: the shared image does a container transform, the screens only fade;
  * - every other navigation: forward and backward along the X axis.
+ * The back gesture (predictive back) plays the same pop transitions, driven by the swipe.
  * Fades are sequenced (out, then in) to avoid messy cross-faded frames.
  * Compose follows the system "remove animations" setting, which turns these into instant cuts.
  */

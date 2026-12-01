@@ -147,7 +147,10 @@ fun WeekDishNavHost(
         enterTransition = { enter() },
         exitTransition = { exit() },
         popEnterTransition = { popEnter() },
-        popExitTransition = { popExit() }
+        popExitTransition = { popExit() },
+        // Without these, the back gesture (predictive back) uses the library's scale-out instead.
+        predictivePopEnterTransition = { popEnter() },
+        predictivePopExitTransition = { popExit() }
     ) {
         composable<RecipesRoute> {
             SharedElementsHost {
