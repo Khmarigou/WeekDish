@@ -1,5 +1,8 @@
 package com.khmarigou.weekdish.feature.settings
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -8,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -40,6 +44,31 @@ class SettingsScreensUiTest {
         composeRule.onNodeWithText("Luca Policastro", substring = true).assertDoesNotExist()
         composeRule.onNodeWithText("En savoir plus").performScrollTo().performClick()
         assertTrue(aboutOpened)
+    }
+
+    @Test
+    fun `settings open the source code on GitHub`() {
+        val openedUris = mutableListOf<String>()
+        val uriHandler = object : UriHandler {
+            override fun openUri(uri: String) {
+                openedUris += uri
+            }
+        }
+        composeRule.setContent {
+            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                WeekDishTheme {
+                    SettingsScreenContent(
+                        uiState = SettingsUiState(),
+                        actions = SettingsActions(),
+                        isDynamicColorAvailable = true,
+                        appVersion = "1.0"
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Code source sur GitHub").performScrollTo().performClick()
+        assertEquals(listOf("https://github.com/Khmarigou/WeekDish"), openedUris)
     }
 
     @Test

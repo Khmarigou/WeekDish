@@ -281,6 +281,7 @@
     <string name="settings_about_author">Application conçue et développée par Luca Policastro, pour planifier ses repas de la semaine sans prise de tête.</string>
     <string name="settings_about_free">Gratuite, sans publicité et sans compte.</string>
     <string name="settings_about_more">En savoir plus</string>
+    <string name="settings_source_code">Code source sur GitHub</string>
     <!-- Provisional text: the author will provide the final description. -->
     <string name="about_privacy_title">Vie privée</string>
     <string name="about_privacy_text">Toutes vos données (recettes, photos, plannings, listes de courses et stocks) sont enregistrées sur votre téléphone. Aucune donnée n’est collectée ni envoyée au développeur ou à des tiers : pas de compte, pas de publicité, pas de traceur ni de statistiques d’utilisation. Internet sert seulement à importer ou rechercher une recette, et vos sauvegardes ou partages ne partent que lorsque vous le décidez. Les dons se font sur Ko-fi, en dehors de l’application : WeekDish ne transmet aucune information. Si la sauvegarde Android est activée sur votre téléphone, elle peut aussi copier ces données sur votre propre compte Google.</string>

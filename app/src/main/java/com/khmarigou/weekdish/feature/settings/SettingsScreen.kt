@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.rounded.Add
@@ -56,6 +57,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -354,8 +356,20 @@ fun SettingsScreenContent(
                     text = stringResource(R.string.settings_about_title, appVersion),
                     style = MaterialTheme.typography.titleMedium
                 )
-                TextButton(onClick = actions.onAboutClick) {
-                    Text(stringResource(R.string.settings_about_more))
+                val uriHandler = LocalUriHandler.current
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = actions.onAboutClick) {
+                        Text(stringResource(R.string.settings_about_more))
+                    }
+                    TextButton(onClick = { uriHandler.openUri(SourceCodeLink.URL) }) {
+                        Icon(
+                            imageVector = Icons.Outlined.Code,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.settings_source_code))
+                    }
                 }
             }
         }
