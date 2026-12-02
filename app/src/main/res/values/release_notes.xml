@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown in Settings > About > What's new, newest version first (see ReleaseNotes.kt). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
+    <string-array name="release_notes_1_1">
+        <item>Liste de courses : les ingrédients mesurés à la cuillère (épices, huile, beurre…) restent en c. à café ou c. à soupe au lieu d’être convertis en ml.</item>
+        <item>Liste de courses et stocks : le singulier et le pluriel d’un même ingrédient (citron et citrons) sont regroupés sur une seule ligne.</item>
+        <item>Nouvelle page Nouveautés dans les Réglages, pour voir ce qui change à chaque version.</item>
+    </string-array>
+
+    <string-array name="release_notes_1_0">
+        <item>Recettes : saisie rapide, import depuis une page web, photos, quantités adaptées au nombre de personnes et partage en fichier .weekdish.</item>
+        <item>Planning de la semaine généré au hasard ou selon vos préférences, avec des repas verrouillables.</item>
+        <item>Liste de courses construite à partir du planning, qui retire ce que vous avez déjà en stock.</item>
+        <item>Stocks avec dates de péremption facultatives.</item>
+        <item>Sauvegarde et restauration de toutes les données, en français et en anglais.</item>
+    </string-array>
+</resources>

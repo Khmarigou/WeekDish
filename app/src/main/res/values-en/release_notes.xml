@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown in Settings > About > What's new, newest version first (see ReleaseNotes.kt). -->
+<resources>
+    <string-array name="release_notes_1_1">
+        <item>Shopping list: ingredients measured with spoons (spices, oil, butter…) stay in teaspoons or tablespoons instead of being converted to ml.</item>
+        <item>Shopping list and pantry: the singular and plural of the same ingredient (lemon and lemons) are merged into a single line.</item>
+        <item>New What’s new page in Settings, to see what changes with each version.</item>
+    </string-array>
+
+    <string-array name="release_notes_1_0">
+        <item>Recipes: quick entry, import from a web page, photos, quantities scaled to the number of people and sharing as a .weekdish file.</item>
+        <item>Weekly planner generated at random or from your preferences, with meals you can lock.</item>
+        <item>Shopping list built from the plan, minus what you already have in the pantry.</item>
+        <item>Pantry with optional expiry dates.</item>
+        <item>Backup and restore of all data, in English and French.</item>
+    </string-array>
+</resources>

@@ -69,6 +69,7 @@ import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailScreen
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditScreen
 import com.khmarigou.weekdish.feature.recipes.websearch.RecipeWebSearchScreen
 import com.khmarigou.weekdish.feature.settings.AboutScreen
+import com.khmarigou.weekdish.feature.settings.WhatsNewScreen
 import com.khmarigou.weekdish.feature.settings.SettingsScreen
 import com.khmarigou.weekdish.feature.shopping.ShoppingScreen
 
@@ -304,7 +305,8 @@ fun WeekDishNavHost(
         composable<SettingsRoute> {
             SettingsScreen(
                 onBackClick = { navController.popBackStack() },
-                onAboutClick = { navController.navigate(AboutRoute) }
+                onAboutClick = { navController.navigate(AboutRoute) },
+                onWhatsNewClick = { navController.navigate(WhatsNewRoute) }
             )
         }
         composable<RecipeWebSearchRoute> { backStackEntry ->
@@ -321,6 +323,9 @@ fun WeekDishNavHost(
         }
         composable<AboutRoute> {
             AboutScreen(onBackClick = { navController.popBackStack() })
+        }
+        composable<WhatsNewRoute> {
+            WhatsNewScreen(onBackClick = { navController.popBackStack() })
         }
     }
 }

@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.rounded.Add
@@ -83,6 +84,7 @@ import org.koin.androidx.compose.koinViewModel
 data class SettingsActions(
     val onBackClick: () -> Unit = {},
     val onAboutClick: () -> Unit = {},
+    val onWhatsNewClick: () -> Unit = {},
     val onThemeModeChange: (ThemeMode) -> Unit = {},
     val onDynamicColorChange: (Boolean) -> Unit = {},
     val onLanguageChange: (AppLanguage) -> Unit = {},
@@ -104,6 +106,7 @@ fun SettingsScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     onAboutClick: () -> Unit = {},
+    onWhatsNewClick: () -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -115,10 +118,11 @@ fun SettingsScreen(
     ) { uri -> uri?.let { viewModel.onImportFileChosen(it.toString()) } }
 
     val backupFilePrefix = stringResource(R.string.settings_export_file_prefix)
-    val actions = remember(viewModel, onBackClick, onAboutClick, backupFilePrefix) {
+    val actions = remember(viewModel, onBackClick, onAboutClick, onWhatsNewClick, backupFilePrefix) {
         SettingsActions(
             onBackClick = onBackClick,
             onAboutClick = onAboutClick,
+            onWhatsNewClick = onWhatsNewClick,
             onThemeModeChange = viewModel::onThemeModeChange,
             onDynamicColorChange = viewModel::onDynamicColorChange,
             onLanguageChange = viewModel::onLanguageChange,
@@ -382,6 +386,15 @@ fun SettingsScreenContent(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = actions.onAboutClick) {
                         Text(stringResource(R.string.settings_about_more))
+                    }
+                    TextButton(onClick = actions.onWhatsNewClick) {
+                        Icon(
+                            imageVector = Icons.Outlined.NewReleases,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.settings_whats_new))
                     }
                     TextButton(onClick = { uriHandler.openUri(SourceCodeLink.URL) }) {
                         Icon(

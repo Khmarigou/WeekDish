@@ -1,0 +1,3 @@
+• Shopping list: ingredients measured with spoons stay in teaspoons or tablespoons instead of ml.
+• The singular and plural of the same ingredient (lemon, lemons) are merged into one line, in the shopping list and the pantry.
+• New What's new page in Settings.
