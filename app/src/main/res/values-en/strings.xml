@@ -308,6 +308,10 @@
     <string name="settings_about_free">Free, no ads and no account.</string>
     <string name="settings_about_more">Learn more</string>
     <string name="settings_source_code">Source code on GitHub</string>
+    <string name="settings_whats_new">What’s new</string>
+    <string name="whats_new_title">What’s new</string>
+    <string name="whats_new_version">Version %1$s</string>
+    <string name="whats_new_installed">Installed</string>
     <string name="about_privacy_title">Privacy</string>
     <string name="about_privacy_text">All your data (recipes, photos, meal plans, shopping lists and pantry) is stored on your phone. No data is collected or sent to the developer or third parties: no account, no ads, no trackers and no usage statistics. The internet is only used to import or search for recipes, and your backups or shared recipes only leave your phone when you decide. Donations are made on Ko-fi, outside the app: WeekDish shares no information. If Android backup is turned on for your phone, it may also copy this data to your own Google account.</string>
 </resources>

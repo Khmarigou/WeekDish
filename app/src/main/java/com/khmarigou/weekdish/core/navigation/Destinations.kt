@@ -47,6 +47,9 @@ data object SettingsRoute
 data object AboutRoute
 
 @Serializable
+data object WhatsNewRoute
+
+@Serializable
 data class RecipeWebSearchRoute(val query: String)
 
 enum class TopLevelDestination(
