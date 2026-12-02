@@ -49,6 +49,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Installed next to the published app (other package, own data) instead of conflicting with its key.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             signingConfigs.findByName("release")?.let { signingConfig = it }
             // R8: removes unused code and resources, shortens names and optimizes the release build.
