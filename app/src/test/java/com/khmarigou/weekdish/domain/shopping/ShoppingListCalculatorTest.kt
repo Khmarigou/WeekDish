@@ -165,4 +165,49 @@ class ShoppingListCalculatorTest {
         assertEquals(340.0, requireNotNull(milk.quantity), 0.001)
         assertEquals(MeasurementUnit.MILLILITER, milk.unit)
     }
+
+    @Test
+    fun `an ingredient only measured with spoons stays in spoons`() {
+        val chili = recipe(1L, 6, ingredient("Piment", 1.0, MeasurementUnit.TEASPOON), ingredient("Beurre", 3.0, MeasurementUnit.TABLESPOON))
+        val curry = recipe(2L, 4, ingredient("Cumin", 1.0, MeasurementUnit.TEASPOON))
+        val soup = recipe(3L, 4, ingredient("cumin", 1.0, MeasurementUnit.TABLESPOON))
+
+        val needs = ShoppingListCalculator.compute(
+            meals = listOf(MealRequirement(chili, servings = 4), MealRequirement(curry, servings = 4), MealRequirement(soup, servings = 4)),
+            pantry = listOf(stock("Beurre", 15.0, MeasurementUnit.MILLILITER))
+        )
+
+        // 2/3 teaspoon, rounded to half a teaspoon rather than "3.3 ml".
+        val chiliPowder = needs.byName("Piment")
+        assertEquals(0.5, requireNotNull(chiliPowder.quantity), 0.001)
+        assertEquals(MeasurementUnit.TEASPOON, chiliPowder.unit)
+
+        // 2 tablespoons scaled, minus one tablespoon (15 ml) in stock: 1 tablespoon left.
+        val butter = needs.byName("Beurre")
+        assertEquals(1.0, requireNotNull(butter.quantity), 0.001)
+        assertEquals(MeasurementUnit.TABLESPOON, butter.unit)
+
+        // 1 teaspoon + 1 tablespoon = 4 teaspoons, shown as tablespoons and rounded to the half.
+        val cumin = needs.byName("Cumin")
+        assertEquals(1.5, requireNotNull(cumin.quantity), 0.001)
+        assertEquals(MeasurementUnit.TABLESPOON, cumin.unit)
+    }
+
+    @Test
+    fun `singular and plural names are merged, and the pantry matches either form`() {
+        val needs = ShoppingListCalculator.compute(
+            meals = listOf(
+                MealRequirement(recipe(1L, 2, ingredient("citron", 1.0, MeasurementUnit.PIECE), ingredient("Tomatoes", 2.0, MeasurementUnit.PIECE)), 2),
+                MealRequirement(recipe(2L, 2, ingredient("Citrons", 2.0, MeasurementUnit.PIECE), ingredient("tomato", 1.0, MeasurementUnit.PIECE)), 2)
+            ),
+            pantry = listOf(stock("tomate", 1.0, MeasurementUnit.PIECE), stock("Tomatoes", 1.0, MeasurementUnit.PIECE))
+        )
+
+        assertEquals(2, needs.size)
+        val lemons = needs.byName("citron")
+        assertEquals(3.0, requireNotNull(lemons.quantity), 0.001)
+        assertEquals(listOf("Recette 1", "Recette 2"), lemons.recipeTitles)
+        // 3 tomatoes needed, 1 "Tomatoes" in stock ("tomate" is another word and is not counted).
+        assertEquals(2.0, requireNotNull(needs.byName("Tomatoes").quantity), 0.001)
+    }
 }

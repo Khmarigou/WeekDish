@@ -1,0 +1,34 @@
+WeekDish helps you decide what to cook this week, then turns that plan into a shopping list that already knows what is in your cupboards. Free, no ads and no account: everything stays on your phone.
+
+<b>Recipes</b>
+• Quick entry: one line per ingredient (quantities and units are detected automatically), one line per step.
+• Import a recipe from a web page (any site using schema.org recipe data), with an editable preview before saving.
+• Search the web from the app, limited to the recipe sites you choose.
+• Add a photo from the camera or the gallery.
+• Scale ingredients to any number of people, with readable rounding and unit conversion (metric and US cups, oz, lb).
+• Share a recipe as a .weekdish file (Quick Share, messaging apps…).
+
+<b>Weekly planner</b>
+• Generate a week of lunches and dinners at random, or filtered by tags (healthy, quick, vegetarian…) and maximum cooking time.
+• Lock the meals you like, replace or remove the others, then regenerate only the rest.
+• Set the number of people per week or per meal.
+
+<b>Shopping list</b>
+• Built automatically from the planned meals, scaled to the number of people and merged by ingredient.
+• Subtracts what is already in the pantry and updates as the plan or the pantry changes, keeping your checked items and manual additions.
+• Put your purchases away in the pantry in one tap.
+
+<b>Pantry</b>
+• Track what you have at home, with optional expiry dates.
+• One-line entry ("500 g flour"), automatic merging of identical products, search and "buy again".
+
+<b>And also</b>
+• Material 3 Expressive design, light and dark themes, Material You colors.
+• Tablet layouts.
+• Backup and restore of all data, photos included.
+• Available in English and French.
+
+<b>Privacy</b>
+WeekDish collects nothing: no account, no ads, no trackers. The network is only used to import or search for recipes.
+
+WeekDish is free software, licensed under the GPL-3.0.

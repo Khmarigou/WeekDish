@@ -1,0 +1,34 @@
+WeekDish vous aide à décider quoi cuisiner cette semaine, puis transforme ce planning en une liste de courses qui sait déjà ce qu'il y a dans vos placards. Gratuite, sans publicité et sans compte : tout reste sur votre téléphone.
+
+<b>Recettes</b>
+• Saisie rapide : une ligne par ingrédient (quantités et unités détectées automatiquement), une ligne par étape.
+• Import depuis une page web (Marmiton et autres sites compatibles schema.org), avec un aperçu modifiable avant d'enregistrer.
+• Recherche sur le web depuis l'app, limitée aux sites de recettes de votre choix.
+• Photo depuis l'appareil photo ou la galerie.
+• Quantités recalculées pour n'importe quel nombre de personnes, avec des arrondis lisibles et la conversion d'unités.
+• Partage d'une recette sous forme de fichier .weekdish (Quick Share, messageries…).
+
+<b>Planning de la semaine</b>
+• Génération des déjeuners et dîners au hasard, ou selon vos préférences (healthy, rapide, végétarien…) et un temps maximum.
+• Verrouillez les repas qui vous plaisent, remplacez ou supprimez les autres, puis régénérez seulement le reste.
+• Nombre de personnes par semaine ou par repas.
+
+<b>Liste de courses</b>
+• Construite automatiquement à partir des repas planifiés, ajustée au nombre de personnes et fusionnée par ingrédient.
+• Retire ce que vous avez déjà en stock et se met à jour quand le planning ou les stocks changent, sans perdre vos cases cochées ni vos ajouts.
+• Rangez vos achats dans les stocks en un geste.
+
+<b>Stocks</b>
+• Suivez ce que vous avez à la maison, avec dates de péremption facultatives.
+• Saisie sur une ligne (« 500 g de farine »), fusion automatique des produits identiques, recherche et « racheter ».
+
+<b>Et aussi</b>
+• Design Material 3 Expressive, thèmes clair et sombre, couleurs Material You.
+• Mise en page adaptée aux tablettes.
+• Sauvegarde et restauration de toutes les données, photos comprises.
+• En français et en anglais.
+
+<b>Vie privée</b>
+WeekDish ne collecte rien : pas de compte, pas de publicité, pas de traceur. Le réseau sert uniquement à importer ou rechercher des recettes.
+
+WeekDish est un logiciel libre sous licence GPL-3.0.
