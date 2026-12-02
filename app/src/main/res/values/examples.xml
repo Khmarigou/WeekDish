@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Examples shown in the input fields, one picked at random each time a screen opens. -->
+<resources>
+    <!-- Dishes for the web recipe search. -->
+    <string-array name="examples_dishes">
+        <item>gratin dauphinois</item>
+        <item>blanquette de veau</item>
+        <item>ratatouille</item>
+        <item>bœuf bourguignon</item>
+        <item>quiche lorraine</item>
+        <item>tarte Tatin</item>
+        <item>hachis parmentier</item>
+        <item>poulet basquaise</item>
+        <item>soupe à l’oignon</item>
+        <item>croque-monsieur</item>
+        <item>crêpes</item>
+        <item>lasagnes</item>
+        <item>risotto aux champignons</item>
+        <item>curry de légumes</item>
+        <item>chili con carne</item>
+        <item>pot-au-feu</item>
+        <item>tartiflette</item>
+        <item>salade niçoise</item>
+        <item>moussaka</item>
+        <item>couscous</item>
+        <item>paella</item>
+        <item>gaspacho</item>
+        <item>velouté de potiron</item>
+        <item>pâtes à la carbonara</item>
+        <item>cassoulet</item>
+        <item>coq au vin</item>
+        <item>clafoutis aux cerises</item>
+        <item>mousse au chocolat</item>
+        <item>fondant au chocolat</item>
+        <item>tajine d’agneau</item>
+        <item>pad thaï</item>
+        <item>gnocchis à la tomate</item>
+        <item>cake salé</item>
+        <item>taboulé</item>
+        <item>galettes de sarrasin</item>
+        <item>poulet rôti</item>
+        <item>saumon en papillote</item>
+        <item>dahl de lentilles</item>
+        <item>flammekueche</item>
+        <item>gâteau au yaourt</item>
+    </string-array>
+
+    <!-- Ingredient lines, as typed in the recipe form, the pantry and the shopping list. -->
+    <string-array name="examples_ingredient_lines">
+        <item>200 g de farine</item>
+        <item>2 citrons</item>
+        <item>3 œufs</item>
+        <item>1 l de lait</item>
+        <item>500 g de pâtes</item>
+        <item>25 cl de crème fraîche</item>
+        <item>1 gousse d’ail</item>
+        <item>2 oignons</item>
+        <item>150 g de beurre</item>
+        <item>1 c. à soupe d’huile d’olive</item>
+        <item>400 g de tomates pelées</item>
+        <item>1 botte de radis</item>
+        <item>250 g de champignons</item>
+        <item>1 kg de pommes de terre</item>
+        <item>6 tranches de jambon</item>
+        <item>100 g de gruyère râpé</item>
+        <item>1 sachet de levure</item>
+        <item>2 c. à café de cumin</item>
+        <item>1 pincée de sel</item>
+        <item>4 carottes</item>
+        <item>300 g de riz</item>
+        <item>1 boîte de pois chiches</item>
+        <item>200 g de lardons</item>
+        <item>1 poivron rouge</item>
+        <item>50 cl de bouillon</item>
+        <item>2 courgettes</item>
+        <item>1 baguette</item>
+        <item>125 g de sucre</item>
+        <item>3 pommes</item>
+        <item>1 avocat</item>
+        <item>400 g de lentilles</item>
+        <item>500 g de bœuf haché</item>
+        <item>1 concombre</item>
+        <item>4 yaourts nature</item>
+        <item>200 g de chocolat noir</item>
+        <item>1 l de jus d’orange</item>
+        <item>4 filets de saumon</item>
+        <item>1 brocoli</item>
+        <item>6 bananes</item>
+        <item>250 g de mozzarella</item>
+    </string-array>
+
+    <!-- Amounts added to a pantry product. -->
+    <string-array name="examples_quantities">
+        <item>500 g</item>
+        <item>2</item>
+        <item>1,5 l</item>
+        <item>250 g</item>
+        <item>1 kg</item>
+        <item>6</item>
+        <item>50 cl</item>
+        <item>3</item>
+        <item>200 ml</item>
+        <item>1 l</item>
+        <item>750 g</item>
+        <item>12</item>
+        <item>100 g</item>
+        <item>4</item>
+        <item>2 kg</item>
+        <item>33 cl</item>
+        <item>1 boîte</item>
+        <item>3 tranches</item>
+        <item>2 c. à soupe</item>
+        <item>300 g</item>
+    </string-array>
+
+    <!-- Recipe sites the web search can be limited to. -->
+    <string-array name="examples_recipe_sites">
+        <item>marmiton.org</item>
+        <item>750g.com</item>
+        <item>cuisineaz.com</item>
+        <item>ptitchef.com</item>
+        <item>ricardocuisine.com</item>
+        <item>cuisine.journaldesfemmes.fr</item>
+        <item>chefsimon.com</item>
+        <item>cuisine-libre.org</item>
+        <item>papillesetpupilles.fr</item>
+        <item>hervecuisine.com</item>
+        <item>recettes.de</item>
+        <item>lesfoodies.com</item>
+    </string-array>
+</resources>

@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Examples shown in the input fields, one picked at random each time a screen opens. -->
+<resources>
+    <!-- Dishes for the web recipe search. -->
+    <string-array name="examples_dishes">
+        <item>shepherd’s pie</item>
+        <item>mac and cheese</item>
+        <item>chicken curry</item>
+        <item>beef stew</item>
+        <item>banana bread</item>
+        <item>pancakes</item>
+        <item>lasagna</item>
+        <item>chili con carne</item>
+        <item>fish and chips</item>
+        <item>Caesar salad</item>
+        <item>tomato soup</item>
+        <item>apple pie</item>
+        <item>chocolate chip cookies</item>
+        <item>roast chicken</item>
+        <item>pad thai</item>
+        <item>mushroom risotto</item>
+        <item>beef tacos</item>
+        <item>carrot cake</item>
+        <item>butternut squash soup</item>
+        <item>chicken pot pie</item>
+        <item>meatballs</item>
+        <item>veggie burger</item>
+        <item>fried rice</item>
+        <item>lemon drizzle cake</item>
+        <item>pulled pork</item>
+        <item>minestrone</item>
+        <item>clam chowder</item>
+        <item>quiche lorraine</item>
+        <item>blueberry muffins</item>
+        <item>spaghetti bolognese</item>
+        <item>chicken fajitas</item>
+        <item>cottage pie</item>
+        <item>ramen</item>
+        <item>falafel</item>
+        <item>brownies</item>
+        <item>sticky toffee pudding</item>
+        <item>cornbread</item>
+        <item>gumbo</item>
+        <item>coleslaw</item>
+        <item>French toast</item>
+    </string-array>
+
+    <!-- Ingredient lines, as typed in the recipe form, the pantry and the shopping list. -->
+    <string-array name="examples_ingredient_lines">
+        <item>200 g flour</item>
+        <item>2 lemons</item>
+        <item>3 eggs</item>
+        <item>1 l milk</item>
+        <item>500 g pasta</item>
+        <item>1 cup rice</item>
+        <item>2 cloves garlic</item>
+        <item>2 onions</item>
+        <item>150 g butter</item>
+        <item>1 tbsp olive oil</item>
+        <item>1 can chopped tomatoes</item>
+        <item>1 bunch parsley</item>
+        <item>250 g mushrooms</item>
+        <item>1 kg potatoes</item>
+        <item>6 slices ham</item>
+        <item>100 g grated cheddar</item>
+        <item>1 packet yeast</item>
+        <item>2 tsp cumin</item>
+        <item>1 pinch salt</item>
+        <item>4 carrots</item>
+        <item>1 lb ground beef</item>
+        <item>1 can chickpeas</item>
+        <item>8 oz bacon</item>
+        <item>1 red pepper</item>
+        <item>2 cups chicken stock</item>
+        <item>2 zucchini</item>
+        <item>1 baguette</item>
+        <item>1/2 cup sugar</item>
+        <item>3 apples</item>
+        <item>1 avocado</item>
+        <item>400 g lentils</item>
+        <item>1 cucumber</item>
+        <item>2 cups spinach</item>
+        <item>200 g dark chocolate</item>
+        <item>1 l orange juice</item>
+        <item>4 salmon fillets</item>
+        <item>1 head broccoli</item>
+        <item>12 oz cream cheese</item>
+        <item>6 bananas</item>
+        <item>1 cup oats</item>
+    </string-array>
+
+    <!-- Amounts added to a pantry product. -->
+    <string-array name="examples_quantities">
+        <item>500 g</item>
+        <item>2</item>
+        <item>1.5 l</item>
+        <item>250 g</item>
+        <item>1 kg</item>
+        <item>6</item>
+        <item>1 cup</item>
+        <item>3</item>
+        <item>200 ml</item>
+        <item>1 lb</item>
+        <item>8 oz</item>
+        <item>12</item>
+        <item>100 g</item>
+        <item>4</item>
+        <item>2 cups</item>
+        <item>1 can</item>
+        <item>3 slices</item>
+        <item>2 tbsp</item>
+        <item>300 g</item>
+        <item>16 oz</item>
+    </string-array>
+
+    <!-- Recipe sites the web search can be limited to. -->
+    <string-array name="examples_recipe_sites">
+        <item>allrecipes.com</item>
+        <item>bbcgoodfood.com</item>
+        <item>seriouseats.com</item>
+        <item>simplyrecipes.com</item>
+        <item>loveandlemons.com</item>
+        <item>bonappetit.com</item>
+        <item>food52.com</item>
+        <item>epicurious.com</item>
+        <item>delish.com</item>
+        <item>tasteofhome.com</item>
+        <item>cookieandkate.com</item>
+        <item>budgetbytes.com</item>
+    </string-array>
+</resources>

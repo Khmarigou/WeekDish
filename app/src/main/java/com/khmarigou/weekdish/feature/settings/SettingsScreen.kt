@@ -66,6 +66,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.khmarigou.weekdish.core.ui.rememberRandomExample
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.feature.donation.DonateButton
 import com.khmarigou.weekdish.feature.donation.donationsAvailable
@@ -297,7 +298,7 @@ fun SettingsScreenContent(
                 SoftTextField(
                     value = uiState.searchSiteInput,
                     onValueChange = actions.onSearchSiteInputChange,
-                    placeholder = stringResource(R.string.settings_search_site_placeholder),
+                    placeholder = stringResource(R.string.settings_search_site_placeholder, rememberRandomExample(R.array.examples_recipe_sites)),
                     singleLine = true,
                     shape = CircleShape,
                     trailingIcon = {

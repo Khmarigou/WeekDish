@@ -15,7 +15,7 @@
     <string name="recipes_add_import">Import from a link</string>
     <string name="recipes_add_web_search">Search the web</string>
     <string name="web_search_dialog_title">Search for a recipe</string>
-    <string name="web_search_placeholder">E.g. shepherd’s pie</string>
+    <string name="web_search_placeholder">E.g. %1$s</string>
     <string name="web_search_action">Search</string>
     <string name="web_search_close_cd">Close search</string>
     <string name="web_search_import">Import this recipe</string>
@@ -76,7 +76,7 @@
     <string name="recipe_edit_title_placeholder">Recipe title *</string>
     <string name="recipe_edit_title_error">A title is required</string>
     <string name="recipe_edit_ingredients_section">Ingredients</string>
-    <string name="recipe_edit_ingredients_hint">One ingredient per line (e.g. 200 g flour)</string>
+    <string name="recipe_edit_ingredients_hint">One ingredient per line (e.g. %1$s)</string>
     <string name="recipe_edit_steps_section">Steps</string>
     <string name="recipe_edit_steps_hint">One step per line…</string>
     <string name="recipe_edit_details_section">More details</string>
@@ -205,7 +205,7 @@
     <string name="day_short_saturday">Sat</string>
     <string name="day_short_sunday">Sun</string>
 
-    <string name="shopping_add_placeholder">Add an item (e.g. 2 lemons)</string>
+    <string name="shopping_add_placeholder">Add an item (e.g. %1$s)</string>
     <string name="shopping_add_cd">Add the item to the list</string>
     <string name="shopping_delete_cd">Remove %1$s from the list</string>
     <string name="shopping_no_meals_title">Nothing to buy yet</string>
@@ -230,7 +230,7 @@
     <string name="pantry_pane_close_cd">Close</string>
     <string name="pantry_editor_field_label">Product and quantity</string>
     <string name="pantry_add_quantity_label">Add a quantity</string>
-    <string name="pantry_add_quantity_placeholder">E.g. 500 g or 2</string>
+    <string name="pantry_add_quantity_placeholder">E.g. %1$s</string>
     <string name="pantry_add_quantity_button">Add</string>
     <string name="pantry_add_quantity_invalid">Enter a quantity, such as 500 g or 2.</string>
     <string name="pantry_add_quantity_incompatible">This unit can’t be converted to the product’s unit.</string>
@@ -247,7 +247,7 @@
     <string name="pantry_add_cd">Add a product to the pantry</string>
     <string name="pantry_editor_title_add">Add to pantry</string>
     <string name="pantry_editor_title_edit">Edit product</string>
-    <string name="pantry_editor_placeholder">E.g. 500 g flour</string>
+    <string name="pantry_editor_placeholder">E.g. %1$s</string>
     <string name="pantry_editor_empty_error">Enter a product.</string>
     <string name="pantry_editor_save_error">Couldn’t save. Please try again.</string>
     <string name="pantry_expiry_add">Expiry date</string>
@@ -276,7 +276,7 @@
     <string name="settings_increase_servings_cd">Increase the default number of people</string>
     <string name="settings_section_search">Recipe search</string>
     <string name="settings_search_sites_hint">Web search is limited to these sites. Tap a site to remove it; with no sites, the whole web is searched.</string>
-    <string name="settings_search_site_placeholder">Add a site (e.g. allrecipes.com)</string>
+    <string name="settings_search_site_placeholder">Add a site (e.g. %1$s)</string>
     <string name="settings_search_site_add_cd">Add site</string>
     <string name="settings_search_site_remove_cd">Remove %1$s</string>
     <string name="settings_search_sites_reset">Restore default sites</string>

@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.core.net.toUri
+import com.khmarigou.weekdish.core.ui.rememberRandomExample
 import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -283,7 +284,7 @@ fun RecipeEditContent(
                     SoftTextField(
                         value = uiState.ingredientsText,
                         onValueChange = onIngredientsTextChange,
-                        placeholder = stringResource(R.string.recipe_edit_ingredients_hint),
+                        placeholder = stringResource(R.string.recipe_edit_ingredients_hint, rememberRandomExample(R.array.examples_ingredient_lines)),
                         minLines = 4,
                         shape = RoundedCornerShape(24.dp),
                         modifier = Modifier.fillMaxWidth()

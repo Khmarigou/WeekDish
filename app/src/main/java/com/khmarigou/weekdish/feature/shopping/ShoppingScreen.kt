@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.khmarigou.weekdish.core.ui.rememberRandomExample
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.EmptyTabContent
@@ -152,7 +153,7 @@ fun ShoppingScreenContent(
             SoftTextField(
                 value = uiState.newItemText,
                 onValueChange = actions.onNewItemTextChange,
-                placeholder = stringResource(R.string.shopping_add_placeholder),
+                placeholder = stringResource(R.string.shopping_add_placeholder, rememberRandomExample(R.array.examples_ingredient_lines)),
                 singleLine = true,
                 shape = CircleShape,
                 trailingIcon = {
