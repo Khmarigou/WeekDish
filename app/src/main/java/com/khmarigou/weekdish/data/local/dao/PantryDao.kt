@@ -24,13 +24,11 @@ interface PantryDao {
     @Transaction
     @Query(
         """
-        SELECT pantry_items.* FROM pantry_items
-        INNER JOIN ingredients ON ingredients.id = pantry_items.ingredientId
-        WHERE ingredients.normalizedName = :normalizedName
-        ORDER BY pantry_items.id ASC
+        SELECT * FROM pantry_items
+        ORDER BY id ASC
         """
     )
-    suspend fun findByNormalizedName(normalizedName: String): List<PantryItemWithIngredient>
+    suspend fun getAll(): List<PantryItemWithIngredient>
 
     @Insert
     suspend fun insert(item: PantryItemEntity): Long

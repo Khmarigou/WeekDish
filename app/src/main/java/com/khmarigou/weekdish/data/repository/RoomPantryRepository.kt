@@ -7,7 +7,6 @@ import com.khmarigou.weekdish.data.local.dao.PantryDao
 import com.khmarigou.weekdish.data.local.mapper.toDomain
 import com.khmarigou.weekdish.data.local.mapper.toEntity
 import com.khmarigou.weekdish.domain.model.PantryItem
-import com.khmarigou.weekdish.domain.model.normalizeIngredientName
 import com.khmarigou.weekdish.domain.pantry.PantryMerger
 import com.khmarigou.weekdish.domain.repository.PantryRepository
 import kotlinx.coroutines.flow.Flow
@@ -23,9 +22,8 @@ class RoomPantryRepository(
         pantryDao.observeAll().map { list -> list.map { it.toDomain() } }
 
     override suspend fun addItem(item: PantryItem): Long = database.withTransaction {
-        val normalized = normalizeIngredientName(item.ingredient.name)
-        val candidates = pantryDao.findByNormalizedName(normalized).map { it.toDomain() }
-        val target = PantryMerger.findMergeTarget(candidates, item)
+        // The merger compares names itself (singular and plural match), so it gets the whole pantry.
+        val target = PantryMerger.findMergeTarget(pantryDao.getAll().map { it.toDomain() }, item)
         if (target != null) {
             val merged = PantryMerger.merge(target, item)
             pantryDao.update(merged.toEntity(ingredientId = target.ingredient.id))

@@ -2,7 +2,7 @@ package com.khmarigou.weekdish.domain.pantry
 
 import com.khmarigou.weekdish.core.units.UnitConverter
 import com.khmarigou.weekdish.domain.model.PantryItem
-import com.khmarigou.weekdish.domain.model.normalizeIngredientName
+import com.khmarigou.weekdish.domain.model.ingredientMatchKey
 import kotlin.math.roundToLong
 
 /**
@@ -12,9 +12,9 @@ import kotlin.math.roundToLong
 object PantryMerger {
 
     fun findMergeTarget(existing: List<PantryItem>, addition: PantryItem): PantryItem? {
-        val normalizedName = normalizeIngredientName(addition.ingredient.name)
+        val matchKey = ingredientMatchKey(addition.ingredient.name)
         return existing.firstOrNull { candidate ->
-            normalizeIngredientName(candidate.ingredient.name) == normalizedName &&
+            ingredientMatchKey(candidate.ingredient.name) == matchKey &&
                 candidate.expiryDate == addition.expiryDate &&
                 UnitConverter.convert(1.0, addition.unit, candidate.unit) != null
         }

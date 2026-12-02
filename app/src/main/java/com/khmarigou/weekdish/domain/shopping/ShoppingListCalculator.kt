@@ -6,7 +6,7 @@ import com.khmarigou.weekdish.core.units.UnitFamily
 import com.khmarigou.weekdish.domain.model.PantryItem
 import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.model.ShoppingNeed
-import com.khmarigou.weekdish.domain.model.normalizeIngredientName
+import com.khmarigou.weekdish.domain.model.ingredientMatchKey
 import kotlin.math.ceil
 
 /** A recipe to cook for [servings] people. */
@@ -52,7 +52,7 @@ object ShoppingListCalculator {
             for (item in recipe.ingredients) {
                 val name = item.ingredient.name.trim()
                 if (name.isEmpty()) continue
-                val normalized = normalizeIngredientName(name)
+                val normalized = ingredientMatchKey(name)
                 val unit = aggregationUnit(item.unit)
                 val key = "$normalized|${groupOf(item.unit)}"
                 val accumulator = accumulators.getOrPut(key) { Accumulator(key, name, normalized, unit) }
@@ -61,7 +61,7 @@ object ShoppingListCalculator {
             }
         }
 
-        val stockByName = pantry.groupBy { normalizeIngredientName(it.ingredient.name) }
+        val stockByName = pantry.groupBy { ingredientMatchKey(it.ingredient.name) }
         return accumulators.values
             .mapNotNull { accumulator -> toNeed(accumulator, stockByName[accumulator.normalizedName].orEmpty()) }
             .sortedBy { it.name.lowercase() }
@@ -84,16 +84,26 @@ object ShoppingListCalculator {
         val remaining = total - available
         if (remaining <= EPSILON) return null
 
-        // An ingredient only ever written in cups, oz or lb stays in that unit instead of ml or g.
-        val imperialUnit = accumulator.sourceUnits.singleOrNull()?.takeIf { it.isImperial }
-        val (quantity, unit) = if (imperialUnit != null) {
-            val converted = UnitConverter.convert(remaining, accumulator.unit, imperialUnit) ?: remaining
-            roundForPurchase(converted, imperialUnit)
+        val displayUnit = displayUnit(accumulator.sourceUnits)
+        val (quantity, unit) = if (displayUnit != null) {
+            val converted = UnitConverter.convert(remaining, accumulator.unit, displayUnit) ?: remaining
+            roundForPurchase(converted, displayUnit)
         } else {
             roundForPurchase(remaining, accumulator.unit)
         }
         return ShoppingNeed(accumulator.key, accumulator.name, quantity, unit, accumulator.recipeTitles.toList())
     }
+
+    /**
+     * An ingredient only ever written in cups, oz or lb stays in that unit, and one only measured with spoons
+     * stays in spoons ("1 c. à café" rather than "5 ml"); otherwise the metric base unit is used.
+     */
+    private fun displayUnit(sourceUnits: Set<MeasurementUnit>): MeasurementUnit? {
+        sourceUnits.singleOrNull()?.takeIf { it.isImperial }?.let { return it }
+        return if (sourceUnits.isNotEmpty() && sourceUnits.all { it in SPOONS }) MeasurementUnit.TEASPOON else null
+    }
+
+    private val SPOONS = setOf(MeasurementUnit.TEASPOON, MeasurementUnit.TABLESPOON)
 
     private fun roundForPurchase(quantity: Double, unit: MeasurementUnit): Pair<Double, MeasurementUnit> =
         if (unit.family == UnitFamily.COUNTABLE) {

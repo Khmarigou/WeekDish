@@ -25,6 +25,13 @@ class PantryMergerTest {
     )
 
     @Test
+    fun `singular and plural names are the same product`() {
+        val lemons = item("citrons", 2.0, MeasurementUnit.PIECE, id = 3L)
+
+        assertEquals(lemons, PantryMerger.findMergeTarget(listOf(lemons), item("Citron", 1.0, MeasurementUnit.PIECE)))
+    }
+
+    @Test
     fun `merges convertible mass into existing unit`() {
         val flour = item("Farine", 1.0, MeasurementUnit.KILOGRAM, id = 7L)
         val addition = item("farine", 200.0, MeasurementUnit.GRAM)
