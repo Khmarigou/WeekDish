@@ -1,0 +1,1 @@
+Première version : recettes (saisie, import web, photos, partage), planning de la semaine, liste de courses avec soustraction des stocks, gestion des stocks, sauvegarde, français et anglais.

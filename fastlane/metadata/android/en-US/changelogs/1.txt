@@ -1,0 +1,1 @@
+First release: recipes (entry, web import, photos, sharing), weekly planner, shopping list that subtracts the pantry, pantry tracking, backup, English and French.
