@@ -10,3 +10,7 @@
 local.properties
 GEMINI.md
 CLAUDE.md
+# Release signing key and its passwords: never in the repository.
+keystore.properties
+*.jks
+*.keystore
