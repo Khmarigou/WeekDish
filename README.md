@@ -12,6 +12,18 @@ WeekDish helps you decide what to cook this week, then turns that plan into a sh
 knows what is in your cupboards. The app is available in French and English, free, has no ads and no
 account: everything stays on your phone.
 
+## Download
+
+Get the latest APK from the [**Releases**](https://github.com/Khmarigou/WeekDish/releases/latest) page
+(Android 8.0 or newer):
+
+1. Download `WeekDish-x.y.apk` from the latest release, on your phone.
+2. Open it and allow installing apps from this source when Android asks.
+
+To be notified of new versions and install them in one tap, you can follow this repository with
+[Obtainium](https://github.com/ImranR98/Obtainium): add `https://github.com/Khmarigou/WeekDish` as a new app.
+Updates keep your data; you can also save everything from **Settings > Backup** at any time.
+
 ## Features
 
 ### Recipes
