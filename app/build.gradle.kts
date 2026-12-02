@@ -30,8 +30,10 @@ android {
 
     buildTypes {
         release {
+            // R8: removes unused code and resources, shortens names and optimizes the release build.
+            // The app's own keep rules are in src/main/keepRules.
             optimization {
-                enable = false
+                enable = true
             }
         }
     }

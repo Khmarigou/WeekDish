@@ -1,0 +1,15 @@
+# Keep rules for the R8-optimized release build. Libraries (Room, OkHttp, Coil, Koin, Compose,
+# kotlinx.serialization...) ship their own rules; only what the app itself needs is listed here.
+
+# Serializable classes of the app: navigation routes, backup files (.zip), shared recipes (.weekdish)
+# and JSON-LD parsing. Their generated serializers are looked up through the companion object.
+-keepclassmembers @kotlinx.serialization.Serializable class com.khmarigou.weekdish.** {
+    *** Companion;
+    *** INSTANCE;
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keep,includedescriptorclasses class com.khmarigou.weekdish.**$$serializer { *; }
+
+# Readable crash reports from users (file and line numbers), without exposing the original names.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
