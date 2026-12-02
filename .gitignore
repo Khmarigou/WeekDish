@@ -14,3 +14,5 @@ CLAUDE.md
 keystore.properties
 *.jks
 *.keystore
+# Signed builds made with Android Studio (Generate Signed App Bundle or APK).
+/app/release/
