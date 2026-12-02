@@ -9,8 +9,8 @@
 </p>
 
 WeekDish helps you decide what to cook this week, then turns that plan into a shopping list that already
-knows what is in your cupboards. The app is in French, free, has no ads and no account: everything stays
-on your phone.
+knows what is in your cupboards. The app is available in French and English, free, has no ads and no
+account: everything stays on your phone.
 
 ## Features
 
@@ -86,6 +86,8 @@ WeekDish is a free side project. If it helps you, you can support it on
 
 Made by Luca Policastro. Fonts: [Fraunces](https://fonts.google.com/specimen/Fraunces) and
 [Nunito](https://fonts.google.com/specimen/Nunito), under the SIL Open Font License.
+
+Claude, Anthropic's AI assistant, helped me design this app.
 
 ## License
 
