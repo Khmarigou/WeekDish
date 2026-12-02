@@ -17,7 +17,7 @@
     <string name="recipes_add_import">Importer depuis un lien</string>
     <string name="recipes_add_web_search">Rechercher sur le web</string>
     <string name="web_search_dialog_title">Rechercher une recette</string>
-    <string name="web_search_placeholder">Ex. : gratin dauphinois</string>
+    <string name="web_search_placeholder">Ex. : %1$s</string>
     <string name="web_search_action">Rechercher</string>
     <string name="web_search_close_cd">Fermer la recherche</string>
     <string name="web_search_import">Importer cette recette</string>
@@ -78,7 +78,7 @@
     <string name="recipe_edit_title_placeholder">Titre de la recette *</string>
     <string name="recipe_edit_title_error">Le titre est obligatoire</string>
     <string name="recipe_edit_ingredients_section">Ingrédients</string>
-    <string name="recipe_edit_ingredients_hint">Un ingrédient par ligne (ex. 200 g de farine)</string>
+    <string name="recipe_edit_ingredients_hint">Un ingrédient par ligne (ex. %1$s)</string>
     <string name="recipe_edit_steps_section">Étapes</string>
     <string name="recipe_edit_steps_hint">Une étape par ligne…</string>
     <string name="recipe_edit_details_section">Infos complémentaires</string>
@@ -216,7 +216,7 @@
     <string name="day_short_saturday">Sam</string>
     <string name="day_short_sunday">Dim</string>
 
-    <string name="shopping_add_placeholder">Ajouter un article (ex. 2 citrons)</string>
+    <string name="shopping_add_placeholder">Ajouter un article (ex. %1$s)</string>
     <string name="shopping_add_cd">Ajouter l’article à la liste</string>
     <string name="shopping_delete_cd">Supprimer %1$s de la liste</string>
     <string name="shopping_no_meals_title">Rien à acheter pour l’instant</string>
@@ -242,7 +242,7 @@
     <string name="pantry_pane_close_cd">Fermer</string>
     <string name="pantry_editor_field_label">Produit et quantité</string>
     <string name="pantry_add_quantity_label">Ajouter une quantité</string>
-    <string name="pantry_add_quantity_placeholder">Ex. 500 g ou 2</string>
+    <string name="pantry_add_quantity_placeholder">Ex. %1$s</string>
     <string name="pantry_add_quantity_button">Ajouter</string>
     <string name="pantry_add_quantity_invalid">Saisissez une quantité, comme 500 g ou 2.</string>
     <string name="pantry_add_quantity_incompatible">Cette unité ne se convertit pas dans celle du produit.</string>
@@ -259,7 +259,7 @@
     <string name="pantry_add_cd">Ajouter un produit au stock</string>
     <string name="pantry_editor_title_add">Ajouter au stock</string>
     <string name="pantry_editor_title_edit">Modifier le produit</string>
-    <string name="pantry_editor_placeholder">Ex. : 500 g de farine</string>
+    <string name="pantry_editor_placeholder">Ex. : %1$s</string>
     <string name="pantry_editor_empty_error">Saisissez un produit.</string>
     <string name="pantry_editor_save_error">Impossible d’enregistrer. Réessayez.</string>
     <string name="pantry_expiry_add">Date de péremption</string>
@@ -291,7 +291,7 @@
     <string name="settings_increase_servings_cd">Augmenter le nombre de personnes par défaut</string>
     <string name="settings_section_search">Recherche de recettes</string>
     <string name="settings_search_sites_hint">La recherche web est limitée à ces sites. Touchez un site pour le retirer ; sans aucun site, tout le web est cherché.</string>
-    <string name="settings_search_site_placeholder">Ajouter un site (ex. marmiton.org)</string>
+    <string name="settings_search_site_placeholder">Ajouter un site (ex. %1$s)</string>
     <string name="settings_search_site_add_cd">Ajouter le site</string>
     <string name="settings_search_site_remove_cd">Retirer %1$s</string>
     <string name="settings_search_sites_reset">Rétablir les sites par défaut</string>

@@ -41,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxHeight
+import com.khmarigou.weekdish.core.ui.rememberRandomExample
 import com.khmarigou.weekdish.core.ui.isExpandedWindow
 import androidx.compose.material.icons.outlined.AddShoppingCart
 import androidx.compose.material.icons.outlined.Edit
@@ -447,7 +448,7 @@ private fun AddQuantityRow(
             SoftTextField(
                 value = text,
                 onValueChange = onTextChange,
-                placeholder = stringResource(R.string.pantry_add_quantity_placeholder),
+                placeholder = stringResource(R.string.pantry_add_quantity_placeholder, rememberRandomExample(R.array.examples_quantities)),
                 singleLine = true,
                 isError = error != null,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -559,7 +560,7 @@ fun PantryEditorContent(
         SoftTextField(
             value = editor.text,
             onValueChange = onTextChange,
-            placeholder = stringResource(R.string.pantry_editor_placeholder),
+            placeholder = stringResource(R.string.pantry_editor_placeholder, rememberRandomExample(R.array.examples_ingredient_lines)),
             singleLine = true,
             isError = editor.showEmptyError,
             supportingText = editorSupportingText(editor),
