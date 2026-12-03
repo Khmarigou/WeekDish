@@ -95,14 +95,39 @@ class RecipePageLayoutTest {
     }
 
     @Test
-    fun `a photo is drawn above the title`() {
-        val photo = Bitmap.createBitmap(400, 300, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
+    fun `a wide photo fits the top right box keeping its ratio, text staying on its left`() {
+        val photo = Bitmap.createBitmap(400, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
         val target = BitmapPages()
 
         RecipePageLayout.draw(content(), context.resources, photo, target)
 
         val page = target.pages.single()
-        assertEquals(Color.RED, page.getPixel(page.width / 2, 100))
+        val right = RecipePageLayout.PAGE_WIDTH - RecipePageLayout.MARGIN
+        val top = RecipePageLayout.MARGIN
+        val box = RecipePageLayout.PHOTO_BOX
+        // 400 x 200 fitted in the square box: full width, half its height, then blank space.
+        assertEquals(Color.RED, page.getPixel((right - box / 2).toInt(), (top + box / 4).toInt()))
+        assertEquals(Color.WHITE, page.getPixel((right - box / 2).toInt(), (top + box * 3 / 4).toInt()))
+        // Rounded corner: the very corner pixel is left blank.
+        assertEquals(Color.WHITE, page.getPixel((right - 1).toInt(), top.toInt()))
+        // Nothing but the photo is drawn in its column next to the title.
+        for (y in top.toInt() until (top + box).toInt()) {
+            assertTrue(page.getPixel((right - box - 4).toInt(), y) == Color.WHITE)
+        }
+    }
+
+    @Test
+    fun `a tall photo keeps its ratio, aligned on the right`() {
+        val photo = Bitmap.createBitmap(100, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
+        val target = BitmapPages()
+
+        RecipePageLayout.draw(content(), context.resources, photo, target)
+
+        val page = target.pages.single()
+        val right = RecipePageLayout.PAGE_WIDTH - RecipePageLayout.MARGIN
+        val middle = (RecipePageLayout.MARGIN + RecipePageLayout.PHOTO_BOX / 2).toInt()
+        assertEquals(Color.RED, page.getPixel((right - RecipePageLayout.PHOTO_BOX / 4).toInt(), middle))
+        assertEquals(Color.WHITE, page.getPixel((right - RecipePageLayout.PHOTO_BOX * 3 / 4).toInt(), middle))
     }
 
     @Test

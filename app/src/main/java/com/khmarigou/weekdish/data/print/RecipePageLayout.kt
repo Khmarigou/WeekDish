@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.Layout
@@ -17,7 +18,8 @@ import com.khmarigou.weekdish.domain.print.RecipePrintContent
 import java.util.Locale
 
 /**
- * Draws a recipe on A4 pages: photo, title, servings and times, ingredients, then numbered steps.
+ * Draws a recipe on A4 pages: title, servings and times, ingredients, then numbered steps, with the photo
+ * in a fixed box at the top right of the first page that the text flows beside.
  * Text that does not fit on a page continues on the next one, line by line.
  */
 internal object RecipePageLayout {
@@ -74,6 +76,9 @@ internal object RecipePageLayout {
         private var pageNumber = 0
         private var y = MARGIN
 
+        /** Bottom of the photo on the first page; text above it is narrowed to stay on its left. */
+        private var photoBottom = 0f
+
         private val canvas: Canvas
             get() = current ?: newPage()
 
@@ -102,22 +107,34 @@ internal object RecipePageLayout {
             if (current != null && remaining > height) y += height
         }
 
+        /**
+         * Fits the whole photo in the box at the top right, keeping its ratio: a wide photo leaves blank
+         * space under it, a tall one on its left. Only the photo itself gets rounded corners.
+         */
         fun drawPhoto(photo: Bitmap) {
-            val scale = minOf(CONTENT_WIDTH / photo.width, PHOTO_MAX_HEIGHT / photo.height)
+            ensureRoom(PHOTO_BOX)
+            val scale = minOf(PHOTO_BOX / photo.width, PHOTO_BOX / photo.height)
             val width = photo.width * scale
             val height = photo.height * scale
-            ensureRoom(height)
-            val left = MARGIN + (CONTENT_WIDTH - width) / 2
-            canvas.drawBitmap(photo, null, RectF(left, y, left + width, y + height), photoPaint)
-            y += height + LARGE_GAP
+            val right = MARGIN + CONTENT_WIDTH
+            val bounds = RectF(right - width, y, right, y + height)
+            canvas.save()
+            canvas.clipPath(Path().apply { addRoundRect(bounds, PHOTO_CORNER, PHOTO_CORNER, Path.Direction.CW) })
+            canvas.drawBitmap(photo, null, bounds, photoPaint)
+            canvas.restore()
+            photoBottom = y + PHOTO_BOX
         }
 
+        /** Width left for text starting at the current height, narrower beside the photo. */
+        private fun textWidth(): Float =
+            if (pageNumber == 1 && y < photoBottom) CONTENT_WIDTH - PHOTO_BOX - PHOTO_GAP else CONTENT_WIDTH
+
         fun drawText(text: String, paint: TextPaint) {
-            drawLayout(layoutOf(text, paint, CONTENT_WIDTH), MARGIN)
+            drawLayout(layoutOf(text, paint, textWidth()), MARGIN)
         }
 
         fun drawHeading(text: String) {
-            val heading = layoutOf(text, headingPaint, CONTENT_WIDTH)
+            val heading = layoutOf(text, headingPaint, textWidth())
             // A heading never ends a page alone: it moves with the start of its first item.
             ensureRoom(LARGE_GAP + heading.height + KEEP_WITH_HEADING)
             if (y > MARGIN) y += LARGE_GAP
@@ -128,7 +145,7 @@ internal object RecipePageLayout {
         /** Draws [text] with [marker] ("•", "1.") hanging in the left margin of its first line. */
         fun drawListItem(marker: String, text: String) {
             val markerLayout = layoutOf(marker, bodyPaint, LIST_INDENT)
-            val textLayout = layoutOf(text, bodyPaint, CONTENT_WIDTH - LIST_INDENT)
+            val textLayout = layoutOf(text, bodyPaint, textWidth() - LIST_INDENT)
             drawLayout(textLayout, MARGIN + LIST_INDENT, markerLayout)
         }
 
@@ -176,9 +193,11 @@ internal object RecipePageLayout {
     // A4 in PostScript points (1/72 inch).
     const val PAGE_WIDTH = 595
     const val PAGE_HEIGHT = 842
-    private const val MARGIN = 48f
+    const val MARGIN = 48f
     private const val CONTENT_WIDTH = PAGE_WIDTH - 2 * MARGIN
-    private const val PHOTO_MAX_HEIGHT = 200f
+    const val PHOTO_BOX = 170f
+    private const val PHOTO_GAP = 18f
+    private const val PHOTO_CORNER = 12f
     private const val LIST_INDENT = 20f
     private const val SMALL_GAP = 6f
     private const val ITEM_GAP = 3f

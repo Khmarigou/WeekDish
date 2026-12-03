@@ -8,6 +8,11 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfDocument
 import androidx.core.content.FileProvider
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.toBitmap
 import com.khmarigou.weekdish.data.image.FileRecipeImageStore
 import com.khmarigou.weekdish.data.share.safeFileName
 import com.khmarigou.weekdish.domain.print.RecipePrintContent
@@ -44,7 +49,6 @@ class AndroidRecipePdfExporter(
             RecipePageLayout.draw(content, localizedResources(), photo, PdfPageTarget(document))
             file.outputStream().use { document.writeTo(it) }
         } finally {
-            photo?.recycle()
             document.close()
         }
         file
@@ -60,9 +64,10 @@ class AndroidRecipePdfExporter(
         return context.createConfigurationContext(config).resources
     }
 
-    /** Only photos stored by the app are printed: a web image would need the network. */
-    private fun loadPhoto(imageUri: String?): Bitmap? {
-        val file = imageFiles.ownedFile(imageUri) ?: return null
+    /** A photo stored by the app is read from its file; a web image comes from Coil's cache or the network. */
+    private suspend fun loadPhoto(imageUri: String?): Bitmap? {
+        if (imageUri.isNullOrBlank()) return null
+        val file = imageFiles.ownedFile(imageUri) ?: return loadWebPhoto(imageUri)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
@@ -71,6 +76,18 @@ class AndroidRecipePdfExporter(
             sample *= 2
         }
         return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+    }
+
+    /** Without network nor cached copy the recipe is printed without its photo rather than failing. */
+    private suspend fun loadWebPhoto(url: String): Bitmap? {
+        val request = ImageRequest.Builder(context)
+            .data(url)
+            .size(PHOTO_MAX_PIXELS)
+            // Drawn on a PDF canvas, which cannot read hardware bitmaps.
+            .allowHardware(false)
+            .build()
+        val result = SingletonImageLoader.get(context).execute(request)
+        return (result as? SuccessResult)?.image?.toBitmap()
     }
 
     private class PdfPageTarget(private val document: PdfDocument) : RecipePageLayout.PageTarget {
