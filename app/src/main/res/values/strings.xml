@@ -50,6 +50,17 @@
     <string name="recipe_detail_cook_time">Cuisson %1$d min</string>
     <string name="recipe_detail_ingredients_section">Ingrédients</string>
     <string name="recipe_detail_steps_section">Préparation</string>
+    <string name="recipe_focus_open_cd">Mode focus de la préparation</string>
+    <string name="recipe_focus_close_cd">Quitter le mode focus</string>
+    <string name="recipe_focus_step_counter">Étape %1$d / %2$d</string>
+    <string name="recipe_focus_previous">Précédent</string>
+    <string name="recipe_focus_next">Suivant</string>
+    <string name="recipe_focus_done">Terminé</string>
+    <plurals name="recipe_focus_ingredients_servings">
+        <item quantity="one">Pour %1$d personne</item>
+        <item quantity="many">Pour %1$d personnes</item>
+        <item quantity="other">Pour %1$d personnes</item>
+    </plurals>
     <string name="recipe_detail_no_ingredients">Aucun ingrédient renseigné.</string>
     <string name="recipe_detail_no_steps">Aucune étape renseignée.</string>
     <string name="recipe_detail_delete_title">Supprimer la recette ?</string>
