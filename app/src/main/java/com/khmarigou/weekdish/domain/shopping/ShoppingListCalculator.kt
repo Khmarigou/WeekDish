@@ -1,5 +1,6 @@
 package com.khmarigou.weekdish.domain.shopping
 
+import com.khmarigou.weekdish.core.units.CommercialUnitConverter
 import com.khmarigou.weekdish.core.units.MeasurementUnit
 import com.khmarigou.weekdish.core.units.UnitConverter
 import com.khmarigou.weekdish.core.units.UnitFamily
@@ -14,7 +15,8 @@ data class MealRequirement(val recipe: Recipe, val servings: Int)
 
 /**
  * Turns planned meals into a shopping list:
- * scales each recipe, merges the same ingredient within a unit group (mass, volume, or one countable unit),
+ * scales each recipe, turns kitchen measures into the units products are sold in (spoons of flour into grams,
+ * a pinch into no amount), merges the same ingredient within a unit group (mass, volume, or one countable unit),
  * subtracts the pantry when units are convertible, and rounds for purchase. Never returns a negative amount.
  */
 object ShoppingListCalculator {
@@ -53,16 +55,19 @@ object ShoppingListCalculator {
                 val name = item.ingredient.name.trim()
                 if (name.isEmpty()) continue
                 val normalized = ingredientMatchKey(name)
-                val unit = aggregationUnit(item.unit)
-                val key = "$normalized|${groupOf(item.unit)}"
+                val bought = CommercialUnitConverter.toCommercial(name, item.quantity?.let { it * ratio }, item.unit)
+                val unit = aggregationUnit(bought.unit)
+                val key = "$normalized|${groupOf(bought.unit)}"
                 val accumulator = accumulators.getOrPut(key) { Accumulator(key, name, normalized, unit) }
-                val scaled = item.quantity?.let { it * ratio }
-                accumulator.add(scaled?.let { UnitConverter.convert(it, item.unit, unit) }, item.unit, recipe.title.trim())
+                accumulator.add(bought.quantity?.let { UnitConverter.convert(it, bought.unit, unit) }, bought.unit, recipe.title.trim())
             }
         }
 
         val stockByName = pantry.groupBy { ingredientMatchKey(it.ingredient.name) }
+        val quantifiedNames = accumulators.values.filter { it.total != null }.map { it.normalizedName }.toSet()
         return accumulators.values
+            // "A pinch of salt" next to "5 g of salt" adds nothing to buy.
+            .filter { it.total != null || it.normalizedName !in quantifiedNames }
             .mapNotNull { accumulator -> toNeed(accumulator, stockByName[accumulator.normalizedName].orEmpty()) }
             .sortedBy { it.name.lowercase() }
     }
@@ -79,7 +84,8 @@ object ShoppingListCalculator {
         }
 
         val available = stock.sumOf { item ->
-            item.quantity?.let { UnitConverter.convert(it, item.unit, accumulator.unit) } ?: 0.0
+            val inStock = CommercialUnitConverter.toCommercial(item.ingredient.name, item.quantity, item.unit)
+            inStock.quantity?.let { UnitConverter.convert(it, inStock.unit, accumulator.unit) } ?: 0.0
         }
         val remaining = total - available
         if (remaining <= EPSILON) return null
@@ -94,16 +100,9 @@ object ShoppingListCalculator {
         return ShoppingNeed(accumulator.key, accumulator.name, quantity, unit, accumulator.recipeTitles.toList())
     }
 
-    /**
-     * An ingredient only ever written in cups, oz or lb stays in that unit, and one only measured with spoons
-     * stays in spoons ("1 c. à café" rather than "5 ml"); otherwise the metric base unit is used.
-     */
-    private fun displayUnit(sourceUnits: Set<MeasurementUnit>): MeasurementUnit? {
-        sourceUnits.singleOrNull()?.takeIf { it.isImperial }?.let { return it }
-        return if (sourceUnits.isNotEmpty() && sourceUnits.all { it in SPOONS }) MeasurementUnit.TEASPOON else null
-    }
-
-    private val SPOONS = setOf(MeasurementUnit.TEASPOON, MeasurementUnit.TABLESPOON)
+    /** An ingredient only ever written in oz or lb stays in that unit; otherwise the metric base unit is used. */
+    private fun displayUnit(sourceUnits: Set<MeasurementUnit>): MeasurementUnit? =
+        sourceUnits.singleOrNull()?.takeIf { it.isImperial }
 
     private fun roundForPurchase(quantity: Double, unit: MeasurementUnit): Pair<Double, MeasurementUnit> =
         if (unit.family == UnitFamily.COUNTABLE) {
