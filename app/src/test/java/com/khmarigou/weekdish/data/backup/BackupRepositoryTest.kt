@@ -101,6 +101,7 @@ class BackupRepositoryTest {
         shopping.setChecked(week, "farine|MASS", true)
         shopping.addManualItem(week, "Éponges", 2.0, MeasurementUnit.PIECE)
         shopping.setRemoved(week, "sel|NONE", removed = true)
+        shopping.setRemoved(week, "farine|MASS", removed = true, quantity = 250.0)
     }
 
     @Test
@@ -139,7 +140,7 @@ class BackupRepositoryTest {
 
         assertEquals(setOf("farine|MASS"), shopping.observeCheckedKeys(week).first())
         assertEquals("Éponges", shopping.observeManualItems(week).first().single().name)
-        assertEquals(setOf("sel|NONE"), shopping.observeRemovedKeys(week).first())
+        assertEquals(mapOf("sel|NONE" to null, "farine|MASS" to 250.0), shopping.observeRemovedLines(week).first())
         assertEquals(setOf("Dessert"), preferences.excludedTags.value)
     }
 
@@ -197,7 +198,7 @@ class BackupRepositoryTest {
         assertTrue(mealPlan.observeWeek(week).first().meals.isEmpty())
         assertTrue(shopping.observeManualItems(week).first().isEmpty())
         // Backups made before lines could be removed have no such list: nothing stays removed.
-        assertTrue(shopping.observeRemovedKeys(week).first().isEmpty())
+        assertTrue(shopping.observeRemovedLines(week).first().isEmpty())
         assertTrue(preferences.excludedTags.value.isEmpty())
     }
 }

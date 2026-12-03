@@ -119,7 +119,45 @@ class ShoppingDaoAndMigrationTest {
             val migratedRepo = RoomShoppingRepository(migratedDb.shoppingDao())
             assertEquals(setOf("sel|NONE"), migratedRepo.observeCheckedKeys(week).first())
             migratedRepo.setRemoved(week, "farine|MASS", removed = true)
-            assertEquals(setOf("farine|MASS"), migratedRepo.observeRemovedKeys(week).first())
+            assertEquals(setOf("farine|MASS"), migratedRepo.observeRemovedLines(week).first().keys)
+        } finally {
+            migratedDb.close()
+            context.deleteDatabase(dbName)
+        }
+    }
+
+    @Test
+    fun `migration 8 to 9 keeps removed lines hidden without a quantity`() = runTest {
+        val dbName = "migration_8_to_9_test.db"
+        context.deleteDatabase(dbName)
+
+        val v8Config = SupportSQLiteOpenHelper.Configuration.builder(context)
+            .name(dbName)
+            .callback(object : SupportSQLiteOpenHelper.Callback(8) {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `app_meta` (`key` TEXT NOT NULL, `value` TEXT NOT NULL, PRIMARY KEY(`key`))"
+                    )
+                    WeekDishDatabase.ALL_MIGRATIONS.filter { it.endVersion <= 8 }.forEach { it.migrate(db) }
+                    db.execSQL("INSERT INTO shopping_removed (weekStartEpochDay, itemKey) VALUES (${week.toEpochDay()}, 'farine|MASS')")
+                }
+
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+            })
+            .build()
+        FrameworkSQLiteOpenHelperFactory().create(v8Config).use { helper ->
+            helper.writableDatabase.close()
+        }
+
+        val migratedDb = Room.databaseBuilder(context, WeekDishDatabase::class.java, dbName)
+            .addMigrations(*WeekDishDatabase.ALL_MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val migratedRepo = RoomShoppingRepository(migratedDb.shoppingDao())
+            assertEquals(mapOf("farine|MASS" to null), migratedRepo.observeRemovedLines(week).first())
+            migratedRepo.setRemoved(week, "oeufs|PIECE", removed = true, quantity = 4.0)
+            assertEquals(4.0, migratedRepo.observeRemovedLines(week).first()["oeufs|PIECE"])
         } finally {
             migratedDb.close()
             context.deleteDatabase(dbName)
@@ -128,13 +166,13 @@ class ShoppingDaoAndMigrationTest {
 
     @Test
     fun `removed lines are stored per week and can be restored`() = runTest {
-        repository.setRemoved(week, "farine|MASS", removed = true)
-        repository.setRemoved(week, "farine|MASS", removed = true)
-        assertEquals(setOf("farine|MASS"), repository.observeRemovedKeys(week).first())
-        assertTrue(repository.observeRemovedKeys(week.plusWeeks(1)).first().isEmpty())
+        repository.setRemoved(week, "farine|MASS", removed = true, quantity = 250.0)
+        repository.setRemoved(week, "farine|MASS", removed = true, quantity = 500.0)
+        assertEquals(mapOf("farine|MASS" to 500.0), repository.observeRemovedLines(week).first())
+        assertTrue(repository.observeRemovedLines(week.plusWeeks(1)).first().isEmpty())
 
         repository.setRemoved(week, "farine|MASS", removed = false)
-        assertTrue(repository.observeRemovedKeys(week).first().isEmpty())
+        assertTrue(repository.observeRemovedLines(week).first().isEmpty())
     }
 
     @Test

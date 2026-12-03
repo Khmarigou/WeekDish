@@ -103,7 +103,7 @@ data class PlannedMealDto(
 data class ShoppingCheckDto(val weekStartEpochDay: Long, val itemKey: String)
 
 @Serializable
-data class ShoppingRemovedDto(val weekStartEpochDay: Long, val itemKey: String)
+data class ShoppingRemovedDto(val weekStartEpochDay: Long, val itemKey: String, val quantity: Double? = null)
 
 @Serializable
 data class ShoppingManualItemDto(
@@ -151,8 +151,8 @@ fun PlannedMealDto.toEntity() =
 
 fun ShoppingCheckEntity.toDto() = ShoppingCheckDto(weekStartEpochDay, itemKey)
 fun ShoppingCheckDto.toEntity() = ShoppingCheckEntity(weekStartEpochDay, itemKey)
-fun ShoppingRemovedEntity.toDto() = ShoppingRemovedDto(weekStartEpochDay, itemKey)
-fun ShoppingRemovedDto.toEntity() = ShoppingRemovedEntity(weekStartEpochDay, itemKey)
+fun ShoppingRemovedEntity.toDto() = ShoppingRemovedDto(weekStartEpochDay, itemKey, quantity)
+fun ShoppingRemovedDto.toEntity() = ShoppingRemovedEntity(weekStartEpochDay, itemKey, quantity)
 
 fun ShoppingManualItemEntity.toDto() =
     ShoppingManualItemDto(id, weekStartEpochDay, name, quantity, unit.name, checked)

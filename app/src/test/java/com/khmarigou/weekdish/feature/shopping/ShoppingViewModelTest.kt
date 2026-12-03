@@ -163,7 +163,7 @@ class ShoppingViewModelTest {
     }
 
     @Test
-    fun `a recipe line can be removed, stays removed and can be restored`() = runTest {
+    fun `a recipe line can be removed, comes back with more servings and can be restored`() = runTest {
         val fixture = createFixture()
         val state = fixture.viewModel.uiState
         fixture.mealPlan.setMeal(week, MealSlot(DayOfWeek.MONDAY, MealType.DINNER), 1L, locked = false)
@@ -174,8 +174,12 @@ class ShoppingViewModelTest {
         assertEquals(listOf("Oeufs", "Sel"), state.value.rows.map { it.name })
         assertEquals(ShoppingMessage.Removed("Farine"), state.value.message)
 
-        // More servings need more flour: the removed line does not come back.
-        fixture.mealPlan.updateWeekSettings(week, 8, emptySet())
+        // More servings need more flour: the removed line comes back, then goes again with the servings.
+        val servings = fixture.mealPlan.weeks.value.getValue(week).defaultServings
+        fixture.mealPlan.updateWeekSettings(week, servings * 2, emptySet())
+        advanceUntilIdle()
+        assertEquals(listOf("Farine", "Oeufs", "Sel"), state.value.rows.map { it.name })
+        fixture.mealPlan.updateWeekSettings(week, servings, emptySet())
         advanceUntilIdle()
         assertEquals(listOf("Oeufs", "Sel"), state.value.rows.map { it.name })
 
@@ -186,7 +190,34 @@ class ShoppingViewModelTest {
         // Only the week where it was removed is affected.
         fixture.viewModel.onRemoveRow(state.value.rows.first { it.name == "Farine" })
         advanceUntilIdle()
-        assertEquals(setOf(week to "farine|MASS"), fixture.shopping.removed.value)
+        assertEquals(setOf(week to "farine|MASS"), fixture.shopping.removed.value.keys)
+    }
+
+    @Test
+    fun `a removed line comes back when the recipe is planned again on another day`() = runTest {
+        val fixture = createFixture()
+        val state = fixture.viewModel.uiState
+        fixture.mealPlan.setMeal(week, MealSlot(DayOfWeek.MONDAY, MealType.DINNER), 1L, locked = false)
+        advanceUntilIdle()
+        val removedFlour = state.value.rows.first { it.name == "Farine" }
+        fixture.viewModel.onRemoveRow(removedFlour)
+        advanceUntilIdle()
+        fixture.viewModel.onRemoveRow(state.value.rows.first { it.name == "Sel" })
+        advanceUntilIdle()
+        assertEquals(listOf("Oeufs"), state.value.rows.map { it.name })
+
+        fixture.mealPlan.setMeal(week, MealSlot(DayOfWeek.TUESDAY, MealType.DINNER), 1L, locked = false)
+        advanceUntilIdle()
+
+        val flour = state.value.rows.first { it.name == "Farine" }
+        assertEquals(2 * (removedFlour.quantity ?: 0.0), flour.quantity ?: 0.0, 1e-6)
+        // A line without quantity cannot be needed "more": it stays removed.
+        assertEquals(listOf("Farine", "Oeufs"), state.value.rows.map { it.name })
+
+        // Back to the need it was removed at: hidden again.
+        fixture.mealPlan.removeMeal(fixture.mealPlan.weeks.value.getValue(week).meals.last().id)
+        advanceUntilIdle()
+        assertEquals(listOf("Oeufs"), state.value.rows.map { it.name })
     }
 
     @Test
