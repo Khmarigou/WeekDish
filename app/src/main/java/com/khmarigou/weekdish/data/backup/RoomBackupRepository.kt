@@ -1,6 +1,7 @@
 package com.khmarigou.weekdish.data.backup
 
 import androidx.room.withTransaction
+import com.khmarigou.weekdish.core.units.CommercialUnitConverter
 import com.khmarigou.weekdish.data.image.FileRecipeImageStore
 import com.khmarigou.weekdish.data.local.WeekDishDatabase
 import com.khmarigou.weekdish.data.local.dao.BackupDao
@@ -199,11 +200,27 @@ class RoomBackupRepository(
         backupDao.insertRecipeIngredients(backup.recipeIngredients.map { it.toEntity() })
         backupDao.insertRecipeSteps(backup.recipeSteps.map { it.toEntity() })
         backupDao.insertRecipeTags(backup.recipeTags.map { it.toEntity() })
-        backupDao.insertPantryItems(backup.pantryItems.map { it.toEntity() })
+        // Older backups may hold spoons or cups, which the pantry no longer stores.
+        val ingredientNames = backup.ingredients.associate { it.id to it.name }
+        backupDao.insertPantryItems(
+            backup.pantryItems.map { dto ->
+                val entity = dto.toEntity()
+                val bought = CommercialUnitConverter.toCommercialRounded(
+                    ingredientNames[entity.ingredientId].orEmpty(), entity.quantity, entity.unit
+                )
+                entity.copy(quantity = bought.quantity, unit = bought.unit)
+            }
+        )
         backupDao.insertMealPlanWeeks(backup.mealPlanWeeks.map { it.toEntity() })
         backupDao.insertPlannedMeals(backup.plannedMeals.map { it.toEntity() })
         backupDao.insertShoppingChecks(backup.shoppingChecks.map { it.toEntity() })
-        backupDao.insertShoppingManualItems(backup.shoppingManualItems.map { it.toEntity() })
+        backupDao.insertShoppingManualItems(
+            backup.shoppingManualItems.map { dto ->
+                val entity = dto.toEntity()
+                val bought = CommercialUnitConverter.toCommercialRounded(entity.name, entity.quantity, entity.unit)
+                entity.copy(quantity = bought.quantity, unit = bought.unit)
+            }
+        )
         backupDao.insertShoppingRemoved(backup.shoppingRemoved.map { it.toEntity() })
     }
 

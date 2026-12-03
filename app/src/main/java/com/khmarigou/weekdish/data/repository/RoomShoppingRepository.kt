@@ -1,5 +1,6 @@
 package com.khmarigou.weekdish.data.repository
 
+import com.khmarigou.weekdish.core.units.CommercialUnitConverter
 import com.khmarigou.weekdish.core.units.MeasurementUnit
 import com.khmarigou.weekdish.data.local.dao.ShoppingDao
 import com.khmarigou.weekdish.data.local.entity.ShoppingCheckEntity
@@ -58,12 +59,13 @@ class RoomShoppingRepository(
         quantity: Double?,
         unit: MeasurementUnit
     ) {
+        val bought = CommercialUnitConverter.toCommercialRounded(name, quantity?.coerceAtLeast(0.0), unit)
         shoppingDao.insertManualItem(
             ShoppingManualItemEntity(
                 weekStartEpochDay = weekStart.toEpochDay(),
                 name = name.trim(),
-                quantity = quantity?.coerceAtLeast(0.0),
-                unit = unit,
+                quantity = bought.quantity,
+                unit = bought.unit,
                 checked = false
             )
         )

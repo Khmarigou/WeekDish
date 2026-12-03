@@ -146,51 +146,92 @@ class ShoppingListCalculatorTest {
     }
 
     @Test
-    fun `an ingredient only written in US units stays in that unit, mixed units fall back to metric`() {
+    fun `cups become grams for products sold by weight and milliliters for liquids`() {
         val pancakes = recipe(1L, 4, ingredient("Flour", 1.5, MeasurementUnit.CUP), ingredient("Milk", 1.0, MeasurementUnit.CUP))
         val cake = recipe(2L, 4, ingredient("flour", 0.5, MeasurementUnit.CUP), ingredient("Milk", 100.0, MeasurementUnit.MILLILITER))
 
         val needs = ShoppingListCalculator.compute(
             meals = listOf(MealRequirement(pancakes, servings = 4), MealRequirement(cake, servings = 4)),
-            pantry = listOf(stock("Flour", 120.0, MeasurementUnit.MILLILITER))
+            pantry = listOf(stock("Flour", 60.0, MeasurementUnit.GRAM))
         )
 
-        // 2 cups of flour minus 120 ml (half a cup) in stock.
+        // 2 cups of flour (about 254 g) minus 60 g in stock.
         val flour = needs.byName("Flour")
-        assertEquals(1.5, requireNotNull(flour.quantity), 0.001)
-        assertEquals(MeasurementUnit.CUP, flour.unit)
+        assertEquals(194.0, requireNotNull(flour.quantity), 0.001)
+        assertEquals(MeasurementUnit.GRAM, flour.unit)
 
-        // 1 cup (240 ml) + 100 ml: no single unit, so metric.
+        // 1 cup (240 ml) + 100 ml.
         val milk = needs.byName("Milk")
         assertEquals(340.0, requireNotNull(milk.quantity), 0.001)
         assertEquals(MeasurementUnit.MILLILITER, milk.unit)
     }
 
     @Test
-    fun `an ingredient only measured with spoons stays in spoons`() {
+    fun `an ingredient only written in oz or lb stays in that unit`() {
+        val needs = ShoppingListCalculator.compute(
+            meals = listOf(MealRequirement(recipe(1L, 2, ingredient("Chocolate", 6.0, MeasurementUnit.OUNCE)), 4)),
+            pantry = emptyList()
+        )
+
+        val chocolate = needs.single()
+        assertEquals(12.0, requireNotNull(chocolate.quantity), 0.001)
+        assertEquals(MeasurementUnit.OUNCE, chocolate.unit)
+    }
+
+    @Test
+    fun `spoons become grams or milliliters and merge with metric amounts`() {
         val chili = recipe(1L, 6, ingredient("Piment", 1.0, MeasurementUnit.TEASPOON), ingredient("Beurre", 3.0, MeasurementUnit.TABLESPOON))
-        val curry = recipe(2L, 4, ingredient("Cumin", 1.0, MeasurementUnit.TEASPOON))
-        val soup = recipe(3L, 4, ingredient("cumin", 1.0, MeasurementUnit.TABLESPOON))
+        val curry = recipe(2L, 4, ingredient("Cumin", 1.0, MeasurementUnit.TEASPOON), ingredient("farine", 200.0, MeasurementUnit.GRAM))
+        val soup = recipe(3L, 4, ingredient("cumin", 1.0, MeasurementUnit.TABLESPOON), ingredient("Farine", 3.0, MeasurementUnit.TABLESPOON))
 
         val needs = ShoppingListCalculator.compute(
             meals = listOf(MealRequirement(chili, servings = 4), MealRequirement(curry, servings = 4), MealRequirement(soup, servings = 4)),
-            pantry = listOf(stock("Beurre", 15.0, MeasurementUnit.MILLILITER))
+            pantry = listOf(stock("Beurre", 1.0, MeasurementUnit.TABLESPOON))
         )
 
-        // 2/3 teaspoon, rounded to half a teaspoon rather than "3.3 ml".
+        // 2/3 teaspoon of an ingredient without density: milliliters.
         val chiliPowder = needs.byName("Piment")
-        assertEquals(0.5, requireNotNull(chiliPowder.quantity), 0.001)
-        assertEquals(MeasurementUnit.TEASPOON, chiliPowder.unit)
+        assertEquals(3.3, requireNotNull(chiliPowder.quantity), 0.001)
+        assertEquals(MeasurementUnit.MILLILITER, chiliPowder.unit)
 
-        // 2 tablespoons scaled, minus one tablespoon (15 ml) in stock: 1 tablespoon left.
+        // 2 tablespoons of butter (28.5 g) minus one tablespoon in stock.
         val butter = needs.byName("Beurre")
-        assertEquals(1.0, requireNotNull(butter.quantity), 0.001)
-        assertEquals(MeasurementUnit.TABLESPOON, butter.unit)
+        assertEquals(14.0, requireNotNull(butter.quantity), 0.001)
+        assertEquals(MeasurementUnit.GRAM, butter.unit)
 
-        // 1 teaspoon + 1 tablespoon = 4 teaspoons, shown as tablespoons and rounded to the half.
+        // 1 teaspoon + 1 tablespoon.
         val cumin = needs.byName("Cumin")
-        assertEquals(1.5, requireNotNull(cumin.quantity), 0.001)
-        assertEquals(MeasurementUnit.TABLESPOON, cumin.unit)
+        assertEquals(20.0, requireNotNull(cumin.quantity), 0.001)
+        assertEquals(MeasurementUnit.MILLILITER, cumin.unit)
+
+        // 200 g + 3 tablespoons (about 24 g) on a single line.
+        val flour = needs.byName("Farine")
+        assertEquals(224.0, requireNotNull(flour.quantity), 0.001)
+        assertEquals(MeasurementUnit.GRAM, flour.unit)
+    }
+
+    @Test
+    fun `a pinch has no amount and disappears next to a measured amount or a stock`() {
+        val needs = ShoppingListCalculator.compute(
+            meals = listOf(
+                MealRequirement(
+                    recipe(
+                        1L, 2,
+                        ingredient("Muscade", 1.0, MeasurementUnit.PINCH),
+                        ingredient("Sel", 2.0, MeasurementUnit.PINCH),
+                        ingredient("Poivre", 1.0, MeasurementUnit.PINCH)
+                    ),
+                    2
+                ),
+                MealRequirement(recipe(2L, 2, ingredient("sel", 10.0, MeasurementUnit.GRAM)), 2)
+            ),
+            pantry = listOf(stock("Poivre", null, MeasurementUnit.NONE))
+        )
+
+        assertEquals(listOf("muscade", "sel"), needs.map { it.name.lowercase() })
+        assertNull(needs.byName("Muscade").quantity)
+        assertEquals(MeasurementUnit.NONE, needs.byName("Muscade").unit)
+        assertEquals(10.0, requireNotNull(needs.byName("Sel").quantity), 0.001)
     }
 
     @Test
