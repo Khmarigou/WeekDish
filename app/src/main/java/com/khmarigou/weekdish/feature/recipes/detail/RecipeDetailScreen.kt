@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.Fullscreen
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.RestaurantMenu
@@ -193,6 +194,7 @@ fun RecipeDetailContent(
 ) {
     val recipe = uiState.recipe
     val snackbarHostState = remember { SnackbarHostState() }
+    var showFocusMode by rememberSaveable { mutableStateOf(false) }
     val shareErrorText = stringResource(
         when (shareErrorFormat) {
             ShareFormat.PRINT -> R.string.recipe_print_error
@@ -410,25 +412,8 @@ fun RecipeDetailContent(
                         ) {
                             Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)) {
                                 uiState.scaledIngredients.forEachIndexed { index, item ->
-                                    val measure = formatIngredientMeasure(
-                                        quantity = item.quantity,
-                                        unit = item.unit,
-                                        unitLabel = unitLabel(item.unit, item.quantity)
-                                    )
-                                    val line = buildString {
-                                        if (measure.isNotEmpty()) {
-                                            append(measure)
-                                            append(" · ")
-                                        }
-                                        append(item.name)
-                                        if (!item.note.isNullOrBlank()) {
-                                            append(" (")
-                                            append(item.note)
-                                            append(")")
-                                        }
-                                    }
                                     Text(
-                                        text = line,
+                                        text = item.displayLine(),
                                         style = MaterialTheme.typography.bodyLarge,
                                         modifier = Modifier.padding(vertical = 8.dp)
                                     )
@@ -442,10 +427,24 @@ fun RecipeDetailContent(
                         }
                     }
 
-                    Text(
-                        text = stringResource(R.string.recipe_detail_steps_section),
-                        style = MaterialTheme.typography.titleMedium
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.recipe_detail_steps_section),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (recipe.steps.isNotEmpty()) {
+                            IconButton(onClick = { showFocusMode = true }) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Fullscreen,
+                                    contentDescription = stringResource(R.string.recipe_focus_open_cd)
+                                )
+                            }
+                        }
+                    }
                     if (recipe.steps.isEmpty()) {
                         Text(
                             text = stringResource(R.string.recipe_detail_no_steps),
@@ -499,6 +498,15 @@ fun RecipeDetailContent(
         }
     }
 
+    if (showFocusMode && recipe != null && recipe.steps.isNotEmpty()) {
+        PreparationFocusDialog(
+            steps = recipe.steps,
+            ingredients = uiState.scaledIngredients,
+            servings = uiState.desiredServings,
+            onClose = { showFocusMode = false }
+        )
+    }
+
     if (uiState.showDeleteDialog && recipe != null) {
         AlertDialog(
             onDismissRequest = onDismissDelete,
@@ -515,6 +523,28 @@ fun RecipeDetailContent(
                 }
             }
         )
+    }
+}
+
+/** "300 g · Farine (tamisée)", as listed in the recipe and in the focus mode. */
+@Composable
+internal fun ScaledIngredientUi.displayLine(): String {
+    val measure = formatIngredientMeasure(
+        quantity = quantity,
+        unit = unit,
+        unitLabel = unitLabel(unit, quantity)
+    )
+    return buildString {
+        if (measure.isNotEmpty()) {
+            append(measure)
+            append(" · ")
+        }
+        append(name)
+        if (!note.isNullOrBlank()) {
+            append(" (")
+            append(note)
+            append(")")
+        }
     }
 }
 

@@ -48,6 +48,16 @@
     <string name="recipe_detail_cook_time">Cook %1$d min</string>
     <string name="recipe_detail_ingredients_section">Ingredients</string>
     <string name="recipe_detail_steps_section">Method</string>
+    <string name="recipe_focus_open_cd">Focus mode for the method</string>
+    <string name="recipe_focus_close_cd">Exit focus mode</string>
+    <string name="recipe_focus_step_counter">Step %1$d of %2$d</string>
+    <string name="recipe_focus_previous">Previous</string>
+    <string name="recipe_focus_next">Next</string>
+    <string name="recipe_focus_done">Done</string>
+    <plurals name="recipe_focus_ingredients_servings">
+        <item quantity="one">For %1$d person</item>
+        <item quantity="other">For %1$d people</item>
+    </plurals>
     <string name="recipe_detail_no_ingredients">No ingredients yet.</string>
     <string name="recipe_detail_no_steps">No steps yet.</string>
     <string name="recipe_detail_delete_title">Delete recipe?</string>
