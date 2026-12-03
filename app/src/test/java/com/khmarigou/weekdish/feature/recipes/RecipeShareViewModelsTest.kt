@@ -17,6 +17,7 @@ import com.khmarigou.weekdish.feature.recipes.detail.ShareFormat
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditViewModel
 import com.khmarigou.weekdish.feature.settings.FakeAppSettingsRepository
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -178,6 +179,33 @@ class RecipeShareViewModelsTest {
         advanceUntilIdle()
         assertTrue(viewModel.share.value.showError)
         assertEquals(ShareFormat.PRINT, viewModel.share.value.format)
+    }
+
+    @Test
+    fun `saving a pdf writes it where the user picked and confirms it`() = runTest {
+        val exporter = mockk<RecipePdfExporter> {
+            every { fileNameFor("Gratin") } returns "Gratin.pdf"
+            coEvery { savePdf(any(), any()) } returns Unit
+        }
+        val viewModel = RecipeDetailViewModel(3L, 0, recipeRepository, FakeRecipeImageStore(), mockk(), exporter)
+        viewModel.uiState.launchIn(backgroundScope)
+        advanceUntilIdle()
+
+        assertEquals("Gratin.pdf", viewModel.pdfFileName())
+        viewModel.onSavePdf("content://downloads/Gratin.pdf")
+        advanceUntilIdle()
+
+        coVerify { exporter.savePdf(match { it.title == "Gratin" }, "content://downloads/Gratin.pdf") }
+        assertTrue(viewModel.share.value.showPdfSaved)
+        assertNull(viewModel.share.value.fileUri)
+        viewModel.onPdfSavedShown()
+        assertFalse(viewModel.share.value.showPdfSaved)
+
+        coEvery { exporter.savePdf(any(), any()) } throws java.io.IOException("no space")
+        viewModel.onSavePdf("content://downloads/Gratin.pdf")
+        advanceUntilIdle()
+        assertTrue(viewModel.share.value.showError)
+        assertEquals(ShareFormat.SAVE_PDF, viewModel.share.value.format)
     }
 
     @Test

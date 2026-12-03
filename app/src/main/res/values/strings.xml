@@ -64,7 +64,10 @@
     <string name="recipe_share_chooser">Partager « %1$s »</string>
     <string name="recipe_share_error">Impossible de préparer le partage de la recette.</string>
     <string name="recipe_share_menu_weekdish_file">Fichier WeekDish</string>
-    <string name="recipe_share_menu_pdf">PDF</string>
+    <string name="recipe_share_menu_pdf">Envoyer en PDF</string>
+    <string name="recipe_share_menu_save_pdf">Enregistrer le PDF</string>
+    <string name="recipe_pdf_saved">PDF enregistré</string>
+    <string name="recipe_save_pdf_error">Impossible d’enregistrer le PDF.</string>
     <string name="recipe_share_menu_print">Imprimer</string>
     <string name="recipe_print_error">Impossible de préparer l’impression de la recette.</string>
     <plurals name="recipe_print_servings">

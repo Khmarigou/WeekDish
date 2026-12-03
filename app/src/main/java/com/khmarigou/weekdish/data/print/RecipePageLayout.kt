@@ -11,6 +11,8 @@ import android.graphics.Typeface
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import androidx.core.graphics.withClip
+import androidx.core.graphics.withTranslation
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.ui.formatIngredientEditableLine
 import com.khmarigou.weekdish.core.ui.unitLabel
@@ -118,10 +120,9 @@ internal object RecipePageLayout {
             val height = photo.height * scale
             val right = MARGIN + CONTENT_WIDTH
             val bounds = RectF(right - width, y, right, y + height)
-            canvas.save()
-            canvas.clipPath(Path().apply { addRoundRect(bounds, PHOTO_CORNER, PHOTO_CORNER, Path.Direction.CW) })
-            canvas.drawBitmap(photo, null, bounds, photoPaint)
-            canvas.restore()
+            canvas.withClip(Path().apply { addRoundRect(bounds, PHOTO_CORNER, PHOTO_CORNER, Path.Direction.CW) }) {
+                drawBitmap(photo, null, bounds, photoPaint)
+            }
             photoBottom = y + PHOTO_BOX
         }
 
@@ -160,16 +161,12 @@ internal object RecipePageLayout {
                 val top = layout.getLineTop(line).toFloat()
                 val bottom = layout.getLineBottom(end - 1).toFloat()
                 if (line == 0 && marker != null) {
-                    canvas.save()
-                    canvas.translate(MARGIN, y)
-                    marker.draw(canvas)
-                    canvas.restore()
+                    canvas.withTranslation(MARGIN, y) { marker.draw(this) }
                 }
-                canvas.save()
-                canvas.translate(x, y - top)
-                canvas.clipRect(0f, top, layout.width.toFloat(), bottom)
-                layout.draw(canvas)
-                canvas.restore()
+                canvas.withTranslation(x, y - top) {
+                    clipRect(0f, top, layout.width.toFloat(), bottom)
+                    layout.draw(this)
+                }
                 y += bottom - top
                 line = end
                 if (line < layout.lineCount) newPage()

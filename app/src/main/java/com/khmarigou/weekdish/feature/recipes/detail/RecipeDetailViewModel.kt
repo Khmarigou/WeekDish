@@ -78,6 +78,8 @@ class RecipeDetailViewModel(
     }
 
     fun onShare(format: ShareFormat = ShareFormat.WEEKDISH_FILE) {
+        // Saving needs a destination first: see onSavePdf.
+        if (format == ShareFormat.SAVE_PDF) return
         val state = uiState.value
         val recipe = state.recipe ?: return
         if (_share.value.isPreparing) return
@@ -87,7 +89,8 @@ class RecipeDetailViewModel(
                 val fileUri = when (format) {
                     ShareFormat.WEEKDISH_FILE -> recipeSharing.createShareFile(recipe)
                     // Printed with the quantities shown on screen, for the servings picked there.
-                    ShareFormat.PDF, ShareFormat.PRINT -> recipePdfExporter.createPdf(RecipePrintContent.from(recipe, state.desiredServings))
+                    ShareFormat.PDF, ShareFormat.PRINT, ShareFormat.SAVE_PDF ->
+                        recipePdfExporter.createPdf(RecipePrintContent.from(recipe, state.desiredServings))
                 }
                 ShareState(format = format, fileUri = fileUri, title = recipe.title)
             } catch (e: CancellationException) {
@@ -96,6 +99,31 @@ class RecipeDetailViewModel(
                 ShareState(format = format, showError = true)
             }
         }
+    }
+
+    /** Name offered by the save dialog; null until the recipe is loaded. */
+    fun pdfFileName(): String? = uiState.value.recipe?.let { recipePdfExporter.fileNameFor(it.title) }
+
+    /** [destinationUri] is the document the user created in the save dialog. */
+    fun onSavePdf(destinationUri: String) {
+        val state = uiState.value
+        val recipe = state.recipe ?: return
+        if (_share.value.isPreparing) return
+        _share.value = ShareState(isPreparing = true, format = ShareFormat.SAVE_PDF)
+        viewModelScope.launch {
+            _share.value = try {
+                recipePdfExporter.savePdf(RecipePrintContent.from(recipe, state.desiredServings), destinationUri)
+                ShareState(format = ShareFormat.SAVE_PDF, showPdfSaved = true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                ShareState(format = ShareFormat.SAVE_PDF, showError = true)
+            }
+        }
+    }
+
+    fun onPdfSavedShown() {
+        _share.value = ShareState()
     }
 
     fun onShareLaunched() {

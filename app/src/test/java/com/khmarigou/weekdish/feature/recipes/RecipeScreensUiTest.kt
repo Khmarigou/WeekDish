@@ -208,7 +208,7 @@ class RecipeScreensUiTest {
     }
 
     @Test
-    fun `the share button offers a WeekDish file, a PDF or printing`() {
+    fun `the share button offers a WeekDish file, sending or saving a PDF, or printing`() {
         val chosen = mutableListOf<ShareFormat>()
         composeRule.setContent {
             WeekDishTheme {
@@ -227,14 +227,19 @@ class RecipeScreensUiTest {
         }
 
         composeRule.onNodeWithContentDescription("Partager la recette").performClick()
-        composeRule.onNodeWithText("PDF").assertIsDisplayed().performClick()
-        composeRule.onNodeWithText("PDF").assertDoesNotExist()
+        composeRule.onNodeWithText("Envoyer en PDF").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Envoyer en PDF").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Partager la recette").performClick()
         composeRule.onNodeWithText("Fichier WeekDish").performClick()
         composeRule.onNodeWithContentDescription("Partager la recette").performClick()
         composeRule.onNodeWithText("Imprimer").performClick()
+        composeRule.onNodeWithContentDescription("Partager la recette").performClick()
+        composeRule.onNodeWithText("Enregistrer le PDF").performClick()
 
-        assertEquals(listOf(ShareFormat.PDF, ShareFormat.WEEKDISH_FILE, ShareFormat.PRINT), chosen)
+        assertEquals(
+            listOf(ShareFormat.PDF, ShareFormat.WEEKDISH_FILE, ShareFormat.PRINT, ShareFormat.SAVE_PDF),
+            chosen
+        )
     }
 
     @Test

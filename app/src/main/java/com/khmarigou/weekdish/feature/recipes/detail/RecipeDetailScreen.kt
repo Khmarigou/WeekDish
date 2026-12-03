@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.RestaurantMenu
@@ -47,6 +48,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import android.content.ClipData
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -105,6 +108,11 @@ fun RecipeDetailScreen(
     val share by viewModel.share.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val chooserTitle = stringResource(R.string.recipe_share_chooser, share.title)
+    val savePdfLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(RecipePdfExporter.MIME_TYPE)
+    ) { destination ->
+        destination?.let { viewModel.onSavePdf(it.toString()) }
+    }
     LaunchedEffect(share.fileUri) {
         val ready = share
         val readyUri = ready.fileUri ?: return@LaunchedEffect
@@ -117,7 +125,7 @@ fun RecipeDetailScreen(
         val send = Intent(Intent.ACTION_SEND).apply {
             type = when (ready.format) {
                 ShareFormat.WEEKDISH_FILE -> RecipeSharing.MIME_TYPE
-                ShareFormat.PDF, ShareFormat.PRINT -> RecipePdfExporter.MIME_TYPE
+                ShareFormat.PDF, ShareFormat.PRINT, ShareFormat.SAVE_PDF -> RecipePdfExporter.MIME_TYPE
             }
             putExtra(Intent.EXTRA_STREAM, fileUri)
             clipData = ClipData.newRawUri(null, fileUri)
@@ -143,12 +151,20 @@ fun RecipeDetailScreen(
         onDecrementServings = viewModel::onDecrementServings,
         modifier = modifier,
         recipeId = recipeId,
-        onShareClick = viewModel::onShare,
+        onShareClick = { format ->
+            if (format == ShareFormat.SAVE_PDF) {
+                viewModel.pdfFileName()?.let(savePdfLauncher::launch)
+            } else {
+                viewModel.onShare(format)
+            }
+        },
         inPane = inPane,
         isPreparingShare = share.isPreparing,
         showShareError = share.showError,
         shareErrorFormat = share.format,
-        onShareErrorShown = viewModel::onShareErrorShown
+        onShareErrorShown = viewModel::onShareErrorShown,
+        showPdfSaved = share.showPdfSaved,
+        onPdfSavedShown = viewModel::onPdfSavedShown
     )
 }
 
@@ -171,13 +187,26 @@ fun RecipeDetailContent(
     isPreparingShare: Boolean = false,
     showShareError: Boolean = false,
     shareErrorFormat: ShareFormat = ShareFormat.WEEKDISH_FILE,
-    onShareErrorShown: () -> Unit = {}
+    onShareErrorShown: () -> Unit = {},
+    showPdfSaved: Boolean = false,
+    onPdfSavedShown: () -> Unit = {}
 ) {
     val recipe = uiState.recipe
     val snackbarHostState = remember { SnackbarHostState() }
     val shareErrorText = stringResource(
-        if (shareErrorFormat == ShareFormat.PRINT) R.string.recipe_print_error else R.string.recipe_share_error
+        when (shareErrorFormat) {
+            ShareFormat.PRINT -> R.string.recipe_print_error
+            ShareFormat.SAVE_PDF -> R.string.recipe_save_pdf_error
+            ShareFormat.WEEKDISH_FILE, ShareFormat.PDF -> R.string.recipe_share_error
+        }
     )
+    val pdfSavedText = stringResource(R.string.recipe_pdf_saved)
+    LaunchedEffect(showPdfSaved) {
+        if (showPdfSaved) {
+            snackbarHostState.showSnackbar(pdfSavedText)
+            onPdfSavedShown()
+        }
+    }
     LaunchedEffect(showShareError) {
         if (showShareError) {
             snackbarHostState.showSnackbar(shareErrorText)
@@ -528,7 +557,7 @@ private fun RecipeHeader(recipeId: Long, recipe: Recipe?) {
     }
 }
 
-/** Share opens a choice: a file for another WeekDish, a PDF anyone can read, or printing. */
+/** Share opens a choice: a file for another WeekDish, a PDF to send or save, or printing. */
 @Composable
 private fun ShareMenuButton(
     enabled: Boolean,
@@ -561,6 +590,14 @@ private fun ShareMenuButton(
                 onClick = {
                     expanded = false
                     onShareClick(ShareFormat.PDF)
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.recipe_share_menu_save_pdf)) },
+                leadingIcon = { Icon(imageVector = Icons.Outlined.FileDownload, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    onShareClick(ShareFormat.SAVE_PDF)
                 }
             )
             DropdownMenuItem(

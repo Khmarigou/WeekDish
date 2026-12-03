@@ -28,7 +28,10 @@ enum class ShareFormat {
     PDF,
 
     /** The same PDF, handed to the system print screen instead of another app. */
-    PRINT
+    PRINT,
+
+    /** The same PDF, written where the user picked on the device. */
+    SAVE_PDF
 }
 
 /** Preparing a recipe file to send; [fileUri] is set once it can be handed to the share sheet. */
@@ -37,5 +40,6 @@ data class ShareState(
     val format: ShareFormat = ShareFormat.WEEKDISH_FILE,
     val fileUri: String? = null,
     val title: String = "",
-    val showError: Boolean = false
+    val showError: Boolean = false,
+    val showPdfSaved: Boolean = false
 )
