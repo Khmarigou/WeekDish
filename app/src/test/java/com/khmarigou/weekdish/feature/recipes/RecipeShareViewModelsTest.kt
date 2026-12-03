@@ -161,6 +161,26 @@ class RecipeShareViewModelsTest {
     }
 
     @Test
+    fun `printing prepares the same pdf and remembers a failure was for printing`() = runTest {
+        val exporter = mockk<RecipePdfExporter> { coEvery { createPdf(any()) } returns "content://pdf/Gratin.pdf" }
+        val viewModel = RecipeDetailViewModel(3L, 0, recipeRepository, FakeRecipeImageStore(), mockk(), exporter)
+        viewModel.uiState.launchIn(backgroundScope)
+        advanceUntilIdle()
+
+        viewModel.onShare(ShareFormat.PRINT)
+        advanceUntilIdle()
+        assertEquals(ShareFormat.PRINT, viewModel.share.value.format)
+        assertEquals("content://pdf/Gratin.pdf", viewModel.share.value.fileUri)
+        viewModel.onShareLaunched()
+
+        coEvery { exporter.createPdf(any()) } throws IllegalStateException("disk full")
+        viewModel.onShare(ShareFormat.PRINT)
+        advanceUntilIdle()
+        assertTrue(viewModel.share.value.showError)
+        assertEquals(ShareFormat.PRINT, viewModel.share.value.format)
+    }
+
+    @Test
     fun `a failed share shows an error`() = runTest {
         val sharing = mockk<RecipeSharing> { coEvery { createShareFile(any()) } throws IllegalStateException("disk full") }
         val viewModel = RecipeDetailViewModel(3L, 0, recipeRepository, FakeRecipeImageStore(), sharing, mockk())

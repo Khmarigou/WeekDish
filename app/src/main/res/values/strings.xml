@@ -65,6 +65,8 @@
     <string name="recipe_share_error">Impossible de préparer le partage de la recette.</string>
     <string name="recipe_share_menu_weekdish_file">Fichier WeekDish</string>
     <string name="recipe_share_menu_pdf">PDF</string>
+    <string name="recipe_share_menu_print">Imprimer</string>
+    <string name="recipe_print_error">Impossible de préparer l’impression de la recette.</string>
     <plurals name="recipe_print_servings">
         <item quantity="one">Pour %1$d personne</item>
         <item quantity="many">Pour %1$d personnes</item>

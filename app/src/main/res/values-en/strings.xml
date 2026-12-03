@@ -63,6 +63,8 @@
     <string name="recipe_share_error">Couldn’t prepare the recipe for sharing.</string>
     <string name="recipe_share_menu_weekdish_file">WeekDish file</string>
     <string name="recipe_share_menu_pdf">PDF</string>
+    <string name="recipe_share_menu_print">Print</string>
+    <string name="recipe_print_error">Couldn’t prepare the recipe for printing.</string>
     <plurals name="recipe_print_servings">
         <item quantity="one">Serves %1$d</item>
         <item quantity="other">Serves %1$d</item>

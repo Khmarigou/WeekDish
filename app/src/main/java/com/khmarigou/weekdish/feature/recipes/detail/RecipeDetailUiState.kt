@@ -25,7 +25,10 @@ enum class ShareFormat {
     WEEKDISH_FILE,
 
     /** A printable PDF, readable by anyone. */
-    PDF
+    PDF,
+
+    /** The same PDF, handed to the system print screen instead of another app. */
+    PRINT
 }
 
 /** Preparing a recipe file to send; [fileUri] is set once it can be handed to the share sheet. */
