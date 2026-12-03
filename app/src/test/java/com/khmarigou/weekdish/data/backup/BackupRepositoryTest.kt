@@ -169,6 +169,25 @@ class BackupRepositoryTest {
     }
 
     @Test
+    fun `an older backup holding cups or spoons is restored in units sold in shops`() = runTest {
+        seed()
+        shopping.addManualItem(week, "Huile", 30.0, MeasurementUnit.MILLILITER)
+        val oldBackup = backup.exportJson()
+            .replace("\"unit\":\"LITER\"", "\"unit\":\"CUP\"")
+            .replace("\"quantity\":30.0,\"unit\":\"MILLILITER\"", "\"quantity\":2.0,\"unit\":\"TABLESPOON\"")
+        assertTrue(oldBackup.contains("CUP") && oldBackup.contains("TABLESPOON"))
+
+        backup.importJson(oldBackup)
+
+        val milk = pantry.observePantry().first().single()
+        assertEquals(240.0, requireNotNull(milk.quantity), 0.001)
+        assertEquals(MeasurementUnit.MILLILITER, milk.unit)
+        val oil = shopping.observeManualItems(week).first().single { it.name == "Huile" }
+        assertEquals(30.0, requireNotNull(oil.quantity), 0.001)
+        assertEquals(MeasurementUnit.MILLILITER, oil.unit)
+    }
+
+    @Test
     fun `an empty backup clears all data`() = runTest {
         seed()
         backup.importJson("{\"format\":\"weekdish-backup\",\"version\":1,\"exportedAt\":\"x\"}")

@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -108,6 +109,82 @@ class PantryDaoAndMigrationTest {
             migratedDb.close()
             context.deleteDatabase(dbName)
         }
+    }
+
+    @Test
+    fun `migration 7 to 8 moves stored spoons, cups and pinches to units sold in shops`() = runTest {
+        val dbName = "migration_7_to_8_test.db"
+        context.deleteDatabase(dbName)
+
+        val v7Config = SupportSQLiteOpenHelper.Configuration.builder(context)
+            .name(dbName)
+            .callback(object : SupportSQLiteOpenHelper.Callback(7) {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `app_meta` (`key` TEXT NOT NULL, `value` TEXT NOT NULL, PRIMARY KEY(`key`))"
+                    )
+                    WeekDishDatabase.ALL_MIGRATIONS.filter { it.endVersion <= 7 }.forEach { it.migrate(db) }
+                    db.execSQL(
+                        "INSERT INTO `ingredients` (`id`, `name`, `normalizedName`, `defaultUnit`) VALUES " +
+                            "(1, 'Farine', 'farine', 'TABLESPOON'), (2, 'Lait', 'lait', 'CUP'), " +
+                            "(3, 'Sel', 'sel', 'PINCH'), (4, 'Sucre', 'sucre', 'GRAM')"
+                    )
+                    db.execSQL(
+                        "INSERT INTO `pantry_items` (`id`, `ingredientId`, `quantity`, `unit`, `expiryDate`) VALUES " +
+                            "(1, 1, 3.0, 'TABLESPOON', NULL), (2, 2, 2.0, 'CUP', NULL), " +
+                            "(3, 3, 1.0, 'PINCH', NULL), (4, 4, 500.0, 'GRAM', NULL)"
+                    )
+                    db.execSQL(
+                        "INSERT INTO `shopping_manual_items` (`id`, `weekStartEpochDay`, `name`, `quantity`, `unit`, `checked`) " +
+                            "VALUES (1, 0, 'Huile', 2.0, 'TABLESPOON', 0)"
+                    )
+                }
+
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+            })
+            .build()
+        FrameworkSQLiteOpenHelperFactory().create(v7Config).use { helper ->
+            helper.writableDatabase.close()
+        }
+
+        val migratedDb = Room.databaseBuilder(context, WeekDishDatabase::class.java, dbName)
+            .addMigrations(*WeekDishDatabase.ALL_MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+
+        try {
+            val items = RoomPantryRepository(migratedDb, migratedDb.pantryDao(), migratedDb.ingredientDao())
+                .observePantry().first()
+                .associateBy { it.ingredient.name }
+            assertEquals(24.0, requireNotNull(items.getValue("Farine").quantity), 0.001)
+            assertEquals(MeasurementUnit.GRAM, items.getValue("Farine").unit)
+            assertEquals(480.0, requireNotNull(items.getValue("Lait").quantity), 0.001)
+            assertEquals(MeasurementUnit.MILLILITER, items.getValue("Lait").unit)
+            assertNull(items.getValue("Sel").quantity)
+            assertEquals(MeasurementUnit.NONE, items.getValue("Sel").unit)
+            assertEquals(500.0, requireNotNull(items.getValue("Sucre").quantity), 0.001)
+
+            val oil = migratedDb.shoppingDao().observeManualItems(0L).first().single()
+            assertEquals(30.0, requireNotNull(oil.quantity), 0.001)
+            assertEquals(MeasurementUnit.MILLILITER, oil.unit)
+        } finally {
+            migratedDb.close()
+            context.deleteDatabase(dbName)
+        }
+    }
+
+    @Test
+    fun `items entered in spoons are stored in grams and merge with existing stock`() = runTest {
+        repository.addItem(pantryItem("Farine", 500.0, MeasurementUnit.GRAM))
+        repository.addItem(pantryItem("farine", 3.0, MeasurementUnit.TABLESPOON))
+        repository.addItem(pantryItem("Huile", 2.0, MeasurementUnit.TABLESPOON))
+
+        val items = repository.observePantry().first().associateBy { it.ingredient.name }
+        assertEquals(2, items.size)
+        assertEquals(524.0, requireNotNull(items.getValue("Farine").quantity), 0.001)
+        assertEquals(MeasurementUnit.GRAM, items.getValue("Farine").unit)
+        assertEquals(30.0, requireNotNull(items.getValue("Huile").quantity), 0.001)
+        assertEquals(MeasurementUnit.MILLILITER, items.getValue("Huile").unit)
     }
 
     @Test

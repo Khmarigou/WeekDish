@@ -55,6 +55,23 @@ class PantryQuickActionsTest {
     }
 
     @Test
+    fun `spoons added to a product kept in grams are weighed first`() = runTest {
+        val sugar = PantryItem(id = 4L, ingredient = Ingredient(name = "sucre"), quantity = 100.0, unit = MeasurementUnit.GRAM)
+        val pantry = FakePantryRepository(listOf(sugar))
+        val viewModel = PantryViewModel(pantry, FakeShoppingRepository(), testClock)
+        viewModel.uiState.launchIn(backgroundScope)
+
+        viewModel.onItemClick(sugar)
+        viewModel.onAddQuantityTextChange("2 c. à soupe")
+        viewModel.onAddQuantity()
+        advanceUntilIdle()
+
+        val updated = pantry.items.value.single()
+        assertEquals(125.0, requireNotNull(updated.quantity), 0.0001)
+        assertEquals(MeasurementUnit.GRAM, updated.unit)
+    }
+
+    @Test
     fun `an amount without unit uses the product's unit`() = runTest {
         val eggs = PantryItem(id = 2L, ingredient = Ingredient(name = "œufs"), quantity = 4.0, unit = MeasurementUnit.PIECE)
         val pantry = FakePantryRepository(listOf(eggs))

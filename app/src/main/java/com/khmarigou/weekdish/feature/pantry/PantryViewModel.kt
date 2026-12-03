@@ -2,6 +2,7 @@ package com.khmarigou.weekdish.feature.pantry
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.khmarigou.weekdish.core.units.CommercialUnitConverter
 import com.khmarigou.weekdish.core.units.IngredientParser
 import com.khmarigou.weekdish.core.units.MeasurementUnit
 import com.khmarigou.weekdish.core.units.UnitConverter
@@ -148,17 +149,22 @@ class PantryViewModel(
             editor.update { it?.copy(addQuantityError = AddQuantityError.INVALID) }
             return
         }
-        val addedUnit = amount.unit ?: item.unit
+        // "2 c. à soupe" added to flour kept in grams: the spoons are weighed first.
+        val added = CommercialUnitConverter.toCommercialRounded(item.ingredient.name, amount.quantity, amount.unit ?: item.unit)
+        val addedQuantity = added.quantity ?: run {
+            editor.update { it?.copy(addQuantityError = AddQuantityError.INCOMPATIBLE_UNIT) }
+            return
+        }
         val stored = item.quantity
         val updated = if (stored == null) {
-            item.copy(quantity = amount.quantity, unit = addedUnit)
+            item.copy(quantity = addedQuantity, unit = added.unit)
         } else {
-            val added = UnitConverter.convert(amount.quantity, from = addedUnit, to = item.unit)
-            if (added == null) {
+            val inItemUnit = UnitConverter.convert(addedQuantity, from = added.unit, to = item.unit)
+            if (inItemUnit == null) {
                 editor.update { it?.copy(addQuantityError = AddQuantityError.INCOMPATIBLE_UNIT) }
                 return
             }
-            item.copy(quantity = stored + added)
+            item.copy(quantity = stored + inItemUnit)
         }
 
         editor.update { it?.copy(isSaving = true, showSaveError = false) }
@@ -194,13 +200,15 @@ class PantryViewModel(
             editor.update { it?.copy(showShoppingQuantityError = true) }
             return
         }
-        val quantity = amount?.quantity
-        val unit = when {
+        val written = when {
             amount == null -> MeasurementUnit.NONE
             amount.unit != null -> amount.unit
             item.unit == MeasurementUnit.NONE -> MeasurementUnit.PIECE
             else -> item.unit
         }
+        val bought = CommercialUnitConverter.toCommercialRounded(item.ingredient.name, amount?.quantity, written)
+        val quantity = bought.quantity
+        val unit = bought.unit
         editor.update { it?.copy(isSaving = true, showSaveError = false) }
         runEditorAction(
             onDone = {
