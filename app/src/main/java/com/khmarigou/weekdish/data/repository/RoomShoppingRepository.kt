@@ -28,13 +28,13 @@ class RoomShoppingRepository(
         }
     }
 
-    override fun observeRemovedKeys(weekStart: LocalDate): Flow<Set<String>> =
-        shoppingDao.observeRemovedKeys(weekStart.toEpochDay()).map { it.toSet() }
+    override fun observeRemovedLines(weekStart: LocalDate): Flow<Map<String, Double?>> =
+        shoppingDao.observeRemoved(weekStart.toEpochDay()).map { rows -> rows.associate { it.itemKey to it.quantity } }
 
-    override suspend fun setRemoved(weekStart: LocalDate, itemKey: String, removed: Boolean) {
+    override suspend fun setRemoved(weekStart: LocalDate, itemKey: String, removed: Boolean, quantity: Double?) {
         val epochDay = weekStart.toEpochDay()
         if (removed) {
-            shoppingDao.insertRemoved(ShoppingRemovedEntity(epochDay, itemKey))
+            shoppingDao.insertRemoved(ShoppingRemovedEntity(epochDay, itemKey, quantity))
         } else {
             shoppingDao.deleteRemoved(epochDay, itemKey)
         }

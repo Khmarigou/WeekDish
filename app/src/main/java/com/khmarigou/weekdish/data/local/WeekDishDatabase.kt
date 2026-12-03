@@ -37,7 +37,7 @@ import com.khmarigou.weekdish.data.local.entity.ShoppingRemovedEntity
         ShoppingManualItemEntity::class,
         ShoppingRemovedEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = true
 )
 @TypeConverters(RoomTypeConverters::class)
@@ -313,6 +313,13 @@ abstract class WeekDishDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) = KitchenMeasureMigration.migrate(db)
         }
 
+        /** Removed shopping lines remember what they needed, to come back when the plan needs more. */
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `shopping_removed` ADD COLUMN `quantity` REAL")
+            }
+        }
+
         val ALL_MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_1_2,
             MIGRATION_2_3,
@@ -320,7 +327,8 @@ abstract class WeekDishDatabase : RoomDatabase() {
             MIGRATION_4_5,
             MIGRATION_5_6,
             MIGRATION_6_7,
-            MIGRATION_7_8
+            MIGRATION_7_8,
+            MIGRATION_8_9
         )
     }
 }

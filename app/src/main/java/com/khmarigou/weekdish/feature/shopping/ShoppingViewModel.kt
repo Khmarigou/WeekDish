@@ -9,6 +9,7 @@ import com.khmarigou.weekdish.domain.planner.startOfWeek
 import com.khmarigou.weekdish.domain.repository.ShoppingRepository
 import com.khmarigou.weekdish.domain.shopping.ObserveWeekShoppingListUseCase
 import com.khmarigou.weekdish.domain.shopping.PurchasedItem
+import com.khmarigou.weekdish.domain.shopping.RemovedShoppingLines
 import com.khmarigou.weekdish.domain.shopping.StorePurchasesUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -88,7 +89,7 @@ class ShoppingViewModel(
     /** Last removed line and its week, kept to undo the removal from the snackbar. */
     private var lastRemoved: Pair<LocalDate, ShoppingRowUi>? = null
 
-    /** Removes any line: a manual item is deleted, a recipe line is hidden for the rest of the week. */
+    /** Removes any line: a manual item is deleted, a recipe line is hidden until the week's plan needs more of it. */
     fun onRemoveRow(row: ShoppingRowUi) {
         val week = weekStart.value
         lastRemoved = week to row
@@ -97,7 +98,12 @@ class ShoppingViewModel(
             if (manualId != null) {
                 shoppingRepository.deleteManualItem(manualId)
             } else {
-                shoppingRepository.setRemoved(week, row.id, removed = true)
+                shoppingRepository.setRemoved(
+                    week,
+                    row.id,
+                    removed = true,
+                    quantity = RemovedShoppingLines.baseQuantity(row.quantity, row.unit)
+                )
             }
             message.value = ShoppingMessage.Removed(row.name)
         }

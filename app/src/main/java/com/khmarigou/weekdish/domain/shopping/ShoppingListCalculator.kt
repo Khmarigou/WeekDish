@@ -113,7 +113,7 @@ object ShoppingListCalculator {
         }
 
     /** Convertible units are summed in their family base unit; other units stay as they are. */
-    private fun aggregationUnit(unit: MeasurementUnit): MeasurementUnit = when (unit.family) {
+    internal fun aggregationUnit(unit: MeasurementUnit): MeasurementUnit = when (unit.family) {
         UnitFamily.MASS -> MeasurementUnit.GRAM
         UnitFamily.VOLUME -> MeasurementUnit.MILLILITER
         else -> unit

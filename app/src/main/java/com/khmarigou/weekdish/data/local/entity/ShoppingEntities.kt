@@ -17,7 +17,8 @@ data class ShoppingCheckEntity(
 
 /**
  * Presence of a row means the computed line [itemKey] was removed from that week's list by the user.
- * It stays removed even if the plan later needs more of it.
+ * [quantity] is what the line needed then, in its unit family's base unit: the line comes back once the plan
+ * needs more. Null (no quantity, or removed before this was stored) keeps it removed for the week.
  */
 @Entity(
     tableName = "shopping_removed",
@@ -25,7 +26,8 @@ data class ShoppingCheckEntity(
 )
 data class ShoppingRemovedEntity(
     val weekStartEpochDay: Long,
-    val itemKey: String
+    val itemKey: String,
+    val quantity: Double? = null
 )
 
 @Entity(

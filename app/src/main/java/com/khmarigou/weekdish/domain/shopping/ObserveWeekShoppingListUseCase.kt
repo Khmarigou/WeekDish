@@ -23,17 +23,17 @@ class ObserveWeekShoppingListUseCase(
         mealPlanRepository.observeWeek(weekStart),
         recipeRepository.observeRecipes(),
         pantryRepository.observePantry(),
-        combine(shoppingRepository.observeCheckedKeys(weekStart), shoppingRepository.observeRemovedKeys(weekStart), ::Pair),
+        combine(shoppingRepository.observeCheckedKeys(weekStart), shoppingRepository.observeRemovedLines(weekStart), ::Pair),
         shoppingRepository.observeManualItems(weekStart)
-    ) { week, recipes, pantry, (checkedKeys, removedKeys), manualItems ->
+    ) { week, recipes, pantry, (checkedKeys, removedLines), manualItems ->
         val recipesById = recipes.associateBy { it.id }
         val requirements = week.meals.mapNotNull { meal ->
             recipesById[meal.recipeId]?.let { recipe ->
                 MealRequirement(recipe = recipe, servings = meal.servingsOverride ?: week.defaultServings)
             }
         }
-        // A removed line stays removed for the week, even if the plan later needs more of it.
-        val (removed, needs) = ShoppingListCalculator.compute(requirements, pantry).partition { it.key in removedKeys }
+        val (removed, needs) = ShoppingListCalculator.compute(requirements, pantry)
+            .partition { need -> RemovedShoppingLines.isHidden(need, removedLines) }
         WeekShoppingList(
             hasPlannedMeals = requirements.isNotEmpty(),
             needs = needs,
