@@ -202,7 +202,7 @@ class RecipesViewModelsTest {
             coEvery { deleteRecipe(10L) } returns Unit
         }
 
-        val viewModel = RecipeDetailViewModel(10L, 0, repository, FakeRecipeImageStore(), mockk())
+        val viewModel = RecipeDetailViewModel(10L, 0, repository, FakeRecipeImageStore(), mockk(), mockk())
         viewModel.uiState.test {
             skipItems(1)
             val loaded = awaitItem()
@@ -240,7 +240,7 @@ class RecipesViewModelsTest {
             every { observeRecipe(11L) } returns MutableStateFlow(recipe)
         }
 
-        val viewModel = RecipeDetailViewModel(11L, 6, repository, FakeRecipeImageStore(), mockk())
+        val viewModel = RecipeDetailViewModel(11L, 6, repository, FakeRecipeImageStore(), mockk(), mockk())
         viewModel.uiState.test {
             skipItems(1)
             val loaded = awaitItem()

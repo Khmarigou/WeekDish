@@ -154,7 +154,7 @@ class RecipeEditPhotoTest {
     @Test
     fun `deleting a recipe deletes its photo`() = runTest {
         val repository = repository(existing = Recipe(id = 8L, title = "Tarte", imageUri = "stored://tarte"))
-        val viewModel = RecipeDetailViewModel(8L, 0, repository, imageStore, mockk())
+        val viewModel = RecipeDetailViewModel(8L, 0, repository, imageStore, mockk(), mockk())
 
         viewModel.onConfirmDelete()
         advanceUntilIdle()

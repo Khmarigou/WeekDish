@@ -19,9 +19,19 @@ data class RecipeDetailUiState(
     val isDeleted: Boolean = false
 )
 
+/** How a recipe leaves the app from the share menu. */
+enum class ShareFormat {
+    /** A `.weekdish` file another WeekDish can import. */
+    WEEKDISH_FILE,
+
+    /** A printable PDF, readable by anyone. */
+    PDF
+}
+
 /** Preparing a recipe file to send; [fileUri] is set once it can be handed to the share sheet. */
 data class ShareState(
     val isPreparing: Boolean = false,
+    val format: ShareFormat = ShareFormat.WEEKDISH_FILE,
     val fileUri: String? = null,
     val title: String = "",
     val showError: Boolean = false

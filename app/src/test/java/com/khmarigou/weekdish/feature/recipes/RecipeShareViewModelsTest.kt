@@ -1,18 +1,25 @@
 package com.khmarigou.weekdish.feature.recipes
 
+import com.khmarigou.weekdish.core.units.MeasurementUnit
 import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
 import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
 import com.khmarigou.weekdish.domain.model.ImportedRecipeDraft
+import com.khmarigou.weekdish.domain.model.Ingredient
 import com.khmarigou.weekdish.domain.model.Recipe
+import com.khmarigou.weekdish.domain.model.RecipeIngredient
+import com.khmarigou.weekdish.domain.print.RecipePrintContent
 import com.khmarigou.weekdish.domain.repository.InvalidSharedRecipeException
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
+import com.khmarigou.weekdish.domain.repository.RecipePdfExporter
 import com.khmarigou.weekdish.domain.repository.RecipeSharing
 import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailViewModel
+import com.khmarigou.weekdish.feature.recipes.detail.ShareFormat
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditViewModel
 import com.khmarigou.weekdish.feature.settings.FakeAppSettingsRepository
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -108,7 +115,7 @@ class RecipeShareViewModelsTest {
     @Test
     fun `sharing a recipe prepares the file then hands it over once`() = runTest {
         val sharing = mockk<RecipeSharing> { coEvery { createShareFile(any()) } returns "content://shared/Gratin.weekdish" }
-        val viewModel = RecipeDetailViewModel(3L, 0, recipeRepository, FakeRecipeImageStore(), sharing)
+        val viewModel = RecipeDetailViewModel(3L, 0, recipeRepository, FakeRecipeImageStore(), sharing, mockk())
         viewModel.uiState.launchIn(backgroundScope)
         advanceUntilIdle()
 
@@ -122,9 +129,41 @@ class RecipeShareViewModelsTest {
     }
 
     @Test
+    fun `a recipe shared as pdf is printed for the servings shown on screen`() = runTest {
+        every { recipeRepository.observeRecipe(3L) } returns MutableStateFlow(
+            Recipe(
+                id = 3L,
+                title = "Gratin",
+                baseServings = 4,
+                ingredients = listOf(
+                    RecipeIngredient(ingredient = Ingredient(name = "pommes de terre"), quantity = 800.0, unit = MeasurementUnit.GRAM)
+                )
+            )
+        )
+        val printed = slot<RecipePrintContent>()
+        val exporter = mockk<RecipePdfExporter> { coEvery { createPdf(capture(printed)) } returns "content://pdf/Gratin.pdf" }
+        val viewModel = RecipeDetailViewModel(3L, 0, recipeRepository, FakeRecipeImageStore(), mockk(), exporter)
+        viewModel.uiState.launchIn(backgroundScope)
+        advanceUntilIdle()
+        repeat(2) {
+            viewModel.onIncrementServings()
+            advanceUntilIdle()
+        }
+
+        viewModel.onShare(ShareFormat.PDF)
+        advanceUntilIdle()
+
+        assertEquals(ShareFormat.PDF, viewModel.share.value.format)
+        assertEquals("content://pdf/Gratin.pdf", viewModel.share.value.fileUri)
+        assertEquals(6, printed.captured.servings)
+        assertEquals(1.2, requireNotNull(printed.captured.ingredients.single().quantity), 0.001)
+        assertEquals(MeasurementUnit.KILOGRAM, printed.captured.ingredients.single().unit)
+    }
+
+    @Test
     fun `a failed share shows an error`() = runTest {
         val sharing = mockk<RecipeSharing> { coEvery { createShareFile(any()) } throws IllegalStateException("disk full") }
-        val viewModel = RecipeDetailViewModel(3L, 0, recipeRepository, FakeRecipeImageStore(), sharing)
+        val viewModel = RecipeDetailViewModel(3L, 0, recipeRepository, FakeRecipeImageStore(), sharing, mockk())
         viewModel.uiState.launchIn(backgroundScope)
         advanceUntilIdle()
 

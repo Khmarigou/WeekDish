@@ -86,7 +86,8 @@ val appModule = module {
             initialServings = initialServings,
             recipeRepository = get(),
             imageStore = get(),
-            recipeSharing = get()
+            recipeSharing = get(),
+            recipePdfExporter = get()
         )
     }
     viewModel { (query: String) ->
