@@ -74,7 +74,7 @@ class FileRecipeSharing(
             deleteRecursively()
             mkdirs()
         }
-        val file = File(dir, fileNameFor(recipe.title))
+        val file = File(dir, safeFileName(recipe.title, EXTENSION))
         ZipOutputStream(file.outputStream()).use { zip ->
             zip.putNextEntry(ZipEntry(JSON_ENTRY))
             zip.write(json.encodeToString(SharedRecipeFile.serializer(), content).toByteArray(Charsets.UTF_8))
@@ -180,12 +180,6 @@ class FileRecipeSharing(
         return shared
     }
 
-    private fun fileNameFor(title: String): String {
-        val safe = title.replace(UNSAFE_FILE_CHARS, " ").replace(SPACES, " ").trim()
-            .take(MAX_NAME_LENGTH).trim().ifBlank { DEFAULT_NAME }
-        return "$safe$EXTENSION"
-    }
-
     companion object {
         private const val EXTENSION = ".weekdish"
         private const val SHARE_DIR = "shared"
@@ -193,13 +187,9 @@ class FileRecipeSharing(
         private const val JSON_ENTRY = "recipe.json"
         private const val PHOTO_ENTRY = "photo.jpg"
         private const val AUTHORITY_SUFFIX = ".fileprovider"
-        private const val DEFAULT_NAME = "recette"
-        private const val MAX_NAME_LENGTH = 60
         private const val MAX_SERVINGS = 50
         private const val MAX_JSON_BYTES = 1_000_000
         private const val MAX_PHOTO_BYTES = 30_000_000
         private const val BUFFER_SIZE = 8_192
-        private val UNSAFE_FILE_CHARS = Regex("""[\\/:*?"<>|\p{Cntrl}]+""")
-        private val SPACES = Regex("""\s+""")
     }
 }

@@ -4,4 +4,6 @@
     <cache-path name="camera" path="camera/" />
     <!-- Recipe files being sent to another app. -->
     <cache-path name="shared" path="shared/" />
+    <!-- Printable recipes sent to another app or to the print service. -->
+    <cache-path name="pdf" path="pdf/" />
 </paths>

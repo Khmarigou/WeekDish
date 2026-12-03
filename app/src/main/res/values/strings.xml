@@ -63,6 +63,11 @@
     <string name="recipe_detail_share_cd">Partager la recette</string>
     <string name="recipe_share_chooser">Partager « %1$s »</string>
     <string name="recipe_share_error">Impossible de préparer le partage de la recette.</string>
+    <plurals name="recipe_print_servings">
+        <item quantity="one">Pour %1$d personne</item>
+        <item quantity="many">Pour %1$d personnes</item>
+        <item quantity="other">Pour %1$d personnes</item>
+    </plurals>
     <string name="recipes_pane_empty_title">Choisissez une recette</string>
     <string name="recipes_pane_empty_subtitle">Sa fiche s’affichera ici.</string>
     <string name="recipes_add_import_file">Importer un fichier de recette</string>

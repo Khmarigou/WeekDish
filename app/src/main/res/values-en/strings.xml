@@ -61,6 +61,10 @@
     <string name="recipe_detail_share_cd">Share recipe</string>
     <string name="recipe_share_chooser">Share “%1$s”</string>
     <string name="recipe_share_error">Couldn’t prepare the recipe for sharing.</string>
+    <plurals name="recipe_print_servings">
+        <item quantity="one">Serves %1$d</item>
+        <item quantity="other">Serves %1$d</item>
+    </plurals>
     <string name="recipes_pane_empty_title">Choose a recipe</string>
     <string name="recipes_pane_empty_subtitle">It will be shown here.</string>
     <string name="recipes_add_import_file">Import a recipe file</string>
