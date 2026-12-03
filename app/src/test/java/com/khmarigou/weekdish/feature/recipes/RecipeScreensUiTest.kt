@@ -24,6 +24,7 @@ import com.khmarigou.weekdish.domain.model.RecipeViewMode
 import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailContent
 import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailUiState
 import com.khmarigou.weekdish.feature.recipes.detail.ScaledIngredientUi
+import com.khmarigou.weekdish.feature.recipes.detail.ShareFormat
 import com.khmarigou.weekdish.feature.recipes.edit.RECIPE_PHOTO_TAG
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditContent
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditUiState
@@ -204,6 +205,41 @@ class RecipeScreensUiTest {
         composeRule.onNodeWithText("Mélanger le tout.").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Augmenter le nombre de personnes").performClick()
         assertTrue(incremented)
+    }
+
+    @Test
+    fun `the share button offers a WeekDish file, sending or saving a PDF, or printing`() {
+        val chosen = mutableListOf<ShareFormat>()
+        composeRule.setContent {
+            WeekDishTheme {
+                RecipeDetailContent(
+                    uiState = RecipeDetailUiState(isLoading = false, recipe = Recipe(id = 1L, title = "Crêpes")),
+                    onBackClick = {},
+                    onEditClick = {},
+                    onDeleteClick = {},
+                    onDismissDelete = {},
+                    onConfirmDelete = {},
+                    onIncrementServings = {},
+                    onDecrementServings = {},
+                    onShareClick = { chosen += it }
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Partager la recette").performClick()
+        composeRule.onNodeWithText("Envoyer en PDF").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Envoyer en PDF").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Partager la recette").performClick()
+        composeRule.onNodeWithText("Fichier WeekDish").performClick()
+        composeRule.onNodeWithContentDescription("Partager la recette").performClick()
+        composeRule.onNodeWithText("Imprimer").performClick()
+        composeRule.onNodeWithContentDescription("Partager la recette").performClick()
+        composeRule.onNodeWithText("Enregistrer le PDF").performClick()
+
+        assertEquals(
+            listOf(ShareFormat.PDF, ShareFormat.WEEKDISH_FILE, ShareFormat.PRINT, ShareFormat.SAVE_PDF),
+            chosen
+        )
     }
 
     @Test

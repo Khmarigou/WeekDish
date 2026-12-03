@@ -61,6 +61,17 @@
     <string name="recipe_detail_share_cd">Share recipe</string>
     <string name="recipe_share_chooser">Share “%1$s”</string>
     <string name="recipe_share_error">Couldn’t prepare the recipe for sharing.</string>
+    <string name="recipe_share_menu_weekdish_file">WeekDish file</string>
+    <string name="recipe_share_menu_pdf">Send as PDF</string>
+    <string name="recipe_share_menu_save_pdf">Save as PDF</string>
+    <string name="recipe_pdf_saved">PDF saved</string>
+    <string name="recipe_save_pdf_error">Couldn’t save the PDF.</string>
+    <string name="recipe_share_menu_print">Print</string>
+    <string name="recipe_print_error">Couldn’t prepare the recipe for printing.</string>
+    <plurals name="recipe_print_servings">
+        <item quantity="one">Serves %1$d</item>
+        <item quantity="other">Serves %1$d</item>
+    </plurals>
     <string name="recipes_pane_empty_title">Choose a recipe</string>
     <string name="recipes_pane_empty_subtitle">It will be shown here.</string>
     <string name="recipes_add_import_file">Import a recipe file</string>

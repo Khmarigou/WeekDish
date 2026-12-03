@@ -31,8 +31,10 @@ import com.khmarigou.weekdish.domain.donation.DonationLink
 import com.khmarigou.weekdish.feature.donation.DonationReminderViewModel
 import org.koin.android.ext.koin.androidContext
 import com.khmarigou.weekdish.data.image.FileRecipeImageStore
+import com.khmarigou.weekdish.data.print.AndroidRecipePdfExporter
 import com.khmarigou.weekdish.data.share.FileRecipeSharing
 import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
+import com.khmarigou.weekdish.domain.repository.RecipePdfExporter
 import com.khmarigou.weekdish.domain.repository.RecipeSharing
 import com.khmarigou.weekdish.domain.repository.RecipeImageStore
 import java.time.Clock
@@ -55,6 +57,7 @@ val appModule = module {
     single<RecipeImageStore> { get<FileRecipeImageStore>() }
     single<RecipeSharing> { FileRecipeSharing(context = androidContext(), imageFiles = get()) }
     single { IncomingRecipeFiles() }
+    single<RecipePdfExporter> { AndroidRecipePdfExporter(context = androidContext(), imageFiles = get()) }
 
     single<Clock> { Clock.systemDefaultZone() }
     single<Random> { Random.Default }
@@ -83,7 +86,8 @@ val appModule = module {
             initialServings = initialServings,
             recipeRepository = get(),
             imageStore = get(),
-            recipeSharing = get()
+            recipeSharing = get(),
+            recipePdfExporter = get()
         )
     }
     viewModel { (query: String) ->
