@@ -1,5 +1,6 @@
 package com.khmarigou.weekdish.data.print
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
@@ -49,7 +50,11 @@ class AndroidRecipePdfExporter(
         file
     }
 
-    /** The application context may not follow the language picked in the app; the default locale does. */
+    /**
+     * The application context may not follow the language picked in the app; the default locale does.
+     * Lint warns about bundle language splits: this only reads strings for a language the app already shows.
+     */
+    @SuppressLint("AppBundleLocaleChanges")
     private fun localizedResources(): Resources {
         val config = Configuration(context.resources.configuration).apply { setLocale(Locale.getDefault()) }
         return context.createConfigurationContext(config).resources
