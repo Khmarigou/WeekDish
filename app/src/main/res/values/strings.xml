@@ -126,11 +126,6 @@
     <string name="unit_liter">l</string>
     <string name="unit_teaspoon">c. à café</string>
     <string name="unit_tablespoon">c. à soupe</string>
-    <plurals name="unit_piece">
-        <item quantity="one">pièce</item>
-        <item quantity="many">pièces</item>
-        <item quantity="other">pièces</item>
-    </plurals>
     <plurals name="unit_clove">
         <item quantity="one">gousse</item>
         <item quantity="many">gousses</item>

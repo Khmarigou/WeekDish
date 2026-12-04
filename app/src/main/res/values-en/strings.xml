@@ -121,10 +121,6 @@
     <string name="unit_liter">l</string>
     <string name="unit_teaspoon">tsp</string>
     <string name="unit_tablespoon">tbsp</string>
-    <plurals name="unit_piece">
-        <item quantity="one">piece</item>
-        <item quantity="other">pieces</item>
-    </plurals>
     <plurals name="unit_clove">
         <item quantity="one">clove</item>
         <item quantity="other">cloves</item>

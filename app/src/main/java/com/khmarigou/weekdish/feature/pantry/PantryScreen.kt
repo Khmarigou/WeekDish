@@ -80,6 +80,7 @@ import com.khmarigou.weekdish.core.ui.ListSkeleton
 import com.khmarigou.weekdish.core.ui.SoftTextField
 import com.khmarigou.weekdish.core.ui.formatFullDate
 import com.khmarigou.weekdish.core.ui.formatIngredientMeasure
+import com.khmarigou.weekdish.core.ui.isWrittenOut
 import com.khmarigou.weekdish.core.ui.unitLabel
 import com.khmarigou.weekdish.core.units.IngredientParser
 import com.khmarigou.weekdish.core.units.MeasurementUnit
@@ -697,7 +698,11 @@ private fun editorSupportingText(editor: PantryEditorState): (@Composable () -> 
                 unit = parsed.unit,
                 unitLabel = unitLabel(parsed.unit, parsed.quantity)
             )
-            if (measure.isEmpty()) parsed.name else "$measure · ${parsed.name}"
+            when {
+                measure.isEmpty() -> parsed.name
+                parsed.unit.isWrittenOut() -> "$measure · ${parsed.name}"
+                else -> "$measure ${parsed.name}"
+            }
         }
     } ?: return null
     return { Text(message) }
