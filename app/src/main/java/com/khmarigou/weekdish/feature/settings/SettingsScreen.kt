@@ -68,6 +68,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.core.ui.rememberRandomExample
+import com.khmarigou.weekdish.core.ui.keyboardAwareContentWindowInsets
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.feature.donation.DonateButton
 import com.khmarigou.weekdish.feature.donation.donationsAvailable
@@ -175,6 +176,7 @@ fun SettingsScreenContent(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        contentWindowInsets = keyboardAwareContentWindowInsets(),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.settings_title)) },

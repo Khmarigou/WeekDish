@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.core.net.toUri
 import com.khmarigou.weekdish.core.ui.rememberRandomExample
 import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
+import com.khmarigou.weekdish.core.ui.keyboardAwareContentWindowInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -201,6 +202,7 @@ fun RecipeEditContent(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        contentWindowInsets = keyboardAwareContentWindowInsets(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
