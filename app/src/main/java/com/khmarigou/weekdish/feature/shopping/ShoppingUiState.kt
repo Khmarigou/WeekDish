@@ -26,7 +26,11 @@ data class ShoppingUiState(
     val newItemText: String = "",
     val isStoring: Boolean = false,
     val message: ShoppingMessage? = null,
-    val hasRemovedNeeds: Boolean = false
+    val hasRemovedNeeds: Boolean = false,
+    /** False when the planner tab is hidden: the list only holds manual items. */
+    val usesPlanner: Boolean = true,
+    /** False when the pantry tab is hidden: no stock subtracted, checked items are cleared instead of stored. */
+    val usesPantry: Boolean = true
 ) {
     val checkedCount: Int
         get() = rows.count { it.checked }
@@ -34,6 +38,7 @@ data class ShoppingUiState(
 
 sealed interface ShoppingMessage {
     data class Stored(val count: Int) : ShoppingMessage
+    data class Cleared(val count: Int) : ShoppingMessage
     data object Error : ShoppingMessage
     /** A line was removed; the snackbar offers to undo it. */
     data class Removed(val name: String) : ShoppingMessage

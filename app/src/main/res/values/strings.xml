@@ -252,6 +252,13 @@
     <string name="shopping_all_removed_title">Liste vide</string>
     <string name="shopping_all_removed_subtitle">Vous avez retiré tous les articles de cette semaine. Ajoutez-en à la main si besoin.</string>
     <string name="shopping_store_purchases">Ranger les achats (%1$d)</string>
+    <string name="shopping_clear_checked">Retirer les articles cochés (%1$d)</string>
+    <string name="shopping_manual_empty_subtitle">Ajoutez des articles à la main.</string>
+    <plurals name="shopping_message_cleared">
+        <item quantity="one">%1$d article retiré de la liste.</item>
+        <item quantity="many">%1$d articles retirés de la liste.</item>
+        <item quantity="other">%1$d articles retirés de la liste.</item>
+    </plurals>
     <plurals name="shopping_message_stored">
         <item quantity="one">%1$d article rangé dans les stocks.</item>
         <item quantity="many">%1$d articles rangés dans les stocks.</item>

@@ -20,6 +20,7 @@ import com.khmarigou.weekdish.domain.model.RecipeIngredient
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
 import com.khmarigou.weekdish.domain.shopping.ObserveWeekShoppingListUseCase
 import com.khmarigou.weekdish.domain.shopping.StorePurchasesUseCase
+import com.khmarigou.weekdish.feature.settings.FakeAppSettingsRepository
 import com.khmarigou.weekdish.feature.pantry.FakePantryRepository
 import com.khmarigou.weekdish.feature.planner.FakeMealPlanRepository
 import io.mockk.every
@@ -68,7 +69,8 @@ class ShoppingScreenUiTest {
             observeWeekShoppingList = ObserveWeekShoppingListUseCase(mealPlan, recipeRepository, pantry, shopping),
             shoppingRepository = shopping,
             storePurchases = StorePurchasesUseCase(pantry, shopping),
-            clock = Clock.fixed(Instant.parse("2026-12-02T10:00:00Z"), ZoneOffset.UTC)
+            clock = Clock.fixed(Instant.parse("2026-12-02T10:00:00Z"), ZoneOffset.UTC),
+            settingsRepository = FakeAppSettingsRepository()
         )
 
         composeRule.setContent {

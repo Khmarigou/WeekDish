@@ -1,9 +1,11 @@
 package com.khmarigou.weekdish.feature.shopping
 
 import com.khmarigou.weekdish.core.units.MeasurementUnit
+import com.khmarigou.weekdish.domain.model.AppSettings
 import com.khmarigou.weekdish.domain.model.Ingredient
 import com.khmarigou.weekdish.domain.model.MealSlot
 import com.khmarigou.weekdish.domain.model.MealType
+import com.khmarigou.weekdish.domain.model.OptionalTab
 import com.khmarigou.weekdish.domain.model.PantryItem
 import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.model.RecipeIngredient
@@ -12,6 +14,7 @@ import com.khmarigou.weekdish.domain.shopping.ObserveWeekShoppingListUseCase
 import com.khmarigou.weekdish.domain.shopping.StorePurchasesUseCase
 import com.khmarigou.weekdish.feature.pantry.FakePantryRepository
 import com.khmarigou.weekdish.feature.planner.FakeMealPlanRepository
+import com.khmarigou.weekdish.feature.settings.FakeAppSettingsRepository
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -59,7 +62,8 @@ class ShoppingViewModelTest {
         val viewModel: ShoppingViewModel,
         val mealPlan: FakeMealPlanRepository,
         val pantry: FakePantryRepository,
-        val shopping: FakeShoppingRepository
+        val shopping: FakeShoppingRepository,
+        val settings: FakeAppSettingsRepository
     )
 
     @Before
@@ -72,7 +76,7 @@ class ShoppingViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun TestScope.createFixture(): Fixture {
+    private fun TestScope.createFixture(settings: FakeAppSettingsRepository = FakeAppSettingsRepository()): Fixture {
         val recipeRepository = mockk<RecipeRepository> {
             every { observeRecipes() } returns MutableStateFlow(listOf(crepes))
             every { observeAllTags() } returns flowOf(emptyList())
@@ -84,11 +88,58 @@ class ShoppingViewModelTest {
             observeWeekShoppingList = ObserveWeekShoppingListUseCase(mealPlan, recipeRepository, pantry, shopping),
             shoppingRepository = shopping,
             storePurchases = StorePurchasesUseCase(pantry, shopping),
-            clock = clock
+            clock = clock,
+            settingsRepository = settings
         )
         viewModel.uiState.launchIn(backgroundScope)
         advanceUntilIdle()
-        return Fixture(viewModel, mealPlan, pantry, shopping)
+        return Fixture(viewModel, mealPlan, pantry, shopping, settings)
+    }
+
+    @Test
+    fun `hidden planner and pantry tabs leave the plan and the stock out, and count again once shown`() = runTest {
+        val fixture = createFixture(FakeAppSettingsRepository(AppSettings(hiddenTabs = setOf(OptionalTab.PLANNER))))
+        val state = fixture.viewModel.uiState
+        fixture.mealPlan.setMeal(week, MealSlot(DayOfWeek.MONDAY, MealType.DINNER), 1L, locked = false)
+        fixture.pantry.addItem(PantryItem(ingredient = Ingredient(name = "Sel"), quantity = null, unit = MeasurementUnit.NONE))
+        advanceUntilIdle()
+        assertFalse(state.value.usesPlanner)
+        assertFalse(state.value.hasPlannedMeals)
+        assertTrue(state.value.rows.isEmpty())
+
+        fixture.settings.setTabVisible(OptionalTab.PLANNER, visible = true)
+        advanceUntilIdle()
+        assertEquals(listOf("Farine", "Oeufs"), state.value.rows.map { it.name })
+
+        fixture.settings.setTabVisible(OptionalTab.PANTRY, visible = false)
+        advanceUntilIdle()
+        assertFalse(state.value.usesPantry)
+        assertEquals(listOf("Farine", "Oeufs", "Sel"), state.value.rows.map { it.name })
+    }
+
+    @Test
+    fun `without the pantry tab, checked items are cleared from the list instead of stored`() = runTest {
+        val fixture = createFixture(FakeAppSettingsRepository(AppSettings(hiddenTabs = setOf(OptionalTab.PANTRY))))
+        val state = fixture.viewModel.uiState
+        fixture.mealPlan.setMeal(week, MealSlot(DayOfWeek.MONDAY, MealType.DINNER), 1L, locked = false)
+        fixture.viewModel.onNewItemTextChange("2 citrons")
+        fixture.viewModel.onAddManualItem()
+        advanceUntilIdle()
+        fixture.viewModel.onToggleRow(state.value.rows.first { it.name == "Farine" })
+        fixture.viewModel.onToggleRow(state.value.rows.first { it.name == "citrons" })
+        advanceUntilIdle()
+
+        fixture.viewModel.onStorePurchases()
+        advanceUntilIdle()
+
+        assertEquals(listOf("Oeufs", "Sel"), state.value.rows.map { it.name })
+        assertEquals(ShoppingMessage.Cleared(2), state.value.message)
+        assertTrue(fixture.pantry.items.value.isEmpty())
+
+        // More servings bring the flour back, not already checked.
+        fixture.mealPlan.updateWeekSettings(week, 4, emptySet())
+        advanceUntilIdle()
+        assertFalse(state.value.rows.first { it.name == "Farine" }.checked)
     }
 
     @Test

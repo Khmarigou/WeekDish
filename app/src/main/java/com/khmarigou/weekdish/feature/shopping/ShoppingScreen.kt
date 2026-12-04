@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.RemoveShoppingCart
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -123,6 +124,7 @@ fun ShoppingScreenContent(
     val snackbarHostState = remember { SnackbarHostState() }
     val messageText = when (val message = uiState.message) {
         is ShoppingMessage.Stored -> pluralStringResource(R.plurals.shopping_message_stored, message.count, message.count)
+        is ShoppingMessage.Cleared -> pluralStringResource(R.plurals.shopping_message_cleared, message.count, message.count)
         ShoppingMessage.Error -> stringResource(R.string.shopping_message_error)
         is ShoppingMessage.Removed -> stringResource(R.string.shopping_message_removed, message.name)
         null -> null
@@ -233,7 +235,9 @@ fun ShoppingScreenContent(
                     ShoppingContent.NO_MEALS -> EmptyTabContent(
                         icon = Icons.Outlined.ShoppingCart,
                         title = stringResource(R.string.shopping_no_meals_title),
-                        subtitle = stringResource(R.string.shopping_no_meals_subtitle),
+                        subtitle = stringResource(
+                            if (uiState.usesPlanner) R.string.shopping_no_meals_subtitle else R.string.shopping_manual_empty_subtitle
+                        ),
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -248,8 +252,11 @@ fun ShoppingScreenContent(
             onGoToCurrentWeek = actions.onGoToCurrentWeek,
             action = if (uiState.checkedCount > 0) {
                 WeekToolbarAction(
-                    icon = Icons.Rounded.Inventory2,
-                    contentDescription = stringResource(R.string.shopping_store_purchases, uiState.checkedCount),
+                    icon = if (uiState.usesPantry) Icons.Rounded.Inventory2 else Icons.Rounded.RemoveShoppingCart,
+                    contentDescription = stringResource(
+                        if (uiState.usesPantry) R.string.shopping_store_purchases else R.string.shopping_clear_checked,
+                        uiState.checkedCount
+                    ),
                     onClick = { if (!uiState.isStoring) actions.onStorePurchases() },
                     badgeCount = uiState.checkedCount
                 )
@@ -390,6 +397,26 @@ private fun ShoppingScreenPreview() {
                     ShoppingRowUi("oeufs|PIECE", "Œufs", 6.0, MeasurementUnit.PIECE, checked = false),
                     ShoppingRowUi("manual-1", "Éponges", 2.0, MeasurementUnit.PIECE, checked = false, manualItemId = 1L),
                     ShoppingRowUi("lait|VOLUME", "Lait", 1.0, MeasurementUnit.LITER, checked = true)
+                )
+            ),
+            actions = ShoppingActions()
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ShoppingWithoutPlannerAndPantryPreview() {
+    WeekDishTheme {
+        ShoppingScreenContent(
+            uiState = ShoppingUiState(
+                isLoading = false,
+                weekStart = previewWeek,
+                usesPlanner = false,
+                usesPantry = false,
+                rows = listOf(
+                    ShoppingRowUi("manual-1", "Éponges", 2.0, MeasurementUnit.PIECE, checked = false, manualItemId = 1L),
+                    ShoppingRowUi("manual-2", "Lait", 1.0, MeasurementUnit.LITER, checked = true, manualItemId = 2L)
                 )
             ),
             actions = ShoppingActions()
