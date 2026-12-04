@@ -44,7 +44,7 @@ private fun unitLabelRes(unit: MeasurementUnit): UnitLabelRes = when (unit) {
     MeasurementUnit.TEASPOON -> UnitLabelRes(R.string.unit_teaspoon)
     MeasurementUnit.TABLESPOON -> UnitLabelRes(R.string.unit_tablespoon)
     MeasurementUnit.CUP -> UnitLabelRes(R.plurals.unit_cup, isPlural = true)
-    MeasurementUnit.PIECE -> UnitLabelRes(R.plurals.unit_piece, isPlural = true)
+    MeasurementUnit.PIECE -> UnitLabelRes(R.string.unit_none)
     MeasurementUnit.CLOVE -> UnitLabelRes(R.plurals.unit_clove, isPlural = true)
     MeasurementUnit.SLICE -> UnitLabelRes(R.plurals.unit_slice, isPlural = true)
     MeasurementUnit.BUNCH -> UnitLabelRes(R.plurals.unit_bunch, isPlural = true)
@@ -63,6 +63,9 @@ val suggestedTagLabelRes: List<Int> = listOf(
     R.string.tag_comfort
 )
 
+/** Plain counts ("4 œufs") are stored as pieces but read better without the word. */
+fun MeasurementUnit.isWrittenOut(): Boolean = this != MeasurementUnit.NONE && this != MeasurementUnit.PIECE
+
 fun formatIngredientMeasure(
     quantity: Double?,
     unit: MeasurementUnit,
@@ -70,9 +73,9 @@ fun formatIngredientMeasure(
 ): String {
     val qtyText = UnitConverter.formatQuantity(quantity)
     return when {
-        qtyText.isNotEmpty() && unit != MeasurementUnit.NONE -> "$qtyText $unitLabel"
+        qtyText.isNotEmpty() && unit.isWrittenOut() -> "$qtyText $unitLabel"
         qtyText.isNotEmpty() -> qtyText
-        unit != MeasurementUnit.NONE -> unitLabel
+        unit.isWrittenOut() -> unitLabel
         else -> ""
     }
 }

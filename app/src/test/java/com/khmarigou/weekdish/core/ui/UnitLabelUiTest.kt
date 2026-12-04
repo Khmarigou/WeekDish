@@ -39,7 +39,20 @@ class UnitLabelUiTest {
 
     @Test
     fun `countable units are plural in French`() {
-        show(MeasurementUnit.PIECE, 7.0)
-        composeRule.onNodeWithText("7 pièces").assertExists()
+        show(MeasurementUnit.CLOVE, 7.0)
+        composeRule.onNodeWithText("7 gousses").assertExists()
+    }
+
+    @Test
+    fun `pieces show the quantity alone in French`() {
+        show(MeasurementUnit.PIECE, 4.0)
+        composeRule.onNodeWithText("4").assertExists()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "en")
+    fun `pieces show the quantity alone in English`() {
+        show(MeasurementUnit.PIECE, 1.0)
+        composeRule.onNodeWithText("1").assertExists()
     }
 }

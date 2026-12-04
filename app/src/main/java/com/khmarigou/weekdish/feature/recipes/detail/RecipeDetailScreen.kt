@@ -83,6 +83,7 @@ import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
 import com.khmarigou.weekdish.core.ui.SkeletonBlock
 import com.khmarigou.weekdish.core.ui.SkeletonLine
 import com.khmarigou.weekdish.core.ui.formatIngredientMeasure
+import com.khmarigou.weekdish.core.ui.isWrittenOut
 import com.khmarigou.weekdish.core.ui.unitLabel
 import com.khmarigou.weekdish.core.ui.recipeImageSharedBounds
 import com.khmarigou.weekdish.core.ui.recipeTitleScrimBrush
@@ -526,7 +527,7 @@ fun RecipeDetailContent(
     }
 }
 
-/** "300 g · Farine (tamisée)", as listed in the recipe and in the focus mode. */
+/** "300 g · Farine (tamisée)" or "4 Œufs", as listed in the recipe and in the focus mode. */
 @Composable
 internal fun ScaledIngredientUi.displayLine(): String {
     val measure = formatIngredientMeasure(
@@ -537,7 +538,7 @@ internal fun ScaledIngredientUi.displayLine(): String {
     return buildString {
         if (measure.isNotEmpty()) {
             append(measure)
-            append(" · ")
+            append(if (unit.isWrittenOut()) " · " else " ")
         }
         append(name)
         if (!note.isNullOrBlank()) {
