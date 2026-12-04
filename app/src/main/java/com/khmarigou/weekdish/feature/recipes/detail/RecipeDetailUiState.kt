@@ -31,7 +31,10 @@ enum class ShareFormat {
     PRINT,
 
     /** The same PDF, written where the user picked on the device. */
-    SAVE_PDF
+    SAVE_PDF,
+
+    /** The PDF's text without the photo, sent as plain text rather than a file. */
+    TEXT
 }
 
 /** Preparing a recipe file to send; [fileUri] is set once it can be handed to the share sheet. */

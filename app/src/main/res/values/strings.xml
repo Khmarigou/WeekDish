@@ -76,6 +76,7 @@
     <string name="recipe_share_error">Impossible de préparer le partage de la recette.</string>
     <string name="recipe_share_menu_weekdish_file">Fichier WeekDish</string>
     <string name="recipe_share_menu_pdf">Envoyer en PDF</string>
+    <string name="recipe_share_menu_text">Envoyer en texte</string>
     <string name="recipe_share_menu_save_pdf">Enregistrer le PDF</string>
     <string name="recipe_pdf_saved">PDF enregistré</string>
     <string name="recipe_save_pdf_error">Impossible d’enregistrer le PDF.</string>

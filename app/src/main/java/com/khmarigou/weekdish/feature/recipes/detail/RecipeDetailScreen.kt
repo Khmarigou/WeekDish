@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
@@ -62,6 +63,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.core.net.toUri
 import com.khmarigou.weekdish.domain.repository.RecipePdfExporter
 import com.khmarigou.weekdish.domain.repository.RecipeSharing
@@ -76,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.print.PdfPrintAdapter
+import com.khmarigou.weekdish.core.print.RecipePlainText
 import com.khmarigou.weekdish.core.ui.ContentWidth
 import com.khmarigou.weekdish.core.ui.centeredMaxWidth
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
@@ -109,6 +112,7 @@ fun RecipeDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val share by viewModel.share.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val chooserTitle = stringResource(R.string.recipe_share_chooser, share.title)
     val savePdfLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(RecipePdfExporter.MIME_TYPE)
@@ -128,6 +132,7 @@ fun RecipeDetailScreen(
             type = when (ready.format) {
                 ShareFormat.WEEKDISH_FILE -> RecipeSharing.MIME_TYPE
                 ShareFormat.PDF, ShareFormat.PRINT, ShareFormat.SAVE_PDF -> RecipePdfExporter.MIME_TYPE
+                ShareFormat.TEXT -> TEXT_MIME_TYPE
             }
             putExtra(Intent.EXTRA_STREAM, fileUri)
             clipData = ClipData.newRawUri(null, fileUri)
@@ -154,10 +159,19 @@ fun RecipeDetailScreen(
         modifier = modifier,
         recipeId = recipeId,
         onShareClick = { format ->
-            if (format == ShareFormat.SAVE_PDF) {
-                viewModel.pdfFileName()?.let(savePdfLauncher::launch)
-            } else {
-                viewModel.onShare(format)
+            when (format) {
+                ShareFormat.SAVE_PDF -> viewModel.pdfFileName()?.let(savePdfLauncher::launch)
+                ShareFormat.TEXT -> viewModel.textContent()?.let { content ->
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = TEXT_MIME_TYPE
+                        putExtra(Intent.EXTRA_SUBJECT, content.title)
+                        putExtra(Intent.EXTRA_TEXT, RecipePlainText.format(content, resources))
+                    }
+                    context.startActivity(
+                        Intent.createChooser(send, resources.getString(R.string.recipe_share_chooser, content.title))
+                    )
+                }
+                else -> viewModel.onShare(format)
             }
         },
         inPane = inPane,
@@ -200,7 +214,7 @@ fun RecipeDetailContent(
         when (shareErrorFormat) {
             ShareFormat.PRINT -> R.string.recipe_print_error
             ShareFormat.SAVE_PDF -> R.string.recipe_save_pdf_error
-            ShareFormat.WEEKDISH_FILE, ShareFormat.PDF -> R.string.recipe_share_error
+            ShareFormat.WEEKDISH_FILE, ShareFormat.PDF, ShareFormat.TEXT -> R.string.recipe_share_error
         }
     )
     val pdfSavedText = stringResource(R.string.recipe_pdf_saved)
@@ -588,7 +602,9 @@ private fun RecipeHeader(recipeId: Long, recipe: Recipe?) {
     }
 }
 
-/** Share opens a choice: a file for another WeekDish, a PDF to send or save, or printing. */
+private const val TEXT_MIME_TYPE = "text/plain"
+
+/** Share opens a choice: a file for another WeekDish, a PDF to send or save, plain text, or printing. */
 @Composable
 private fun ShareMenuButton(
     enabled: Boolean,
@@ -621,6 +637,14 @@ private fun ShareMenuButton(
                 onClick = {
                     expanded = false
                     onShareClick(ShareFormat.PDF)
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.recipe_share_menu_text)) },
+                leadingIcon = { Icon(imageVector = Icons.AutoMirrored.Outlined.Notes, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    onShareClick(ShareFormat.TEXT)
                 }
             )
             DropdownMenuItem(

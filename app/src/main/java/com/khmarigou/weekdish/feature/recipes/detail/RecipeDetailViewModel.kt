@@ -77,9 +77,15 @@ class RecipeDetailViewModel(
         }
     }
 
+    /** What the text export holds, scaled to the servings shown; null until the recipe is loaded. */
+    fun textContent(): RecipePrintContent? {
+        val state = uiState.value
+        return state.recipe?.let { RecipePrintContent.from(it, state.desiredServings) }
+    }
+
     fun onShare(format: ShareFormat = ShareFormat.WEEKDISH_FILE) {
-        // Saving needs a destination first: see onSavePdf.
-        if (format == ShareFormat.SAVE_PDF) return
+        // Saving needs a destination first (see onSavePdf); text needs no file (see textContent).
+        if (format == ShareFormat.SAVE_PDF || format == ShareFormat.TEXT) return
         val state = uiState.value
         val recipe = state.recipe ?: return
         if (_share.value.isPreparing) return
@@ -89,7 +95,7 @@ class RecipeDetailViewModel(
                 val fileUri = when (format) {
                     ShareFormat.WEEKDISH_FILE -> recipeSharing.createShareFile(recipe)
                     // Printed with the quantities shown on screen, for the servings picked there.
-                    ShareFormat.PDF, ShareFormat.PRINT, ShareFormat.SAVE_PDF ->
+                    ShareFormat.PDF, ShareFormat.PRINT, ShareFormat.SAVE_PDF, ShareFormat.TEXT ->
                         recipePdfExporter.createPdf(RecipePrintContent.from(recipe, state.desiredServings))
                 }
                 ShareState(format = format, fileUri = fileUri, title = recipe.title)
