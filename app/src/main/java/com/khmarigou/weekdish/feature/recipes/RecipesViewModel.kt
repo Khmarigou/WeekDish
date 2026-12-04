@@ -2,34 +2,42 @@ package com.khmarigou.weekdish.feature.recipes
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.khmarigou.weekdish.core.recipetext.FreeTextRecipeParser
 import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
-import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
+import com.khmarigou.weekdish.data.share.IncomingRecipe
+import com.khmarigou.weekdish.data.share.IncomingRecipeContent
 import com.khmarigou.weekdish.domain.repository.InvalidSharedRecipeException
 import com.khmarigou.weekdish.domain.repository.RecipeSharing
 import kotlinx.coroutines.flow.filterNotNull
 import com.khmarigou.weekdish.domain.model.ImportFailureReason
+import com.khmarigou.weekdish.domain.model.ImportedRecipeDraft
 import com.khmarigou.weekdish.domain.model.RecipeImportResult
 import com.khmarigou.weekdish.domain.model.RecipeViewMode
+import com.khmarigou.weekdish.domain.recipeimport.RecipeLinks
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
+import com.khmarigou.weekdish.domain.repository.TextFileReader
 import com.khmarigou.weekdish.domain.repository.WebRecipeImporter
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class RecipesViewModel(
-    recipeRepository: RecipeRepository,
+    private val recipeRepository: RecipeRepository,
     private val webRecipeImporter: WebRecipeImporter,
     private val pendingImportStore: PendingRecipeImportStore,
     private val settingsRepository: AppSettingsRepository,
     private val recipeSharing: RecipeSharing,
-    private val incomingRecipeFiles: IncomingRecipeFiles
+    private val incomingRecipeContent: IncomingRecipeContent,
+    private val textFileReader: TextFileReader
 ) : ViewModel() {
 
     private data class ImportDialogState(
@@ -39,7 +47,11 @@ class RecipesViewModel(
         val error: ImportFailureReason? = null,
         val readyToPreview: Boolean = false,
         val isImportingFile: Boolean = false,
-        val fileError: Boolean = false
+        val fileError: Boolean = false,
+        val showTextDialog: Boolean = false,
+        val text: String = "",
+        val isAnalyzingText: Boolean = false,
+        val textNotRecognized: Boolean = false
     )
 
     private val searchQuery = MutableStateFlow("")
@@ -79,7 +91,11 @@ class RecipesViewModel(
             importError = import.error,
             navigateToImportedPreview = import.readyToPreview,
             isImportingFile = import.isImportingFile,
-            showFileImportError = import.fileError
+            showFileImportError = import.fileError,
+            showTextImportDialog = import.showTextDialog,
+            importText = import.text,
+            isAnalyzingText = import.isAnalyzingText,
+            textImportNotRecognized = import.textNotRecognized
         )
     }.stateIn(
         scope = viewModelScope,
@@ -87,26 +103,78 @@ class RecipesViewModel(
         initialValue = RecipesUiState(isLoading = true)
     )
 
-    init {
-        viewModelScope.launch {
-            incomingRecipeFiles.pending.filterNotNull().collect {
-                incomingRecipeFiles.consume()?.let(::onImportRecipeFile)
+    private var incomingJob: Job? = null
+
+    /**
+     * Takes content received from another app only while the screen is in front: a share opens a second
+     * WeekDish window, and the one left in the background must not take the content in its place.
+     */
+    fun onScreenResumed() {
+        if (incomingJob?.isActive == true) return
+        incomingJob = viewModelScope.launch {
+            incomingRecipeContent.pending.filterNotNull().collect {
+                when (val content = incomingRecipeContent.consume()) {
+                    is IncomingRecipe.File -> onImportRecipeFile(content.uri)
+                    is IncomingRecipe.Text -> onIncomingText(content.text, content.subject)
+                    null -> Unit
+                }
             }
         }
     }
 
-    /** Imports a `.weekdish` file sent by another user, then opens it in the editable preview. */
+    fun onScreenPaused() {
+        incomingJob?.cancel()
+        incomingJob = null
+    }
+
+    /**
+     * Imports a `.weekdish` file sent by another user, or else reads a text file as a recipe, then opens
+     * it in the editable preview.
+     */
     fun onImportRecipeFile(uri: String) {
         if (importState.value.isImportingFile) return
         importState.update { it.copy(isImportingFile = true, fileError = false) }
         viewModelScope.launch {
-            try {
-                pendingImportStore.set(recipeSharing.readShareFile(uri))
-                importState.value = ImportDialogState(readyToPreview = true)
+            val draft = try {
+                recipeSharing.readShareFile(uri)
             } catch (_: InvalidSharedRecipeException) {
+                textFileReader.readText(uri)?.let { parseText(it, subject = null) }
+            }
+            if (draft == null) {
                 importState.update { it.copy(isImportingFile = false, fileError = true) }
+            } else {
+                pendingImportStore.set(draft)
+                importState.value = ImportDialogState(readyToPreview = true)
             }
         }
+    }
+
+    /**
+     * Text shared from another app: a lone link goes through the web import, any other text is read as a
+     * recipe. Text that is not recognised opens in the text dialog, so the user sees what was received.
+     */
+    private fun onIncomingText(text: String, subject: String?) {
+        val link = RecipeLinks.linkToImport(text)
+        if (link != null) {
+            importState.value = ImportDialogState(showDialog = true, url = link)
+            onSubmitImport()
+            return
+        }
+        importState.value = ImportDialogState(showTextDialog = true, text = text)
+        analyzeTextInDialog(text, subject)
+    }
+
+    private suspend fun parseText(text: String, subject: String?): ImportedRecipeDraft? {
+        val knownIngredients = recipeRepository.observeRecipes().first()
+            .flatMap { recipe -> recipe.ingredients.map { it.ingredient.name } }
+            .toSet()
+        val defaultServings = settingsRepository.observeSettings().first().defaultServings
+        return FreeTextRecipeParser.parse(
+            text = text,
+            suggestedTitle = subject,
+            knownIngredients = knownIngredients,
+            defaultServings = defaultServings
+        )
     }
 
     fun onFileImportErrorShown() {
@@ -154,6 +222,40 @@ class RecipesViewModel(
                         it.copy(isImporting = false, error = result.reason)
                     }
                 }
+            }
+        }
+    }
+
+    fun onOpenTextImport() {
+        importState.value = ImportDialogState(showTextDialog = true)
+    }
+
+    fun onDismissTextImport() {
+        if (!importState.value.isAnalyzingText) {
+            importState.value = ImportDialogState()
+        }
+    }
+
+    fun onImportTextChange(text: String) {
+        importState.update { it.copy(text = text, textNotRecognized = false) }
+    }
+
+    /** Reads a recipe from free text, then opens it in the editable preview like a web import. */
+    fun onSubmitTextImport() {
+        val current = importState.value
+        if (current.isAnalyzingText || current.text.isBlank()) return
+        analyzeTextInDialog(current.text, subject = null)
+    }
+
+    private fun analyzeTextInDialog(text: String, subject: String?) {
+        importState.update { it.copy(isAnalyzingText = true, textNotRecognized = false) }
+        viewModelScope.launch {
+            val draft = parseText(text, subject)
+            if (draft == null) {
+                importState.update { it.copy(isAnalyzingText = false, textNotRecognized = true) }
+            } else {
+                pendingImportStore.set(draft)
+                importState.value = ImportDialogState(readyToPreview = true)
             }
         }
     }

@@ -15,7 +15,8 @@ import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.core.navigation.WeekDishApp
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
-import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
+import com.khmarigou.weekdish.data.share.IncomingRecipe
+import com.khmarigou.weekdish.data.share.IncomingRecipeContent
 import com.khmarigou.weekdish.domain.model.AppSettings
 import com.khmarigou.weekdish.domain.model.ThemeMode
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
@@ -27,12 +28,12 @@ import org.koin.android.ext.android.inject
 class MainActivity : AppCompatActivity() {
 
     private val settingsRepository: AppSettingsRepository by inject()
-    private val incomingRecipeFiles: IncomingRecipeFiles by inject()
+    private val incomingRecipeContent: IncomingRecipeContent by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // A recreated activity (rotation...) must not import the same file again.
-        if (savedInstanceState == null) handleIncomingFile(intent)
+        // A recreated activity (rotation...) must not import the same content again.
+        if (savedInstanceState == null) handleIncomingContent(intent)
         enableEdgeToEdge()
         setContent {
             val settings by settingsRepository.observeSettings()
@@ -59,15 +60,24 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handleIncomingFile(intent)
+        handleIncomingContent(intent)
     }
 
-    private fun handleIncomingFile(intent: Intent?) {
-        val uri = when (intent?.action) {
-            Intent.ACTION_VIEW -> intent.data
-            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+    private fun handleIncomingContent(intent: Intent?) {
+        val content = when (intent?.action) {
+            Intent.ACTION_VIEW -> intent.data?.let { IncomingRecipe.File(it.toString()) }
+            Intent.ACTION_SEND -> {
+                // A shared file comes as a stream; a shared text, link or note as text.
+                val stream = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+                when {
+                    stream != null -> IncomingRecipe.File(stream.toString())
+                    !text.isNullOrBlank() -> IncomingRecipe.Text(text, intent.getStringExtra(Intent.EXTRA_SUBJECT))
+                    else -> null
+                }
+            }
             else -> null
         }
-        if (uri != null) incomingRecipeFiles.offer(uri.toString())
+        if (content != null) incomingRecipeContent.offer(content)
     }
 }

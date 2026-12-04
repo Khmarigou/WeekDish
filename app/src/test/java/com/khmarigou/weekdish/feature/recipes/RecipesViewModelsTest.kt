@@ -3,7 +3,8 @@ package com.khmarigou.weekdish.feature.recipes
 import app.cash.turbine.test
 import com.khmarigou.weekdish.core.units.MeasurementUnit
 import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
-import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
+import com.khmarigou.weekdish.data.share.IncomingRecipeContent
+import com.khmarigou.weekdish.domain.model.AppSettings
 import com.khmarigou.weekdish.domain.model.ImportFailureReason
 import com.khmarigou.weekdish.domain.model.ImportedRecipeDraft
 import com.khmarigou.weekdish.domain.model.Ingredient
@@ -80,7 +81,7 @@ class RecipesViewModelsTest {
         val importer = mockk<WebRecipeImporter>()
         val importStore = PendingRecipeImportStore()
 
-        val viewModel = RecipesViewModel(repository, importer, importStore, FakeAppSettingsRepository(), mockk(), IncomingRecipeFiles())
+        val viewModel = RecipesViewModel(repository, importer, importStore, FakeAppSettingsRepository(), mockk(), IncomingRecipeContent(), mockk())
         viewModel.uiState.test {
             skipItems(1)
             val initial = awaitItem()
@@ -105,7 +106,7 @@ class RecipesViewModelsTest {
             every { observeRecipes() } returns flowOf(emptyList())
             every { observeAllTags() } returns flowOf(emptyList())
         }
-        val viewModel = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), FakeAppSettingsRepository(), mockk(), IncomingRecipeFiles())
+        val viewModel = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), FakeAppSettingsRepository(), mockk(), IncomingRecipeContent(), mockk())
         assertTrue(viewModel.uiState.value.isLoading)
 
         viewModel.uiState.launchIn(backgroundScope)
@@ -121,7 +122,7 @@ class RecipesViewModelsTest {
             every { observeAllTags() } returns flowOf(emptyList())
         }
         val settings = FakeAppSettingsRepository()
-        val viewModel = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), settings, mockk(), IncomingRecipeFiles())
+        val viewModel = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), settings, mockk(), IncomingRecipeContent(), mockk())
         viewModel.uiState.launchIn(backgroundScope)
         advanceUntilIdle()
         assertEquals(RecipeViewMode.GRID, viewModel.uiState.value.viewMode)
@@ -132,7 +133,7 @@ class RecipesViewModelsTest {
         assertEquals(RecipeViewMode.LIST, settings.settings.value.recipeViewMode)
 
         // A new screen instance starts from the remembered mode.
-        val reopened = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), settings, mockk(), IncomingRecipeFiles())
+        val reopened = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), settings, mockk(), IncomingRecipeContent(), mockk())
         reopened.uiState.launchIn(backgroundScope)
         advanceUntilIdle()
         assertEquals(RecipeViewMode.LIST, reopened.uiState.value.viewMode)
@@ -160,7 +161,7 @@ class RecipesViewModelsTest {
         }
         val importStore = PendingRecipeImportStore()
 
-        val viewModel = RecipesViewModel(repository, importer, importStore, FakeAppSettingsRepository(), mockk(), IncomingRecipeFiles())
+        val viewModel = RecipesViewModel(repository, importer, importStore, FakeAppSettingsRepository(), mockk(), IncomingRecipeContent(), mockk())
         viewModel.uiState.test {
             // Empty repository data combines into a state equal to the initial one, so StateFlow emits once.
             awaitItem()
@@ -183,6 +184,52 @@ class RecipesViewModelsTest {
             assertFalse(successState.showImportDialog)
             assertTrue(successState.navigateToImportedPreview)
             assertEquals(draft, importStore.consume())
+        }
+    }
+
+    @Test
+    fun `RecipesViewModel parses pasted text into a preview and reports text that is not a recipe`() = runTest {
+        val existing = Recipe(
+            id = 1L,
+            title = "Salade",
+            ingredients = listOf(
+                RecipeIngredient(ingredient = Ingredient(name = "Roquette"), quantity = 50.0, unit = MeasurementUnit.GRAM)
+            )
+        )
+        val repository = mockk<RecipeRepository> {
+            every { observeRecipes() } returns flowOf(listOf(existing))
+            every { observeAllTags() } returns flowOf(emptyList())
+        }
+        val importStore = PendingRecipeImportStore()
+        val settings = FakeAppSettingsRepository(AppSettings(defaultServings = 3))
+
+        val viewModel = RecipesViewModel(repository, mockk(), importStore, settings, mockk(), IncomingRecipeContent(), mockk())
+        viewModel.uiState.test {
+            awaitItem()
+            viewModel.onOpenTextImport()
+            advanceUntilIdle()
+            assertTrue(expectMostRecentItem().showTextImportDialog)
+
+            viewModel.onImportTextChange("Salut, tu viens ce soir ?")
+            viewModel.onSubmitTextImport()
+            advanceUntilIdle()
+            val notRecognized = expectMostRecentItem()
+            assertTrue(notRecognized.textImportNotRecognized)
+            assertTrue(notRecognized.showTextImportDialog)
+            assertNull(importStore.consume())
+
+            viewModel.onImportTextChange("Salade verte\nRoquette\n2 tomates\nMélanger avec la vinaigrette.")
+            viewModel.onSubmitTextImport()
+            advanceUntilIdle()
+            val success = expectMostRecentItem()
+            assertFalse(success.showTextImportDialog)
+            assertTrue(success.navigateToImportedPreview)
+            val draft = importStore.consume()
+            assertEquals("Salade verte", draft?.title)
+            assertEquals(3, draft?.baseServings)
+            // "Roquette" has no quantity: it is recognised because the app already knows it.
+            assertEquals(listOf("Roquette", "2 tomates"), draft?.rawIngredientLines)
+            assertEquals(listOf("Mélanger avec la vinaigrette."), draft?.steps)
         }
     }
 

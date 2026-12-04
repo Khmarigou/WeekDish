@@ -15,6 +15,7 @@
     <string name="recipes_add_cd">Ajouter une recette</string>
     <string name="recipes_add_manual">Nouvelle recette</string>
     <string name="recipes_add_import">Importer depuis un lien</string>
+    <string name="recipes_add_from_text">Depuis un texte</string>
     <string name="recipes_add_web_search">Rechercher sur le web</string>
     <string name="web_search_dialog_title">Rechercher une recette</string>
     <string name="web_search_placeholder">Ex. : %1$s</string>
@@ -31,10 +32,16 @@
     <string name="import_cancel">Annuler</string>
     <string name="import_loading">Analyse de la recette…</string>
     <string name="import_manual_fallback">Saisir manuellement</string>
+    <string name="import_text_dialog_title">Importer depuis un texte</string>
+    <string name="import_text_placeholder">Collez le texte d’une recette : publication, note, message…</string>
+    <string name="import_text_paste">Coller</string>
+    <string name="import_text_action">Analyser</string>
+    <string name="import_text_not_recognized">Aucune recette reconnue dans ce texte.</string>
     <string name="import_error_invalid_url">Veuillez saisir une adresse web valide (http:// ou https://).</string>
     <string name="import_error_network">Impossible de récupérer la page. Vérifiez votre connexion ou le lien.</string>
     <string name="import_error_http">Le site a refusé la demande ou la page n’existe pas. Vérifiez le lien.</string>
     <string name="import_error_secure_connection">Connexion sécurisée impossible. Vérifiez la date et l’heure de l’appareil.</string>
+    <string name="import_error_social_network">Ce réseau social ne permet pas l’import par lien. Copiez le texte de la publication, puis importez-le depuis un texte.</string>
     <string name="import_error_no_recipe">Aucune recette exploitable détectée sur cette page.</string>
 
     <string name="recipe_detail_source_label">Voir la recette d’origine</string>
@@ -90,7 +97,7 @@
     <string name="recipes_pane_empty_title">Choisissez une recette</string>
     <string name="recipes_pane_empty_subtitle">Sa fiche s’affichera ici.</string>
     <string name="recipes_add_import_file">Importer un fichier de recette</string>
-    <string name="recipes_import_file_error">Ce fichier n’est pas une recette WeekDish valide.</string>
+    <string name="recipes_import_file_error">Aucune recette reconnue dans ce fichier.</string>
     <string name="recipe_edit_photo_add">Ajouter une photo</string>
     <string name="recipe_edit_photo_cd">Photo de la recette</string>
     <string name="recipe_edit_photo_change_cd">Changer la photo</string>

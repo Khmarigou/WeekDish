@@ -18,6 +18,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.SKELETON_TAG
 import com.khmarigou.weekdish.core.units.MeasurementUnit
+import com.khmarigou.weekdish.domain.model.ImportFailureReason
 import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.model.RecipeStep
 import com.khmarigou.weekdish.domain.model.RecipeViewMode
@@ -138,11 +139,76 @@ class RecipeScreensUiTest {
             }
         }
 
-        composeRule.onNodeWithText("Ce fichier n’est pas une recette WeekDish valide.").assertIsDisplayed()
+        composeRule.onNodeWithText("Aucune recette reconnue dans ce fichier.").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Ajouter une recette").performClick()
         composeRule.onNodeWithText("Importer un fichier de recette").performClick()
         assertTrue(importFileClicked)
         composeRule.waitUntil(timeoutMillis = 10_000) { errorShown }
+    }
+
+    @Test
+    fun `RecipesScreenContent imports from text and offers manual entry when nothing is recognised`() {
+        var state by mutableStateOf(RecipesUiState())
+        var submitted = false
+        var manualClicked = false
+        composeRule.setContent {
+            WeekDishTheme {
+                RecipesScreenContent(
+                    uiState = state,
+                    onSearchQueryChange = {},
+                    onTagSelected = {},
+                    onRecipeClick = {},
+                    onAddRecipeClick = { manualClicked = true },
+                    onOpenTextImportClick = { state = state.copy(showTextImportDialog = true) },
+                    onImportTextChange = { state = state.copy(importText = it) },
+                    onSubmitTextImport = {
+                        submitted = true
+                        state = state.copy(textImportNotRecognized = true)
+                    },
+                    onDismissTextImport = { state = RecipesUiState() }
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Ajouter une recette").performClick()
+        composeRule.onNodeWithText("Depuis un texte").performClick()
+        composeRule.onNodeWithText("Importer depuis un texte").assertIsDisplayed()
+        composeRule.onNode(hasSetTextAction()).performTextInput("Salut, tu viens ce soir ?")
+        assertEquals("Salut, tu viens ce soir ?", state.importText)
+        composeRule.onNodeWithText("Analyser").performClick()
+        assertTrue(submitted)
+
+        composeRule.onNodeWithText("Aucune recette reconnue dans ce texte.").assertIsDisplayed()
+        composeRule.onNodeWithText("Saisir manuellement").performScrollTo().performClick()
+        assertTrue(manualClicked)
+    }
+
+    @Test
+    fun `RecipesScreenContent link from a social network points to the text import`() {
+        var textImportOpened = false
+        composeRule.setContent {
+            WeekDishTheme {
+                RecipesScreenContent(
+                    uiState = RecipesUiState(
+                        showImportDialog = true,
+                        importUrl = "https://www.instagram.com/p/abc/",
+                        importError = ImportFailureReason.SOCIAL_NETWORK
+                    ),
+                    onSearchQueryChange = {},
+                    onTagSelected = {},
+                    onRecipeClick = {},
+                    onAddRecipeClick = {},
+                    onOpenTextImportClick = { textImportOpened = true }
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(
+            "Ce réseau social ne permet pas l’import par lien. Copiez le texte de la publication, puis importez-le depuis un texte."
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText("Saisir manuellement").assertDoesNotExist()
+        composeRule.onNodeWithText("Importer depuis un texte").performClick()
+        assertTrue(textImportOpened)
     }
 
     @Test

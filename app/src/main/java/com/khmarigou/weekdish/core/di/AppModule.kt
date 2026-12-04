@@ -33,10 +33,12 @@ import org.koin.android.ext.koin.androidContext
 import com.khmarigou.weekdish.data.image.FileRecipeImageStore
 import com.khmarigou.weekdish.data.print.AndroidRecipePdfExporter
 import com.khmarigou.weekdish.data.share.FileRecipeSharing
-import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
+import com.khmarigou.weekdish.data.share.ContentResolverTextFileReader
+import com.khmarigou.weekdish.data.share.IncomingRecipeContent
 import com.khmarigou.weekdish.domain.repository.RecipePdfExporter
 import com.khmarigou.weekdish.domain.repository.RecipeSharing
 import com.khmarigou.weekdish.domain.repository.RecipeImageStore
+import com.khmarigou.weekdish.domain.repository.TextFileReader
 import java.time.Clock
 import kotlin.random.Random
 
@@ -56,7 +58,8 @@ val appModule = module {
     single { FileRecipeImageStore(context = androidContext()) }
     single<RecipeImageStore> { get<FileRecipeImageStore>() }
     single<RecipeSharing> { FileRecipeSharing(context = androidContext(), imageFiles = get()) }
-    single { IncomingRecipeFiles() }
+    single { IncomingRecipeContent() }
+    single<TextFileReader> { ContentResolverTextFileReader(context = androidContext()) }
     single<RecipePdfExporter> { AndroidRecipePdfExporter(context = androidContext(), imageFiles = get()) }
 
     single<Clock> { Clock.systemDefaultZone() }

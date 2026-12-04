@@ -194,4 +194,15 @@ class IngredientParserTest {
 
         assertEquals("2-inch piece ginger", IngredientParser.parseLine("1 2-inch piece ginger")!!.name)
     }
+
+    @Test
+    fun `a unit letter followed by an accented letter is part of the name`() {
+        val vegetables = IngredientParser.parseLine("Légumes")!!
+        assertEquals("Légumes", vegetables.name)
+        assertEquals(MeasurementUnit.NONE, vegetables.unit)
+
+        val cake = IngredientParser.parseLine("1 gâteau")!!
+        assertEquals("gâteau", cake.name)
+        assertEquals(MeasurementUnit.PIECE, cake.unit)
+    }
 }

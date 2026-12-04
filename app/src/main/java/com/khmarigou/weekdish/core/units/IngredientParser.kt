@@ -38,35 +38,35 @@ object IngredientParser {
     )
 
     private val unitAliases: List<Pair<Regex, MeasurementUnit>> = listOf(
-        Regex("^c\\.?\\s*[àa]\\.?\\s*soupe\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.TABLESPOON,
-        Regex("^cuill[èe]res?\\s+[àa]\\s+soupe\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.TABLESPOON,
-        Regex("^c\\.?\\s*[àa]\\.?\\s*s\\.?\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.TABLESPOON,
-        Regex("^(?:cas|cs)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.TABLESPOON,
+        Regex("^c\\.?\\s*[àa]\\.?\\s*soupe(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.TABLESPOON,
+        Regex("^cuill[èe]res?\\s+[àa]\\s+soupe(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.TABLESPOON,
+        Regex("^c\\.?\\s*[àa]\\.?\\s*s\\.?(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.TABLESPOON,
+        Regex("^(?:cas|cs)(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.TABLESPOON,
 
-        Regex("^c\\.?\\s*[àa]\\.?\\s*caf[ée]\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.TEASPOON,
-        Regex("^cuill[èe]res?\\s+[àa]\\s+caf[ée]\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.TEASPOON,
-        Regex("^c\\.?\\s*[àa]\\.?\\s*c\\.?\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.TEASPOON,
-        Regex("^(?:cac|cc)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.TEASPOON,
+        Regex("^c\\.?\\s*[àa]\\.?\\s*caf[ée](?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.TEASPOON,
+        Regex("^cuill[èe]res?\\s+[àa]\\s+caf[ée](?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.TEASPOON,
+        Regex("^c\\.?\\s*[àa]\\.?\\s*c\\.?(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.TEASPOON,
+        Regex("^(?:cac|cc)(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.TEASPOON,
 
-        Regex("^(?:tablespoons?|tbsps?|tbs|tbl)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.TABLESPOON,
-        Regex("^(?:teaspoons?|tsps?)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.TEASPOON,
-        Regex("^(?:cups?|tasses?)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.CUP,
-        Regex("^(?:ounces?|oz)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.OUNCE,
-        Regex("^(?:pounds?|lbs?)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.POUND,
+        Regex("^(?:tablespoons?|tbsps?|tbs|tbl)(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.TABLESPOON,
+        Regex("^(?:teaspoons?|tsps?)(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.TEASPOON,
+        Regex("^(?:cups?|tasses?)(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.CUP,
+        Regex("^(?:ounces?|oz)(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.OUNCE,
+        Regex("^(?:pounds?|lbs?)(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.POUND,
 
-        Regex("^(?:kilogrammes?|kilograms?|kilos?|kg)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.KILOGRAM,
-        Regex("^(?:grammes?|grams?|gr|g)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.GRAM,
-        Regex("^(?:millilitres?|milliliters?|ml)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.MILLILITER,
-        Regex("^(?:centilitres?|centiliters?|cl)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.CENTILITER,
-        Regex("^(?:litres?|liters?|l)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.LITER,
+        Regex("^(?:kilogrammes?|kilograms?|kilos?|kg)(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.KILOGRAM,
+        Regex("^(?:grammes?|grams?|gr|g)(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.GRAM,
+        Regex("^(?:millilitres?|milliliters?|ml)(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.MILLILITER,
+        Regex("^(?:centilitres?|centiliters?|cl)(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.CENTILITER,
+        Regex("^(?:litres?|liters?|l)(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.LITER,
 
-        Regex("^(?:pinc[ée]es?|pinch(?:es)?)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.PINCH,
-        Regex("^(?:gousses?|cloves?)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.CLOVE,
-        Regex("^(?:tranches?|slices?)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.SLICE,
-        Regex("^(?:bottes?|bunch(?:es)?)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.BUNCH,
-        Regex("^(?:bo[îi]tes?|cans?|tins?)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.CAN,
-        Regex("^(?:sachets?|packets?)\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.SACHET,
-        Regex("^pi[èe]ces?\\b", RegexOption.IGNORE_CASE) to MeasurementUnit.PIECE
+        Regex("^(?:pinc[ée]es?|pinch(?:es)?)(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.PINCH,
+        Regex("^(?:gousses?|cloves?)(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.CLOVE,
+        Regex("^(?:tranches?|slices?)(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.SLICE,
+        Regex("^(?:bottes?|bunch(?:es)?)(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.BUNCH,
+        Regex("^(?:bo[îi]tes?|cans?|tins?)(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.CAN,
+        Regex("^(?:sachets?|packets?)(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.SACHET,
+        Regex("^pi[èe]ces?(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) to MeasurementUnit.PIECE
     )
 
     private val prepositionRegex = Regex(
