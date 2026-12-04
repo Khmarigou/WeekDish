@@ -73,6 +73,7 @@
     <string name="recipe_share_error">Couldn’t prepare the recipe for sharing.</string>
     <string name="recipe_share_menu_weekdish_file">WeekDish file</string>
     <string name="recipe_share_menu_pdf">Send as PDF</string>
+    <string name="recipe_share_menu_text">Send as text</string>
     <string name="recipe_share_menu_save_pdf">Save as PDF</string>
     <string name="recipe_pdf_saved">PDF saved</string>
     <string name="recipe_save_pdf_error">Couldn’t save the PDF.</string>

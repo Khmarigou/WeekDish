@@ -14,10 +14,11 @@ import android.text.TextPaint
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withTranslation
 import com.khmarigou.weekdish.R
-import com.khmarigou.weekdish.core.ui.formatIngredientEditableLine
-import com.khmarigou.weekdish.core.ui.unitLabel
+import com.khmarigou.weekdish.core.print.BULLET
+import com.khmarigou.weekdish.core.print.printedDetailsLine
+import com.khmarigou.weekdish.core.print.printedIngredientLine
+import com.khmarigou.weekdish.core.print.stepMarker
 import com.khmarigou.weekdish.domain.print.RecipePrintContent
-import java.util.Locale
 
 /**
  * Draws a recipe on A4 pages: title, servings and times, ingredients, then numbered steps, with the photo
@@ -37,36 +38,20 @@ internal object RecipePageLayout {
         PageWriter(target).run {
             photo?.let { drawPhoto(it) }
             drawText(content.title, titlePaint)
-            val details = buildList {
-                add(res.getQuantityString(R.plurals.recipe_print_servings, content.servings, content.servings))
-                if (content.prepTimeMinutes > 0) {
-                    add(res.getString(R.string.recipe_detail_prep_time, content.prepTimeMinutes))
-                }
-                if (content.cookTimeMinutes > 0) {
-                    add(res.getString(R.string.recipe_detail_cook_time, content.cookTimeMinutes))
-                }
-            }
             space(SMALL_GAP)
-            drawText(details.joinToString(DETAILS_SEPARATOR), detailsPaint)
+            drawText(printedDetailsLine(content, res), detailsPaint)
 
             if (content.ingredients.isNotEmpty()) {
                 drawHeading(res.getString(R.string.recipe_detail_ingredients_section))
                 content.ingredients.forEach { item ->
-                    val line = formatIngredientEditableLine(
-                        quantity = item.quantity,
-                        unit = item.unit,
-                        unitLabel = res.unitLabel(item.unit, item.quantity),
-                        name = item.name,
-                        note = item.note
-                    )
-                    drawListItem(BULLET, line)
+                    drawListItem(BULLET, printedIngredientLine(item, res))
                     space(ITEM_GAP)
                 }
             }
             if (content.steps.isNotEmpty()) {
                 drawHeading(res.getString(R.string.recipe_detail_steps_section))
                 content.steps.forEachIndexed { index, step ->
-                    drawListItem(String.format(Locale.getDefault(), "%d.", index + 1), step)
+                    drawListItem(stepMarker(index), step)
                     space(STEP_GAP)
                 }
             }
@@ -183,9 +168,6 @@ internal object RecipePageLayout {
                 .setIncludePad(false)
                 .build()
     }
-
-    private const val BULLET = "•"
-    private const val DETAILS_SEPARATOR = "  ·  "
 
     // A4 in PostScript points (1/72 inch).
     const val PAGE_WIDTH = 595
