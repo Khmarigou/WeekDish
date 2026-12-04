@@ -18,5 +18,9 @@ data class RecipesUiState(
     val importError: ImportFailureReason? = null,
     val navigateToImportedPreview: Boolean = false,
     val isImportingFile: Boolean = false,
-    val showFileImportError: Boolean = false
+    val showFileImportError: Boolean = false,
+    val showTextImportDialog: Boolean = false,
+    val importText: String = "",
+    val isAnalyzingText: Boolean = false,
+    val textImportNotRecognized: Boolean = false
 )

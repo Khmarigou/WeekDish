@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.khmarigou.weekdish.core.units.MeasurementUnit
 import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
 import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
+import com.khmarigou.weekdish.domain.model.AppSettings
 import com.khmarigou.weekdish.domain.model.ImportFailureReason
 import com.khmarigou.weekdish.domain.model.ImportedRecipeDraft
 import com.khmarigou.weekdish.domain.model.Ingredient
@@ -183,6 +184,52 @@ class RecipesViewModelsTest {
             assertFalse(successState.showImportDialog)
             assertTrue(successState.navigateToImportedPreview)
             assertEquals(draft, importStore.consume())
+        }
+    }
+
+    @Test
+    fun `RecipesViewModel parses pasted text into a preview and reports text that is not a recipe`() = runTest {
+        val existing = Recipe(
+            id = 1L,
+            title = "Salade",
+            ingredients = listOf(
+                RecipeIngredient(ingredient = Ingredient(name = "Roquette"), quantity = 50.0, unit = MeasurementUnit.GRAM)
+            )
+        )
+        val repository = mockk<RecipeRepository> {
+            every { observeRecipes() } returns flowOf(listOf(existing))
+            every { observeAllTags() } returns flowOf(emptyList())
+        }
+        val importStore = PendingRecipeImportStore()
+        val settings = FakeAppSettingsRepository(AppSettings(defaultServings = 3))
+
+        val viewModel = RecipesViewModel(repository, mockk(), importStore, settings, mockk(), IncomingRecipeFiles())
+        viewModel.uiState.test {
+            awaitItem()
+            viewModel.onOpenTextImport()
+            advanceUntilIdle()
+            assertTrue(expectMostRecentItem().showTextImportDialog)
+
+            viewModel.onImportTextChange("Salut, tu viens ce soir ?")
+            viewModel.onSubmitTextImport()
+            advanceUntilIdle()
+            val notRecognized = expectMostRecentItem()
+            assertTrue(notRecognized.textImportNotRecognized)
+            assertTrue(notRecognized.showTextImportDialog)
+            assertNull(importStore.consume())
+
+            viewModel.onImportTextChange("Salade verte\nRoquette\n2 tomates\nMélanger avec la vinaigrette.")
+            viewModel.onSubmitTextImport()
+            advanceUntilIdle()
+            val success = expectMostRecentItem()
+            assertFalse(success.showTextImportDialog)
+            assertTrue(success.navigateToImportedPreview)
+            val draft = importStore.consume()
+            assertEquals("Salade verte", draft?.title)
+            assertEquals(3, draft?.baseServings)
+            // "Roquette" has no quantity: it is recognised because the app already knows it.
+            assertEquals(listOf("Roquette", "2 tomates"), draft?.rawIngredientLines)
+            assertEquals(listOf("Mélanger avec la vinaigrette."), draft?.steps)
         }
     }
 

@@ -146,6 +146,43 @@ class RecipeScreensUiTest {
     }
 
     @Test
+    fun `RecipesScreenContent imports from text and offers manual entry when nothing is recognised`() {
+        var state by mutableStateOf(RecipesUiState())
+        var submitted = false
+        var manualClicked = false
+        composeRule.setContent {
+            WeekDishTheme {
+                RecipesScreenContent(
+                    uiState = state,
+                    onSearchQueryChange = {},
+                    onTagSelected = {},
+                    onRecipeClick = {},
+                    onAddRecipeClick = { manualClicked = true },
+                    onOpenTextImportClick = { state = state.copy(showTextImportDialog = true) },
+                    onImportTextChange = { state = state.copy(importText = it) },
+                    onSubmitTextImport = {
+                        submitted = true
+                        state = state.copy(textImportNotRecognized = true)
+                    },
+                    onDismissTextImport = { state = RecipesUiState() }
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Ajouter une recette").performClick()
+        composeRule.onNodeWithText("Depuis un texte").performClick()
+        composeRule.onNodeWithText("Importer depuis un texte").assertIsDisplayed()
+        composeRule.onNode(hasSetTextAction()).performTextInput("Salut, tu viens ce soir ?")
+        assertEquals("Salut, tu viens ce soir ?", state.importText)
+        composeRule.onNodeWithText("Analyser").performClick()
+        assertTrue(submitted)
+
+        composeRule.onNodeWithText("Aucune recette reconnue dans ce texte.").assertIsDisplayed()
+        composeRule.onNodeWithText("Saisir manuellement").performScrollTo().performClick()
+        assertTrue(manualClicked)
+    }
+
+    @Test
     fun `RecipesScreenContent web search asks for a query then launches the search`() {
         var searchedQuery: String? = null
         composeRule.setContent {

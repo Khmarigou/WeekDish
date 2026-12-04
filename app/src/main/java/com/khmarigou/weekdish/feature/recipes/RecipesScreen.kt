@@ -4,7 +4,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,8 +32,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.Clear
+import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.GridView
@@ -60,12 +64,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -92,6 +99,7 @@ import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.model.RecipeViewMode
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -134,6 +142,10 @@ fun RecipesScreen(
         selectedRecipeId = selectedRecipeId,
         onImportFileClick = { recipeFileLauncher.launch(arrayOf("*/*")) },
         onFileImportErrorShown = viewModel::onFileImportErrorShown,
+        onOpenTextImportClick = viewModel::onOpenTextImport,
+        onDismissTextImport = viewModel::onDismissTextImport,
+        onImportTextChange = viewModel::onImportTextChange,
+        onSubmitTextImport = viewModel::onSubmitTextImport,
         modifier = modifier
     )
 }
@@ -156,7 +168,11 @@ fun RecipesScreenContent(
     /** Recipe shown in the detail pane next to the list, highlighted in it. */
     selectedRecipeId: Long? = null,
     onImportFileClick: () -> Unit = {},
-    onFileImportErrorShown: () -> Unit = {}
+    onFileImportErrorShown: () -> Unit = {},
+    onOpenTextImportClick: () -> Unit = {},
+    onDismissTextImport: () -> Unit = {},
+    onImportTextChange: (String) -> Unit = {},
+    onSubmitTextImport: () -> Unit = {}
 ) {
     var addMenuExpanded by remember { mutableStateOf(false) }
     var showWebSearchDialog by rememberSaveable { mutableStateOf(false) }
@@ -373,6 +389,16 @@ fun RecipesScreenContent(
                     }
                 )
                 DropdownMenuItem(
+                    text = { Text(stringResource(R.string.recipes_add_from_text)) },
+                    leadingIcon = {
+                        Icon(imageVector = Icons.AutoMirrored.Outlined.Notes, contentDescription = null)
+                    },
+                    onClick = {
+                        addMenuExpanded = false
+                        onOpenTextImportClick()
+                    }
+                )
+                DropdownMenuItem(
                     text = { Text(stringResource(R.string.recipes_add_import_file)) },
                     leadingIcon = {
                         Icon(imageVector = Icons.Outlined.FileOpen, contentDescription = null)
@@ -430,6 +456,117 @@ fun RecipesScreenContent(
             }
         )
     }
+
+    if (uiState.showTextImportDialog) {
+        ImportTextDialog(
+            text = uiState.importText,
+            isAnalyzing = uiState.isAnalyzingText,
+            notRecognized = uiState.textImportNotRecognized,
+            onTextChange = onImportTextChange,
+            onDismiss = onDismissTextImport,
+            onSubmit = onSubmitTextImport,
+            onManualFallback = {
+                onDismissTextImport()
+                onAddRecipeClick()
+            }
+        )
+    }
+}
+
+@Composable
+private fun ImportTextDialog(
+    text: String,
+    isAnalyzing: Boolean,
+    notRecognized: Boolean,
+    onTextChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onSubmit: () -> Unit,
+    onManualFallback: () -> Unit
+) {
+    val clipboard = LocalClipboard.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
+        title = { Text(stringResource(R.string.import_text_dialog_title)) },
+        text = {
+            // Scrolls on small screens, where the keyboard leaves little room under the text field.
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState())
+            ) {
+                SoftTextField(
+                    value = text,
+                    onValueChange = onTextChange,
+                    placeholder = stringResource(R.string.import_text_placeholder),
+                    isError = notRecognized,
+                    minLines = 6,
+                    maxLines = 12,
+                    shape = RoundedCornerShape(20.dp),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                TextButton(
+                    onClick = {
+                        scope.launch {
+                            val pasted = clipboard.getClipEntry()?.clipData
+                                ?.takeIf { it.itemCount > 0 }
+                                ?.getItemAt(0)
+                                ?.coerceToText(context)
+                                ?.toString()
+                            if (!pasted.isNullOrBlank()) onTextChange(pasted)
+                        }
+                    },
+                    enabled = !isAnalyzing
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.ContentPaste,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.import_text_paste))
+                }
+                if (isAnalyzing) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Text(
+                            text = stringResource(R.string.import_loading),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else if (notRecognized) {
+                    Text(
+                        text = stringResource(R.string.import_text_not_recognized),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    TextButton(onClick = onManualFallback) {
+                        Text(stringResource(R.string.import_manual_fallback))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onSubmit,
+                enabled = !isAnalyzing && text.isNotBlank(),
+                shape = CircleShape
+            ) {
+                Text(stringResource(R.string.import_text_action))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isAnalyzing) {
+                Text(stringResource(R.string.import_cancel))
+            }
+        }
+    )
 }
 
 private enum class RecipesContent { LOADING, EMPTY, GRID, LIST }
@@ -679,6 +816,24 @@ private fun RecipesScreenListPreview() {
                     Recipe(id = 2L, title = "Quiche lorraine maison avec une salade verte et des noix"),
                     Recipe(id = 3L, title = "Velouté de potimarron")
                 )
+            ),
+            onSearchQueryChange = {},
+            onTagSelected = {},
+            onRecipeClick = {},
+            onAddRecipeClick = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun RecipesScreenTextImportPreview() {
+    WeekDishTheme {
+        RecipesScreenContent(
+            uiState = RecipesUiState(
+                showTextImportDialog = true,
+                importText = "Crêpes\n250 g de farine\n4 œufs\n50 cl de lait\nMélanger le tout.",
+                textImportNotRecognized = false
             ),
             onSearchQueryChange = {},
             onTagSelected = {},

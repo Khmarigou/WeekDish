@@ -2,6 +2,7 @@ package com.khmarigou.weekdish.feature.recipes
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.khmarigou.weekdish.core.recipetext.FreeTextRecipeParser
 import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
 import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
 import com.khmarigou.weekdish.domain.repository.InvalidSharedRecipeException
@@ -18,13 +19,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class RecipesViewModel(
-    recipeRepository: RecipeRepository,
+    private val recipeRepository: RecipeRepository,
     private val webRecipeImporter: WebRecipeImporter,
     private val pendingImportStore: PendingRecipeImportStore,
     private val settingsRepository: AppSettingsRepository,
@@ -39,7 +41,11 @@ class RecipesViewModel(
         val error: ImportFailureReason? = null,
         val readyToPreview: Boolean = false,
         val isImportingFile: Boolean = false,
-        val fileError: Boolean = false
+        val fileError: Boolean = false,
+        val showTextDialog: Boolean = false,
+        val text: String = "",
+        val isAnalyzingText: Boolean = false,
+        val textNotRecognized: Boolean = false
     )
 
     private val searchQuery = MutableStateFlow("")
@@ -79,7 +85,11 @@ class RecipesViewModel(
             importError = import.error,
             navigateToImportedPreview = import.readyToPreview,
             isImportingFile = import.isImportingFile,
-            showFileImportError = import.fileError
+            showFileImportError = import.fileError,
+            showTextImportDialog = import.showTextDialog,
+            importText = import.text,
+            isAnalyzingText = import.isAnalyzingText,
+            textImportNotRecognized = import.textNotRecognized
         )
     }.stateIn(
         scope = viewModelScope,
@@ -154,6 +164,44 @@ class RecipesViewModel(
                         it.copy(isImporting = false, error = result.reason)
                     }
                 }
+            }
+        }
+    }
+
+    fun onOpenTextImport() {
+        importState.value = ImportDialogState(showTextDialog = true)
+    }
+
+    fun onDismissTextImport() {
+        if (!importState.value.isAnalyzingText) {
+            importState.value = ImportDialogState()
+        }
+    }
+
+    fun onImportTextChange(text: String) {
+        importState.update { it.copy(text = text, textNotRecognized = false) }
+    }
+
+    /** Reads a recipe from free text, then opens it in the editable preview like a web import. */
+    fun onSubmitTextImport() {
+        val current = importState.value
+        if (current.isAnalyzingText || current.text.isBlank()) return
+        importState.update { it.copy(isAnalyzingText = true, textNotRecognized = false) }
+        viewModelScope.launch {
+            val knownIngredients = recipeRepository.observeRecipes().first()
+                .flatMap { recipe -> recipe.ingredients.map { it.ingredient.name } }
+                .toSet()
+            val defaultServings = settingsRepository.observeSettings().first().defaultServings
+            val draft = FreeTextRecipeParser.parse(
+                text = current.text,
+                knownIngredients = knownIngredients,
+                defaultServings = defaultServings
+            )
+            if (draft == null) {
+                importState.update { it.copy(isAnalyzingText = false, textNotRecognized = true) }
+            } else {
+                pendingImportStore.set(draft)
+                importState.value = ImportDialogState(readyToPreview = true)
             }
         }
     }

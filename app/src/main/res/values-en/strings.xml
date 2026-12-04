@@ -13,6 +13,7 @@
     <string name="recipes_add_cd">Add a recipe</string>
     <string name="recipes_add_manual">New recipe</string>
     <string name="recipes_add_import">Import from a link</string>
+    <string name="recipes_add_from_text">From text</string>
     <string name="recipes_add_web_search">Search the web</string>
     <string name="web_search_dialog_title">Search for a recipe</string>
     <string name="web_search_placeholder">E.g. %1$s</string>
@@ -29,6 +30,11 @@
     <string name="import_cancel">Cancel</string>
     <string name="import_loading">Reading the recipe…</string>
     <string name="import_manual_fallback">Enter it manually</string>
+    <string name="import_text_dialog_title">Import from text</string>
+    <string name="import_text_placeholder">Paste the text of a recipe: post, note, message…</string>
+    <string name="import_text_paste">Paste</string>
+    <string name="import_text_action">Analyze</string>
+    <string name="import_text_not_recognized">No recipe found in this text.</string>
     <string name="import_error_invalid_url">Please enter a valid web address (http:// or https://).</string>
     <string name="import_error_network">Couldn’t load the page. Check your connection or the link.</string>
     <string name="import_error_http">The site refused the request or the page doesn’t exist. Check the link.</string>
