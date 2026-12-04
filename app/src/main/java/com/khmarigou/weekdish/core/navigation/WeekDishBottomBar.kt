@@ -16,10 +16,12 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
+import com.khmarigou.weekdish.domain.model.OptionalTab
 
 @Composable
 fun WeekDishBottomBar(
     currentDestination: NavDestination?,
+    destinations: List<TopLevelDestination>,
     onSelectDestination: (TopLevelDestination) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -27,6 +29,7 @@ fun WeekDishBottomBar(
         selectedDestination = TopLevelDestination.entries.firstOrNull { destination ->
             currentDestination?.hierarchy?.any { it.hasRoute(destination.routeClass) } == true
         } ?: TopLevelDestination.RECIPES,
+        destinations = destinations,
         onSelectDestination = onSelectDestination,
         modifier = modifier
     )
@@ -36,10 +39,11 @@ fun WeekDishBottomBar(
 fun WeekDishBottomBarContent(
     selectedDestination: TopLevelDestination,
     onSelectDestination: (TopLevelDestination) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    destinations: List<TopLevelDestination> = TopLevelDestination.entries
 ) {
     NavigationBar(modifier = modifier.testTag(NAVIGATION_BAR_TAG)) {
-        TopLevelDestination.entries.forEach { destination ->
+        destinations.forEach { destination ->
             val selected = destination == selectedDestination
             val label = stringResource(destination.labelRes)
             NavigationBarItem(
@@ -61,6 +65,7 @@ fun WeekDishBottomBarContent(
 @Composable
 fun WeekDishNavigationRail(
     currentDestination: NavDestination?,
+    destinations: List<TopLevelDestination>,
     onSelectDestination: (TopLevelDestination) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -68,6 +73,7 @@ fun WeekDishNavigationRail(
         selectedDestination = TopLevelDestination.entries.firstOrNull { destination ->
             currentDestination?.hierarchy?.any { it.hasRoute(destination.routeClass) } == true
         } ?: TopLevelDestination.RECIPES,
+        destinations = destinations,
         onSelectDestination = onSelectDestination,
         modifier = modifier
     )
@@ -78,10 +84,11 @@ fun WeekDishNavigationRail(
 fun WeekDishNavigationRailContent(
     selectedDestination: TopLevelDestination,
     onSelectDestination: (TopLevelDestination) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    destinations: List<TopLevelDestination> = TopLevelDestination.entries
 ) {
     WideNavigationRail(modifier = modifier.testTag(NAVIGATION_RAIL_TAG)) {
-        TopLevelDestination.entries.forEach { destination ->
+        destinations.forEach { destination ->
             val selected = destination == selectedDestination
             val label = stringResource(destination.labelRes)
             WideNavigationRailItem(
@@ -121,6 +128,18 @@ private fun WeekDishBottomBarPreview() {
         WeekDishBottomBarContent(
             selectedDestination = TopLevelDestination.RECIPES,
             onSelectDestination = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun WeekDishBottomBarWithoutPantryPreview() {
+    WeekDishTheme {
+        WeekDishBottomBarContent(
+            selectedDestination = TopLevelDestination.SHOPPING,
+            onSelectDestination = {},
+            destinations = TopLevelDestination.visible(setOf(OptionalTab.PANTRY))
         )
     }
 }

@@ -290,6 +290,11 @@
     <string name="settings_language_system">System</string>
     <string name="settings_dynamic_color">Material You colors</string>
     <string name="settings_dynamic_color_hint">Use the colors of your wallpaper.</string>
+    <string name="settings_section_tabs">Tabs</string>
+    <string name="settings_tab_recipes_hint">Always shown.</string>
+    <string name="settings_tab_planner_hint">When hidden, shopping no longer includes planned meals.</string>
+    <string name="settings_tab_shopping_hint">The week\'s shopping list.</string>
+    <string name="settings_tab_pantry_hint">When hidden, shopping no longer subtracts the stock.</string>
     <string name="settings_section_planner">Planner</string>
     <string name="settings_default_servings">Default number of people</string>
     <string name="settings_default_servings_hint">For new weeks in the planner.</string>

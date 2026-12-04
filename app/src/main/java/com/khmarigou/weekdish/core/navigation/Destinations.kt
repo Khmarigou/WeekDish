@@ -12,6 +12,7 @@ import androidx.compose.material.icons.rounded.RestaurantMenu
 import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.khmarigou.weekdish.R
+import com.khmarigou.weekdish.domain.model.OptionalTab
 import kotlinx.serialization.Serializable
 import kotlin.reflect.KClass
 
@@ -57,7 +58,9 @@ enum class TopLevelDestination(
     val routeClass: KClass<*>,
     @param:StringRes val labelRes: Int,
     val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector
+    val unselectedIcon: ImageVector,
+    /** Null for the recipes tab, which can never be hidden. */
+    val optionalTab: OptionalTab? = null
 ) {
     RECIPES(
         route = RecipesRoute,
@@ -71,20 +74,29 @@ enum class TopLevelDestination(
         routeClass = PlannerRoute::class,
         labelRes = R.string.nav_planner,
         selectedIcon = Icons.Rounded.CalendarMonth,
-        unselectedIcon = Icons.Outlined.CalendarMonth
+        unselectedIcon = Icons.Outlined.CalendarMonth,
+        optionalTab = OptionalTab.PLANNER
     ),
     SHOPPING(
         route = ShoppingRoute,
         routeClass = ShoppingRoute::class,
         labelRes = R.string.nav_shopping,
         selectedIcon = Icons.Rounded.ShoppingCart,
-        unselectedIcon = Icons.Outlined.ShoppingCart
+        unselectedIcon = Icons.Outlined.ShoppingCart,
+        optionalTab = OptionalTab.SHOPPING
     ),
     PANTRY(
         route = PantryRoute,
         routeClass = PantryRoute::class,
         labelRes = R.string.nav_pantry,
         selectedIcon = Icons.Rounded.Kitchen,
-        unselectedIcon = Icons.Outlined.Kitchen
-    )
+        unselectedIcon = Icons.Outlined.Kitchen,
+        optionalTab = OptionalTab.PANTRY
+    );
+
+    companion object {
+        /** Tabs shown in the navigation, in their usual order; the recipes tab is always first. */
+        fun visible(hiddenTabs: Set<OptionalTab>): List<TopLevelDestination> =
+            entries.filter { it.optionalTab == null || it.optionalTab !in hiddenTabs }
+    }
 }

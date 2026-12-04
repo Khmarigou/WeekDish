@@ -307,6 +307,11 @@
     <string name="settings_language_english" translatable="false">English</string>
     <string name="settings_dynamic_color">Couleurs Material You</string>
     <string name="settings_dynamic_color_hint">Utiliser les couleurs de votre fond d’écran.</string>
+    <string name="settings_section_tabs">Onglets</string>
+    <string name="settings_tab_recipes_hint">Toujours affiché.</string>
+    <string name="settings_tab_planner_hint">Masqué, les courses ne reprennent plus les repas planifiés.</string>
+    <string name="settings_tab_shopping_hint">Liste de courses de la semaine.</string>
+    <string name="settings_tab_pantry_hint">Masqué, les courses ne déduisent plus le stock.</string>
     <string name="settings_section_planner">Planning</string>
     <string name="settings_default_servings">Personnes par défaut</string>
     <string name="settings_default_servings_hint">Pour les nouvelles semaines du planning.</string>

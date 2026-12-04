@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.khmarigou.weekdish.data.backup.BackupFileGateway
 import com.khmarigou.weekdish.domain.model.AppSettings
+import com.khmarigou.weekdish.domain.model.OptionalTab
 import com.khmarigou.weekdish.domain.model.ThemeMode
 import com.khmarigou.weekdish.domain.recipesearch.RecipeWebSearch
 import com.khmarigou.weekdish.domain.repository.AppLanguage
@@ -73,6 +74,9 @@ class SettingsViewModel(
     fun onThemeModeChange(mode: ThemeMode) = launchSafely { settingsRepository.setThemeMode(mode) }
 
     fun onDynamicColorChange(enabled: Boolean) = launchSafely { settingsRepository.setDynamicColor(enabled) }
+
+    fun onTabVisibilityChange(tab: OptionalTab, visible: Boolean) =
+        launchSafely { settingsRepository.setTabVisible(tab, visible) }
 
     fun onIncrementDefaultServings() = changeDefaultServings(1)
 

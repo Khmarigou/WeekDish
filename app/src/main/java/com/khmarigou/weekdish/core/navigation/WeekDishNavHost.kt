@@ -58,6 +58,7 @@ import com.khmarigou.weekdish.core.ui.isExpandedWindow
 import com.khmarigou.weekdish.core.ui.isWideWindow
 import com.khmarigou.weekdish.feature.recipes.RecipesListDetail
 import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
+import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
 import org.koin.compose.koinInject
 import org.koin.androidx.compose.koinViewModel
 import com.khmarigou.weekdish.feature.donation.DonationReminderSheet
@@ -94,6 +95,19 @@ fun WeekDishApp(
         currentDestination?.hierarchy?.any { it.hasRoute(destination.routeClass) } == true
     }
 
+    // Null until the settings are read, so a hidden tab never flashes in the bar at launch.
+    val settingsRepository = koinInject<AppSettingsRepository>()
+    val settings by remember(settingsRepository) { settingsRepository.observeSettings() }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val visibleTabs = settings?.let { TopLevelDestination.visible(it.hiddenTabs) }
+    // A single tab needs no navigation at all: the recipes screen then takes the whole height.
+    val hasNavigation = visibleTabs != null && visibleTabs.size > 1
+    LaunchedEffect(activeTopLevel, visibleTabs) {
+        if (activeTopLevel != null && visibleTabs != null && activeTopLevel !in visibleTabs) {
+            navController.navigateToTopLevel(TopLevelDestination.RECIPES)
+        }
+    }
+
     // Rare donation reminder, only on the recipe list so it never interrupts a task.
     val donationReminder = koinViewModel<DonationReminderViewModel>()
     val showDonationReminder by donationReminder.showReminder.collectAsStateWithLifecycle()
@@ -112,10 +126,10 @@ fun WeekDishApp(
     var railWidth by remember { mutableStateOf(0.dp) }
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val topLevelPadding = if (useNavigationRail) {
-        PaddingValues(start = railWidth, top = statusBarTop, bottom = navigationBarBottom)
-    } else {
-        PaddingValues(top = statusBarTop, bottom = bottomBarHeight)
+    val topLevelPadding = when {
+        !hasNavigation -> PaddingValues(top = statusBarTop, bottom = navigationBarBottom)
+        useNavigationRail -> PaddingValues(start = railWidth, top = statusBarTop, bottom = navigationBarBottom)
+        else -> PaddingValues(top = statusBarTop, bottom = bottomBarHeight)
     }
 
     ProvideBackgroundContentColor {
@@ -138,13 +152,14 @@ fun WeekDishApp(
                 // Like the bottom bar, the rail leaves to the side on detail screens and its width
                 // stays reserved meanwhile, so tab screens do not jump.
                 AnimatedVisibility(
-                    visible = activeTopLevel != null,
+                    visible = activeTopLevel != null && hasNavigation,
                     enter = slideInHorizontally { -it },
                     exit = slideOutHorizontally { -it },
                     modifier = Modifier.align(Alignment.CenterStart)
                 ) {
                     WeekDishNavigationRail(
                         currentDestination = currentDestination,
+                        destinations = visibleTabs.orEmpty(),
                         onSelectDestination = { destination ->
                             navController.navigateToTopLevel(destination)
                         },
@@ -155,13 +170,14 @@ fun WeekDishApp(
                 }
             } else {
                 AnimatedVisibility(
-                    visible = activeTopLevel != null,
+                    visible = activeTopLevel != null && hasNavigation,
                     enter = slideInVertically { it },
                     exit = slideOutVertically { it },
                     modifier = Modifier.align(Alignment.BottomCenter)
                 ) {
                     WeekDishBottomBar(
                         currentDestination = currentDestination,
+                        destinations = visibleTabs.orEmpty(),
                         onSelectDestination = { destination ->
                             navController.navigateToTopLevel(destination)
                         },

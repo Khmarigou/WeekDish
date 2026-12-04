@@ -76,6 +76,7 @@ import com.khmarigou.weekdish.core.ui.centeredMaxWidth
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.SoftTextField
 import com.khmarigou.weekdish.domain.model.AppSettings
+import com.khmarigou.weekdish.domain.model.OptionalTab
 import com.khmarigou.weekdish.domain.model.ThemeMode
 import com.khmarigou.weekdish.domain.repository.AppLanguage
 import org.koin.androidx.compose.koinViewModel
@@ -88,6 +89,7 @@ data class SettingsActions(
     val onThemeModeChange: (ThemeMode) -> Unit = {},
     val onDynamicColorChange: (Boolean) -> Unit = {},
     val onLanguageChange: (AppLanguage) -> Unit = {},
+    val onTabVisibilityChange: (OptionalTab, Boolean) -> Unit = { _, _ -> },
     val onIncrementDefaultServings: () -> Unit = {},
     val onDecrementDefaultServings: () -> Unit = {},
     val onSearchSiteInputChange: (String) -> Unit = {},
@@ -126,6 +128,7 @@ fun SettingsScreen(
             onThemeModeChange = viewModel::onThemeModeChange,
             onDynamicColorChange = viewModel::onDynamicColorChange,
             onLanguageChange = viewModel::onLanguageChange,
+            onTabVisibilityChange = viewModel::onTabVisibilityChange,
             onIncrementDefaultServings = viewModel::onIncrementDefaultServings,
             onDecrementDefaultServings = viewModel::onDecrementDefaultServings,
             onSearchSiteInputChange = viewModel::onSearchSiteInputChange,
@@ -237,7 +240,26 @@ fun SettingsScreenContent(
                 }
             }
 
-            SettingsSection(titleRes = R.string.settings_section_planner) {
+            SettingsSection(titleRes = R.string.settings_section_tabs) {
+                SwitchRow(
+                    title = stringResource(R.string.nav_recipes),
+                    subtitle = stringResource(R.string.settings_tab_recipes_hint),
+                    checked = true,
+                    onCheckedChange = {},
+                    enabled = false
+                )
+                OptionalTab.entries.forEach { tab ->
+                    SwitchRow(
+                        title = stringResource(tab.labelRes()),
+                        subtitle = stringResource(tab.hintRes()),
+                        checked = uiState.settings.isTabVisible(tab),
+                        onCheckedChange = { visible -> actions.onTabVisibilityChange(tab, visible) }
+                    )
+                }
+            }
+
+            // Servings only matter to the planner.
+            if (uiState.settings.isTabVisible(OptionalTab.PLANNER)) SettingsSection(titleRes = R.string.settings_section_planner) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -455,13 +477,14 @@ private fun SwitchRow(
     title: String,
     subtitle: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -473,7 +496,7 @@ private fun SwitchRow(
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = null)
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -503,6 +526,20 @@ private fun AppLanguage.labelRes(): Int = when (this) {
     AppLanguage.ENGLISH -> R.string.settings_language_english
 }
 
+@StringRes
+private fun OptionalTab.labelRes(): Int = when (this) {
+    OptionalTab.PLANNER -> R.string.nav_planner
+    OptionalTab.SHOPPING -> R.string.nav_shopping
+    OptionalTab.PANTRY -> R.string.nav_pantry
+}
+
+@StringRes
+private fun OptionalTab.hintRes(): Int = when (this) {
+    OptionalTab.PLANNER -> R.string.settings_tab_planner_hint
+    OptionalTab.SHOPPING -> R.string.settings_tab_shopping_hint
+    OptionalTab.PANTRY -> R.string.settings_tab_pantry_hint
+}
+
 private fun ThemeMode.labelRes(): Int = when (this) {
     ThemeMode.SYSTEM -> R.string.settings_theme_system
     ThemeMode.LIGHT -> R.string.settings_theme_light
@@ -518,12 +555,14 @@ private fun SettingsMessage.textRes(): Int = when (this) {
     SettingsMessage.ERROR -> R.string.settings_message_error
 }
 
-@Preview(showBackground = true, heightDp = 1100)
+@Preview(showBackground = true, heightDp = 1400)
 @Composable
 private fun SettingsScreenPreview() {
     WeekDishTheme {
         SettingsScreenContent(
-            uiState = SettingsUiState(settings = AppSettings(themeMode = ThemeMode.DARK, defaultServings = 3)),
+            uiState = SettingsUiState(
+                settings = AppSettings(themeMode = ThemeMode.DARK, defaultServings = 3, hiddenTabs = setOf(OptionalTab.PANTRY))
+            ),
             actions = SettingsActions(),
             isDynamicColorAvailable = true,
             appVersion = "1.0"
