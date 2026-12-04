@@ -35,6 +35,8 @@ Updates keep your data; you can also save everything from **Settings > Backup** 
 - Add a photo from the camera or the gallery.
 - Scale ingredients to any number of people, with readable rounding and unit conversion.
 - Browse recipes as a photo grid or a compact list.
+- Send, save or print a recipe as a PDF.
+- Focus mode while cooking: one step at a time, screen kept on.
 - Share a recipe as a `.weekdish` file (Quick Share, messaging apps…) and open shared files in the app.
 
 ### Weekly planner
@@ -56,6 +58,7 @@ Updates keep your data; you can also save everything from **Settings > Backup** 
 
 ### And also
 - Material 3 Expressive design with light and dark themes and Material You colors.
+- Hide the Planner, Shopping or Pantry tabs you don't use.
 - Tablet layouts: navigation rail, recipe detail next to the list, planner week as a grid.
 - Backup and restore of all data, photos included, as a zip file.
 - Optional donations on Ko-fi, which unlock nothing: the app is the same for everyone.

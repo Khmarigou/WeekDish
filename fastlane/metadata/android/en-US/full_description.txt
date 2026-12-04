@@ -6,6 +6,8 @@ WeekDish helps you decide what to cook this week, then turns that plan into a sh
 • Search the web from the app, limited to the recipe sites you choose.
 • Add a photo from the camera or the gallery.
 • Scale ingredients to any number of people, with readable rounding and unit conversion (metric and US cups, oz, lb).
+• Send, save or print a recipe as a PDF.
+• Focus mode while cooking: one step at a time, screen kept on.
 • Share a recipe as a .weekdish file (Quick Share, messaging apps…).
 
 <b>Weekly planner</b>
@@ -24,6 +26,7 @@ WeekDish helps you decide what to cook this week, then turns that plan into a sh
 
 <b>And also</b>
 • Material 3 Expressive design, light and dark themes, Material You colors.
+• Hide the Planner, Shopping or Pantry tabs you don't use.
 • Tablet layouts.
 • Backup and restore of all data, photos included.
 • Available in English and French.

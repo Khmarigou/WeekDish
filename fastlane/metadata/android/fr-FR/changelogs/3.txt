@@ -1,0 +1,5 @@
+• Recette en PDF : envoyer, enregistrer ou imprimer depuis Partager.
+• Mode focus pour la préparation : une étape à la fois, écran allumé.
+• Courses et stocks : cuillères et tasses converties en grammes ou en ml.
+• Un article retiré des courses revient si le planning en demande plus.
+• Réglages > Onglets : masquer Planning, Courses ou Stocks.
