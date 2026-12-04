@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Shown in Settings > About > What's new, newest version first (see ReleaseNotes.kt). -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
+    <string-array name="release_notes_1_2">
+        <item>Recettes : envoyez, enregistrez ou imprimez une recette en PDF depuis le bouton Partager, avec sa photo et les quantités pour le nombre de personnes choisi.</item>
+        <item>Nouveau mode focus pour la préparation : une étape à la fois en grand, les ingrédients à portée de main et l’écran qui reste allumé.</item>
+        <item>Liste de courses et stocks : les cuillères et les tasses sont converties dans les unités du commerce (grammes pour la farine, le sucre, le beurre…, ml pour les liquides).</item>
+        <item>Un article retiré de la liste de courses revient quand le planning en demande davantage.</item>
+        <item>Réglages &gt; Onglets : masquez Planning, Courses ou Stocks si vous ne vous en servez pas, vos données sont conservées.</item>
+    </string-array>
+
     <string-array name="release_notes_1_1">
         <item>Liste de courses : les ingrédients mesurés à la cuillère (épices, huile, beurre…) restent en c. à café ou c. à soupe au lieu d’être convertis en ml.</item>
         <item>Liste de courses et stocks : le singulier et le pluriel d’un même ingrédient (citron et citrons) sont regroupés sur une seule ligne.</item>

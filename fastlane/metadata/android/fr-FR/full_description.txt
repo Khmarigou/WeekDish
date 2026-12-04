@@ -6,6 +6,8 @@ WeekDish vous aide à décider quoi cuisiner cette semaine, puis transforme ce p
 • Recherche sur le web depuis l'app, limitée aux sites de recettes de votre choix.
 • Photo depuis l'appareil photo ou la galerie.
 • Quantités recalculées pour n'importe quel nombre de personnes, avec des arrondis lisibles et la conversion d'unités.
+• Envoi, enregistrement ou impression d'une recette en PDF.
+• Mode focus pour cuisiner : une étape à la fois, écran allumé.
 • Partage d'une recette sous forme de fichier .weekdish (Quick Share, messageries…).
 
 <b>Planning de la semaine</b>
@@ -24,6 +26,7 @@ WeekDish vous aide à décider quoi cuisiner cette semaine, puis transforme ce p
 
 <b>Et aussi</b>
 • Design Material 3 Expressive, thèmes clair et sombre, couleurs Material You.
+• Onglets Planning, Courses et Stocks masquables.
 • Mise en page adaptée aux tablettes.
 • Sauvegarde et restauration de toutes les données, photos comprises.
 • En français et en anglais.

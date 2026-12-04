@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Shown in Settings > About > What's new, newest version first (see ReleaseNotes.kt). -->
 <resources>
+    <string-array name="release_notes_1_2">
+        <item>Recipes: send, save or print a recipe as a PDF from the Share button, with its photo and the quantities for the chosen number of people.</item>
+        <item>New focus mode for the method: one large step at a time, ingredients at hand and the screen kept on.</item>
+        <item>Shopping list and pantry: spoons and cups are converted into the units products are sold in (grams for flour, sugar, butter…, ml for liquids).</item>
+        <item>A line removed from the shopping list comes back when the plan needs more of it.</item>
+        <item>Settings &gt; Tabs: hide Planner, Shopping or Pantry if you don’t use them, your data is kept.</item>
+    </string-array>
+
     <string-array name="release_notes_1_1">
         <item>Shopping list: ingredients measured with spoons (spices, oil, butter…) stay in teaspoons or tablespoons instead of being converted to ml.</item>
         <item>Shopping list and pantry: the singular and plural of the same ingredient (lemon and lemons) are merged into a single line.</item>
