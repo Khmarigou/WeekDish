@@ -17,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.ContentWidth
 import com.khmarigou.weekdish.core.ui.centeredMaxWidth
+import com.khmarigou.weekdish.domain.model.OptionalTab
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -46,6 +47,33 @@ class AdaptiveLayoutUiTest {
         composeRule.onNodeWithText("Recettes").assertIsSelected()
         composeRule.onNodeWithText("Courses").performClick()
         assertEquals(TopLevelDestination.SHOPPING, selected)
+    }
+
+    @Test
+    fun `bottom bar only offers the visible tabs`() {
+        composeRule.setContent {
+            WeekDishTheme {
+                WeekDishBottomBarContent(
+                    selectedDestination = TopLevelDestination.RECIPES,
+                    onSelectDestination = {},
+                    destinations = TopLevelDestination.visible(setOf(OptionalTab.PLANNER, OptionalTab.PANTRY))
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Recettes").assertExists()
+        composeRule.onNodeWithText("Courses").assertExists()
+        composeRule.onNodeWithText("Planning").assertDoesNotExist()
+        composeRule.onNodeWithText("Stocks").assertDoesNotExist()
+    }
+
+    @Test
+    fun `recipes stay the first visible tab whatever is hidden`() {
+        assertEquals(TopLevelDestination.entries, TopLevelDestination.visible(emptySet()))
+        assertEquals(
+            listOf(TopLevelDestination.RECIPES),
+            TopLevelDestination.visible(OptionalTab.entries.toSet())
+        )
     }
 
     @Test

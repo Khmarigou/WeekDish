@@ -252,6 +252,13 @@
     <string name="shopping_all_removed_title">Liste vide</string>
     <string name="shopping_all_removed_subtitle">Vous avez retiré tous les articles de cette semaine. Ajoutez-en à la main si besoin.</string>
     <string name="shopping_store_purchases">Ranger les achats (%1$d)</string>
+    <string name="shopping_clear_checked">Retirer les articles cochés (%1$d)</string>
+    <string name="shopping_manual_empty_subtitle">Ajoutez des articles à la main.</string>
+    <plurals name="shopping_message_cleared">
+        <item quantity="one">%1$d article retiré de la liste.</item>
+        <item quantity="many">%1$d articles retirés de la liste.</item>
+        <item quantity="other">%1$d articles retirés de la liste.</item>
+    </plurals>
     <plurals name="shopping_message_stored">
         <item quantity="one">%1$d article rangé dans les stocks.</item>
         <item quantity="many">%1$d articles rangés dans les stocks.</item>
@@ -307,6 +314,11 @@
     <string name="settings_language_english" translatable="false">English</string>
     <string name="settings_dynamic_color">Couleurs Material You</string>
     <string name="settings_dynamic_color_hint">Utiliser les couleurs de votre fond d’écran.</string>
+    <string name="settings_section_tabs">Onglets</string>
+    <string name="settings_tab_recipes_hint">Toujours affiché.</string>
+    <string name="settings_tab_planner_hint">Masqué, les courses ne reprennent plus les repas planifiés.</string>
+    <string name="settings_tab_shopping_hint">Liste de courses de la semaine.</string>
+    <string name="settings_tab_pantry_hint">Masqué, les courses ne déduisent plus le stock.</string>
     <string name="settings_section_planner">Planning</string>
     <string name="settings_default_servings">Personnes par défaut</string>
     <string name="settings_default_servings_hint">Pour les nouvelles semaines du planning.</string>

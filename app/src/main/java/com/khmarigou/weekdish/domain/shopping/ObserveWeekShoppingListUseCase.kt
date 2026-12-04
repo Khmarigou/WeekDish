@@ -12,6 +12,8 @@ import java.time.LocalDate
 /**
  * Live shopping list of a week: recomputed whenever the plan, the recipes or the pantry change,
  * while check marks, removed lines and manual items are kept in their own storage.
+ * When the user hides the planner or the pantry tab, [includePlan] / [includePantry] leave that data out
+ * (it stays stored and counts again once the tab is back).
  */
 class ObserveWeekShoppingListUseCase(
     private val mealPlanRepository: MealPlanRepository,
@@ -19,7 +21,11 @@ class ObserveWeekShoppingListUseCase(
     private val pantryRepository: PantryRepository,
     private val shoppingRepository: ShoppingRepository
 ) {
-    operator fun invoke(weekStart: LocalDate): Flow<WeekShoppingList> = combine(
+    operator fun invoke(
+        weekStart: LocalDate,
+        includePlan: Boolean = true,
+        includePantry: Boolean = true
+    ): Flow<WeekShoppingList> = combine(
         mealPlanRepository.observeWeek(weekStart),
         recipeRepository.observeRecipes(),
         pantryRepository.observePantry(),
@@ -27,12 +33,13 @@ class ObserveWeekShoppingListUseCase(
         shoppingRepository.observeManualItems(weekStart)
     ) { week, recipes, pantry, (checkedKeys, removedLines), manualItems ->
         val recipesById = recipes.associateBy { it.id }
-        val requirements = week.meals.mapNotNull { meal ->
+        val meals = if (includePlan) week.meals else emptyList()
+        val requirements = meals.mapNotNull { meal ->
             recipesById[meal.recipeId]?.let { recipe ->
                 MealRequirement(recipe = recipe, servings = meal.servingsOverride ?: week.defaultServings)
             }
         }
-        val (removed, needs) = ShoppingListCalculator.compute(requirements, pantry)
+        val (removed, needs) = ShoppingListCalculator.compute(requirements, if (includePantry) pantry else emptyList())
             .partition { need -> RemovedShoppingLines.isHidden(need, removedLines) }
         WeekShoppingList(
             hasPlannedMeals = requirements.isNotEmpty(),

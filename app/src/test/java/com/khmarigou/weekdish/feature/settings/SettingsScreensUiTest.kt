@@ -11,6 +11,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
+import com.khmarigou.weekdish.domain.model.AppSettings
+import com.khmarigou.weekdish.domain.model.OptionalTab
 import com.khmarigou.weekdish.domain.repository.AppLanguage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -25,6 +27,27 @@ class SettingsScreensUiTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun `tabs section toggles optional tabs and hides the planner settings with the planner`() {
+        val changes = mutableListOf<Pair<OptionalTab, Boolean>>()
+        composeRule.setContent {
+            WeekDishTheme {
+                SettingsScreenContent(
+                    uiState = SettingsUiState(settings = AppSettings(hiddenTabs = setOf(OptionalTab.PLANNER))),
+                    actions = SettingsActions(onTabVisibilityChange = { tab, visible -> changes += tab to visible }),
+                    isDynamicColorAvailable = true,
+                    appVersion = "1.0"
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Toujours affiché.").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Stocks").performScrollTo().performClick()
+        composeRule.onNodeWithText("Planning").performScrollTo().performClick()
+        assertEquals(listOf(OptionalTab.PANTRY to false, OptionalTab.PLANNER to true), changes)
+        composeRule.onNodeWithText("Personnes par défaut").assertDoesNotExist()
+    }
 
     @Test
     fun `settings link to the detailed about page`() {

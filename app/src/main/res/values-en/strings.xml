@@ -239,6 +239,12 @@
     <string name="shopping_all_removed_title">Empty list</string>
     <string name="shopping_all_removed_subtitle">You removed every item for this week. Add some by hand if needed.</string>
     <string name="shopping_store_purchases">Put purchases away (%1$d)</string>
+    <string name="shopping_clear_checked">Remove checked items (%1$d)</string>
+    <string name="shopping_manual_empty_subtitle">Add items by hand.</string>
+    <plurals name="shopping_message_cleared">
+        <item quantity="one">%1$d item removed from the list.</item>
+        <item quantity="other">%1$d items removed from the list.</item>
+    </plurals>
     <plurals name="shopping_message_stored">
         <item quantity="one">%1$d item put away in the pantry.</item>
         <item quantity="other">%1$d items put away in the pantry.</item>
@@ -290,6 +296,11 @@
     <string name="settings_language_system">System</string>
     <string name="settings_dynamic_color">Material You colors</string>
     <string name="settings_dynamic_color_hint">Use the colors of your wallpaper.</string>
+    <string name="settings_section_tabs">Tabs</string>
+    <string name="settings_tab_recipes_hint">Always shown.</string>
+    <string name="settings_tab_planner_hint">When hidden, shopping no longer includes planned meals.</string>
+    <string name="settings_tab_shopping_hint">The week\'s shopping list.</string>
+    <string name="settings_tab_pantry_hint">When hidden, shopping no longer subtracts the stock.</string>
     <string name="settings_section_planner">Planner</string>
     <string name="settings_default_servings">Default number of people</string>
     <string name="settings_default_servings_hint">For new weeks in the planner.</string>

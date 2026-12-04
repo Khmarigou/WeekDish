@@ -3,9 +3,11 @@ package com.khmarigou.weekdish.feature.shopping
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.khmarigou.weekdish.core.units.IngredientParser
+import com.khmarigou.weekdish.domain.model.OptionalTab
 import com.khmarigou.weekdish.domain.model.WeekShoppingList
 import com.khmarigou.weekdish.domain.model.normalizeIngredientName
 import com.khmarigou.weekdish.domain.planner.startOfWeek
+import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
 import com.khmarigou.weekdish.domain.repository.ShoppingRepository
 import com.khmarigou.weekdish.domain.shopping.ObserveWeekShoppingListUseCase
 import com.khmarigou.weekdish.domain.shopping.PurchasedItem
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -29,7 +32,8 @@ class ShoppingViewModel(
     observeWeekShoppingList: ObserveWeekShoppingListUseCase,
     private val shoppingRepository: ShoppingRepository,
     private val storePurchases: StorePurchasesUseCase,
-    clock: Clock
+    clock: Clock,
+    settingsRepository: AppSettingsRepository
 ) : ViewModel() {
 
     private val currentWeekStart: LocalDate = LocalDate.now(clock).startOfWeek()
@@ -38,9 +42,13 @@ class ShoppingViewModel(
     private val isStoring = MutableStateFlow(false)
     private val message = MutableStateFlow<ShoppingMessage?>(null)
 
+    private val sources = settingsRepository.observeSettings()
+        .map { ListSources(it.isTabVisible(OptionalTab.PLANNER), it.isTabVisible(OptionalTab.PANTRY)) }
+        .distinctUntilChanged()
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val weekList = weekStart.flatMapLatest { week ->
-        observeWeekShoppingList(week).map { list -> week to list }
+    private val weekList = combine(weekStart, sources, ::Pair).flatMapLatest { (week, source) ->
+        observeWeekShoppingList(week, source.planner, source.pantry).map { list -> WeekListState(week, source, list) }
     }
 
     val uiState: StateFlow<ShoppingUiState> = combine(
@@ -48,7 +56,7 @@ class ShoppingViewModel(
         newItemText,
         isStoring,
         message
-    ) { (week, list), text, storing, currentMessage ->
+    ) { (week, source, list), text, storing, currentMessage ->
         ShoppingUiState(
             isLoading = false,
             weekStart = week,
@@ -58,7 +66,9 @@ class ShoppingViewModel(
             rows = list.toRows(),
             newItemText = text,
             isStoring = storing,
-            message = currentMessage
+            message = currentMessage,
+            usesPlanner = source.planner,
+            usesPantry = source.pantry
         )
     }.stateIn(
         scope = viewModelScope,
@@ -133,8 +143,16 @@ class ShoppingViewModel(
         launchSafely { shoppingRepository.addManualItem(week, name, parsed.quantity, parsed.unit) }
     }
 
+    /**
+     * Checked lines leave the list once bought: they go into the pantry, or, when the pantry tab is hidden,
+     * are simply removed like a swipe would (a recipe line comes back if the plan needs more of it).
+     */
     fun onStorePurchases() {
         if (isStoring.value) return
+        if (!uiState.value.usesPantry) {
+            clearCheckedRows()
+            return
+        }
         val week = weekStart.value
         val purchased = uiState.value.rows.filter { it.checked }.map { row ->
             PurchasedItem(
@@ -162,6 +180,30 @@ class ShoppingViewModel(
         }
     }
 
+    private fun clearCheckedRows() {
+        val week = weekStart.value
+        val checked = uiState.value.rows.filter { it.checked }
+        if (checked.isEmpty()) return
+        launchSafely {
+            for (row in checked) {
+                val manualId = row.manualItemId
+                if (manualId != null) {
+                    shoppingRepository.deleteManualItem(manualId)
+                } else {
+                    // Unchecked too, so a line brought back by the plan is not already marked as bought.
+                    shoppingRepository.setChecked(week, row.id, checked = false)
+                    shoppingRepository.setRemoved(
+                        week,
+                        row.id,
+                        removed = true,
+                        quantity = RemovedShoppingLines.baseQuantity(row.quantity, row.unit)
+                    )
+                }
+            }
+            message.value = ShoppingMessage.Cleared(checked.size)
+        }
+    }
+
     fun onMessageShown() {
         message.value = null
     }
@@ -178,6 +220,11 @@ class ShoppingViewModel(
         }
     }
 }
+
+/** Which data feeds the list, following the tabs the user shows. */
+private data class ListSources(val planner: Boolean, val pantry: Boolean)
+
+private data class WeekListState(val week: LocalDate, val source: ListSources, val list: WeekShoppingList)
 
 /** Lines still to buy come first, then checked ones; each group is alphabetical. */
 private fun WeekShoppingList.toRows(): List<ShoppingRowUi> {

@@ -1,6 +1,7 @@
 package com.khmarigou.weekdish.feature.settings
 
 import com.khmarigou.weekdish.data.backup.BackupFileGateway
+import com.khmarigou.weekdish.domain.model.OptionalTab
 import com.khmarigou.weekdish.domain.model.ThemeMode
 import com.khmarigou.weekdish.domain.recipesearch.RecipeWebSearch
 import com.khmarigou.weekdish.domain.repository.AppLanguage
@@ -91,6 +92,18 @@ class SettingsViewModelTest {
             advanceUntilIdle()
         }
         assertEquals(1, viewModel.uiState.value.settings.defaultServings)
+    }
+
+    @Test
+    fun `optional tabs can be hidden and shown again`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.onTabVisibilityChange(OptionalTab.SHOPPING, visible = false)
+        viewModel.onTabVisibilityChange(OptionalTab.PANTRY, visible = false)
+        viewModel.onTabVisibilityChange(OptionalTab.SHOPPING, visible = true)
+        advanceUntilIdle()
+
+        assertEquals(setOf(OptionalTab.PANTRY), viewModel.uiState.value.settings.hiddenTabs)
     }
 
     @Test
