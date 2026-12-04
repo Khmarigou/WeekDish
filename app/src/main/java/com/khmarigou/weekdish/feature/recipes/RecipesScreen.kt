@@ -81,6 +81,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.core.ui.rememberRandomExample
 import com.khmarigou.weekdish.R
@@ -117,6 +118,12 @@ fun RecipesScreen(
     // Any type: messaging apps and file managers rarely know the type of a .weekdish file.
     val recipeFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { viewModel.onImportRecipeFile(it.toString()) }
+    }
+
+    // Resumed, not started: the window left behind by a share is paused before the new one is created.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onScreenResumed()
+        onPauseOrDispose { viewModel.onScreenPaused() }
     }
 
     LaunchedEffect(uiState.navigateToImportedPreview) {
@@ -453,7 +460,8 @@ fun RecipesScreenContent(
             onManualFallback = {
                 onDismissImportDialog()
                 onAddRecipeClick()
-            }
+            },
+            onTextFallback = onOpenTextImportClick
         )
     }
 
@@ -618,7 +626,8 @@ private fun ImportRecipeDialog(
     onUrlChange: (String) -> Unit,
     onDismiss: () -> Unit,
     onSubmit: () -> Unit,
-    onManualFallback: () -> Unit
+    onManualFallback: () -> Unit,
+    onTextFallback: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -660,8 +669,12 @@ private fun ImportRecipeDialog(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error
                     )
-                    if (error != ImportFailureReason.INVALID_URL) {
-                        TextButton(onClick = onManualFallback) {
+                    when (error) {
+                        ImportFailureReason.INVALID_URL -> Unit
+                        ImportFailureReason.SOCIAL_NETWORK -> TextButton(onClick = onTextFallback) {
+                            Text(stringResource(R.string.import_text_dialog_title))
+                        }
+                        else -> TextButton(onClick = onManualFallback) {
                             Text(stringResource(R.string.import_manual_fallback))
                         }
                     }

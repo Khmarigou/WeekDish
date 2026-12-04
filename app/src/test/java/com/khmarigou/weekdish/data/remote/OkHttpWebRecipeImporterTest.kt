@@ -47,6 +47,15 @@ class OkHttpWebRecipeImporterTest {
     }
 
     @Test
+    fun `social network links are refused before any request`() = runTest {
+        val importer = importerAnswering { error("no request expected") }
+        assertEquals(
+            ImportFailureReason.SOCIAL_NETWORK,
+            failure(importer.importFromUrl("https://www.instagram.com/p/abc/"))
+        )
+    }
+
+    @Test
     fun `http error, tls failure and network failure are told apart`() = runTest {
         val forbidden = importerAnswering { response(it, 403) }
         assertEquals(ImportFailureReason.HTTP_ERROR, failure(forbidden.importFromUrl("https://example.com/r")))

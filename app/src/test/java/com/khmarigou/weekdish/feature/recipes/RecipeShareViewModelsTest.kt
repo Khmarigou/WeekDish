@@ -2,7 +2,11 @@ package com.khmarigou.weekdish.feature.recipes
 
 import com.khmarigou.weekdish.core.units.MeasurementUnit
 import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
-import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
+import com.khmarigou.weekdish.data.share.IncomingRecipe
+import com.khmarigou.weekdish.data.share.IncomingRecipeContent
+import com.khmarigou.weekdish.domain.model.RecipeImportResult
+import com.khmarigou.weekdish.domain.repository.TextFileReader
+import com.khmarigou.weekdish.domain.repository.WebRecipeImporter
 import com.khmarigou.weekdish.domain.model.ImportedRecipeDraft
 import com.khmarigou.weekdish.domain.model.Ingredient
 import com.khmarigou.weekdish.domain.model.Recipe
@@ -64,8 +68,12 @@ class RecipeShareViewModelsTest {
     private fun recipesViewModel(
         sharing: RecipeSharing,
         importStore: PendingRecipeImportStore = PendingRecipeImportStore(),
-        incoming: IncomingRecipeFiles = IncomingRecipeFiles()
-    ) = RecipesViewModel(recipeRepository, mockk(), importStore, FakeAppSettingsRepository(), sharing, incoming)
+        incoming: IncomingRecipeContent = IncomingRecipeContent(),
+        textFiles: TextFileReader = mockk { coEvery { readText(any()) } returns null },
+        importer: WebRecipeImporter = mockk(),
+        screenResumed: Boolean = true
+    ) = RecipesViewModel(recipeRepository, importer, importStore, FakeAppSettingsRepository(), sharing, incoming, textFiles)
+        .apply { if (screenResumed) onScreenResumed() }
 
     @Test
     fun `a recipe file opens the editable preview`() = runTest {
@@ -85,7 +93,7 @@ class RecipeShareViewModelsTest {
     fun `a file opened from another app is imported once`() = runTest {
         val sharing = mockk<RecipeSharing> { coEvery { readShareFile("content://whatsapp/1") } returns draft }
         val importStore = PendingRecipeImportStore()
-        val incoming = IncomingRecipeFiles().apply { offer("content://whatsapp/1") }
+        val incoming = IncomingRecipeContent().apply { offer(IncomingRecipe.File("content://whatsapp/1")) }
         val viewModel = recipesViewModel(sharing, importStore, incoming)
         viewModel.uiState.launchIn(backgroundScope)
         advanceUntilIdle()
@@ -111,6 +119,95 @@ class RecipeShareViewModelsTest {
         viewModel.onFileImportErrorShown()
         advanceUntilIdle()
         assertFalse(viewModel.uiState.value.showFileImportError)
+    }
+
+    @Test
+    fun `content received while the screen is paused waits for the screen in front`() = runTest {
+        val incoming = IncomingRecipeContent()
+        val background = recipesViewModel(mockk(), incoming = incoming)
+        background.onScreenPaused()
+        val importStore = PendingRecipeImportStore()
+        val shown = recipesViewModel(mockk(), importStore, incoming, screenResumed = false)
+        background.uiState.launchIn(backgroundScope)
+        shown.uiState.launchIn(backgroundScope)
+
+        incoming.offer(IncomingRecipe.Text("250 g de farine\nMélanger."))
+        advanceUntilIdle()
+        assertFalse(background.uiState.value.navigateToImportedPreview)
+        assertTrue(incoming.pending.value != null)
+
+        shown.onScreenResumed()
+        advanceUntilIdle()
+        assertTrue(shown.uiState.value.navigateToImportedPreview)
+        assertNull(incoming.pending.value)
+    }
+
+    @Test
+    fun `a text file that is not a WeekDish file is read as a recipe`() = runTest {
+        val sharing = mockk<RecipeSharing> {
+            coEvery { readShareFile(any()) } throws InvalidSharedRecipeException("not a zip")
+        }
+        val textFiles = mockk<TextFileReader> {
+            coEvery { readText("content://notes/crepes.txt") } returns "Crêpes\n250 g de farine\n4 oeufs\nMélanger le tout."
+        }
+        val importStore = PendingRecipeImportStore()
+        val viewModel = recipesViewModel(sharing, importStore, textFiles = textFiles)
+        viewModel.uiState.launchIn(backgroundScope)
+
+        viewModel.onImportRecipeFile("content://notes/crepes.txt")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.navigateToImportedPreview)
+        val imported = importStore.consume()
+        assertEquals("Crêpes", imported?.title)
+        assertEquals(listOf("250 g de farine", "4 oeufs"), imported?.rawIngredientLines)
+    }
+
+    @Test
+    fun `shared text is read as a recipe titled with its subject`() = runTest {
+        val importStore = PendingRecipeImportStore()
+        val incoming = IncomingRecipeContent().apply {
+            offer(IncomingRecipe.Text("250 g de farine\n4 oeufs\nMélanger le tout.", subject = "Crêpes de mamie"))
+        }
+        val viewModel = recipesViewModel(mockk(), importStore, incoming)
+        viewModel.uiState.launchIn(backgroundScope)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.navigateToImportedPreview)
+        assertEquals("Crêpes de mamie", importStore.consume()?.title)
+        assertNull(incoming.pending.value)
+    }
+
+    @Test
+    fun `shared text that is not a recipe opens in the text dialog`() = runTest {
+        val importStore = PendingRecipeImportStore()
+        val incoming = IncomingRecipeContent().apply { offer(IncomingRecipe.Text("Tu viens dîner ce soir ?")) }
+        val viewModel = recipesViewModel(mockk(), importStore, incoming)
+        viewModel.uiState.launchIn(backgroundScope)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.showTextImportDialog)
+        assertTrue(state.textImportNotRecognized)
+        assertEquals("Tu viens dîner ce soir ?", state.importText)
+        assertNull(importStore.consume())
+    }
+
+    @Test
+    fun `a shared link goes through the web import`() = runTest {
+        val importer = mockk<WebRecipeImporter> {
+            coEvery { importFromUrl("https://example.com/tarte") } returns RecipeImportResult.Success(draft)
+        }
+        val importStore = PendingRecipeImportStore()
+        val incoming = IncomingRecipeContent().apply {
+            offer(IncomingRecipe.Text("Regarde cette recette : https://example.com/tarte"))
+        }
+        val viewModel = recipesViewModel(mockk(), importStore, incoming, importer = importer)
+        viewModel.uiState.launchIn(backgroundScope)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.navigateToImportedPreview)
+        assertEquals(draft, importStore.consume())
     }
 
     @Test

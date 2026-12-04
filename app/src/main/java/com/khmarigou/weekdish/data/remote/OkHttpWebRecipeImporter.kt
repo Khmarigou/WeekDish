@@ -2,6 +2,7 @@ package com.khmarigou.weekdish.data.remote
 
 import com.khmarigou.weekdish.domain.model.ImportFailureReason
 import com.khmarigou.weekdish.domain.model.RecipeImportResult
+import com.khmarigou.weekdish.domain.recipeimport.RecipeLinks
 import com.khmarigou.weekdish.domain.repository.WebRecipeImporter
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +33,9 @@ class OkHttpWebRecipeImporter(
         }
         val httpUrl = normalizedUrl.toHttpUrlOrNull()
             ?: return RecipeImportResult.Failure(ImportFailureReason.INVALID_URL)
+        if (RecipeLinks.isSocialNetwork(normalizedUrl)) {
+            return RecipeImportResult.Failure(ImportFailureReason.SOCIAL_NETWORK)
+        }
 
         return withContext(ioDispatcher) {
             val request = Request.Builder()

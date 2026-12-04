@@ -37,6 +37,14 @@
                 <data android:mimeType="application/vnd.weekdish.recipe" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
+            <!-- Text or link shared from any app (a post, a note, a web page), and text files: read as a recipe. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
 
         <!-- Keeps the language chosen in the settings on Android 12 and older (AppCompat stores it). -->

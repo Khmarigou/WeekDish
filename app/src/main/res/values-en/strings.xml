@@ -39,6 +39,7 @@
     <string name="import_error_network">Couldn’t load the page. Check your connection or the link.</string>
     <string name="import_error_http">The site refused the request or the page doesn’t exist. Check the link.</string>
     <string name="import_error_secure_connection">Secure connection failed. Check the device’s date and time.</string>
+    <string name="import_error_social_network">This social network does not allow importing from a link. Copy the text of the post, then import it from text.</string>
     <string name="import_error_no_recipe">No usable recipe found on this page.</string>
 
     <string name="recipe_detail_source_label">View the original recipe</string>
@@ -91,7 +92,7 @@
     <string name="recipes_pane_empty_title">Choose a recipe</string>
     <string name="recipes_pane_empty_subtitle">It will be shown here.</string>
     <string name="recipes_add_import_file">Import a recipe file</string>
-    <string name="recipes_import_file_error">This file isn’t a valid WeekDish recipe.</string>
+    <string name="recipes_import_file_error">No recipe found in this file.</string>
     <string name="recipe_edit_photo_add">Add a photo</string>
     <string name="recipe_edit_photo_cd">Recipe photo</string>
     <string name="recipe_edit_photo_change_cd">Change photo</string>

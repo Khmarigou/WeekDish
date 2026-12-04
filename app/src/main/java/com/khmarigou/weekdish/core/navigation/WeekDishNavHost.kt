@@ -57,7 +57,7 @@ import com.khmarigou.weekdish.core.ui.LocalSharedTransitionScope
 import com.khmarigou.weekdish.core.ui.isExpandedWindow
 import com.khmarigou.weekdish.core.ui.isWideWindow
 import com.khmarigou.weekdish.feature.recipes.RecipesListDetail
-import com.khmarigou.weekdish.data.share.IncomingRecipeFiles
+import com.khmarigou.weekdish.data.share.IncomingRecipeContent
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
 import org.koin.compose.koinInject
 import org.koin.androidx.compose.koinViewModel
@@ -85,11 +85,11 @@ fun WeekDishApp(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
-    // A recipe file opened from another app is imported by the recipe list: bring it to the front.
-    val incomingRecipeFiles = koinInject<IncomingRecipeFiles>()
-    val incomingFile by incomingRecipeFiles.pending.collectAsStateWithLifecycle()
-    LaunchedEffect(incomingFile) {
-        if (incomingFile != null) navController.popBackStack(RecipesRoute, inclusive = false)
+    // A recipe file or text received from another app is imported by the recipe list: bring it to the front.
+    val incomingRecipeContent = koinInject<IncomingRecipeContent>()
+    val incomingContent by incomingRecipeContent.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(incomingContent) {
+        if (incomingContent != null) navController.popBackStack(RecipesRoute, inclusive = false)
     }
     val activeTopLevel = TopLevelDestination.entries.firstOrNull { destination ->
         currentDestination?.hierarchy?.any { it.hasRoute(destination.routeClass) } == true
