@@ -1,6 +1,7 @@
 package com.khmarigou.weekdish.data.preferences
 
 import com.khmarigou.weekdish.domain.model.AppSettings
+import com.khmarigou.weekdish.domain.model.OptionalTab
 import com.khmarigou.weekdish.domain.model.RecipeViewMode
 import com.khmarigou.weekdish.domain.model.ThemeMode
 import com.khmarigou.weekdish.domain.recipesearch.RecipeWebSearch
@@ -60,5 +61,19 @@ class DataStoreAppSettingsRepositoryTest {
         } finally {
             Locale.setDefault(previous)
         }
+    }
+
+    @Test
+    fun `tabs are all shown by default and can be hidden then shown again`() = runTest {
+        val repository = DataStoreAppSettingsRepository(InMemoryPreferencesDataStore())
+        assertEquals(emptySet<OptionalTab>(), repository.observeSettings().first().hiddenTabs)
+
+        repository.setTabVisible(OptionalTab.PANTRY, visible = false)
+        repository.setTabVisible(OptionalTab.PLANNER, visible = false)
+        repository.setTabVisible(OptionalTab.PLANNER, visible = true)
+
+        val settings = repository.observeSettings().first()
+        assertEquals(setOf(OptionalTab.PANTRY), settings.hiddenTabs)
+        assertFalse(settings.isTabVisible(OptionalTab.PANTRY))
     }
 }

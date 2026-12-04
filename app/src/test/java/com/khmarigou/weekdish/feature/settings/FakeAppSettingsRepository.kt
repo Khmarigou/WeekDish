@@ -1,6 +1,7 @@
 package com.khmarigou.weekdish.feature.settings
 
 import com.khmarigou.weekdish.domain.model.AppSettings
+import com.khmarigou.weekdish.domain.model.OptionalTab
 import com.khmarigou.weekdish.domain.model.RecipeViewMode
 import com.khmarigou.weekdish.domain.model.ThemeMode
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
@@ -26,4 +27,7 @@ class FakeAppSettingsRepository(initial: AppSettings = AppSettings()) : AppSetti
 
     override suspend fun resetRecipeSearchSites() =
         settings.update { it.copy(customRecipeSearchSites = null) }
+
+    override suspend fun setTabVisible(tab: OptionalTab, visible: Boolean) =
+        settings.update { it.copy(hiddenTabs = if (visible) it.hiddenTabs - tab else it.hiddenTabs + tab) }
 }

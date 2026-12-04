@@ -6,7 +6,9 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.khmarigou.weekdish.domain.model.AppSettings
+import com.khmarigou.weekdish.domain.model.OptionalTab
 import com.khmarigou.weekdish.domain.model.RecipeViewMode
 import com.khmarigou.weekdish.domain.model.ThemeMode
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
@@ -35,7 +37,11 @@ class DataStoreAppSettingsRepository(
                 // removed every site.
                 customRecipeSearchSites = preferences[RECIPE_SEARCH_SITES]
                     ?.split(SITES_SEPARATOR)
-                    ?.filter { it.isNotBlank() }
+                    ?.filter { it.isNotBlank() },
+                hiddenTabs = preferences[HIDDEN_TABS]
+                    ?.mapNotNull { name -> runCatching { OptionalTab.valueOf(name) }.getOrNull() }
+                    ?.toSet()
+                    ?: defaults.hiddenTabs
             )
         }
         .distinctUntilChanged()
@@ -64,6 +70,13 @@ class DataStoreAppSettingsRepository(
         dataStore.edit { it.remove(RECIPE_SEARCH_SITES) }
     }
 
+    override suspend fun setTabVisible(tab: OptionalTab, visible: Boolean) {
+        dataStore.edit { preferences ->
+            val hidden = preferences[HIDDEN_TABS].orEmpty()
+            preferences[HIDDEN_TABS] = if (visible) hidden - tab.name else hidden + tab.name
+        }
+    }
+
     private companion object {
         const val SITES_SEPARATOR = "\n"
         const val MIN_SERVINGS = 1
@@ -73,5 +86,6 @@ class DataStoreAppSettingsRepository(
         val DEFAULT_SERVINGS = intPreferencesKey("settings_default_servings")
         val RECIPE_VIEW_MODE = stringPreferencesKey("settings_recipe_view_mode")
         val RECIPE_SEARCH_SITES = stringPreferencesKey("settings_recipe_search_sites")
+        val HIDDEN_TABS = stringSetPreferencesKey("settings_hidden_tabs")
     }
 }
