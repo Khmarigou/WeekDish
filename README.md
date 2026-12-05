@@ -31,6 +31,7 @@ Updates keep your data; you can also save everything from **Settings > Backup** 
   line per step, then servings, times, tags and description.
 - Import a recipe from a web page (Marmiton and other sites using schema.org data), with an editable
   preview before saving.
+- Import a recipe from text (pasted, shared from another app or a .txt file).
 - Search the web from the app, limited to the recipe sites you choose, and import the page in one tap.
 - Add a photo from the camera or the gallery.
 - Scale ingredients to any number of people, with readable rounding and unit conversion.

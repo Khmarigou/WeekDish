@@ -1,0 +1,5 @@
+• Import d'une recette depuis un texte : coller, partager un texte, un lien ou un fichier .txt.
+• Partager > Envoyer en texte.
+• « 4 œufs » au lieu de « 4 pièces · œufs ».
+• Le clavier ne cache plus les champs du bas des formulaires.
+• Correction d'un plantage au geste de retour avec un menu ouvert.
