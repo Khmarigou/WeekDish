@@ -23,6 +23,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.khmarigou.weekdish.domain.repository.UpdateRepository
+import com.khmarigou.weekdish.domain.update.AvailableUpdate
+import com.khmarigou.weekdish.domain.update.UpdateState
+import org.koin.compose.koinInject
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -40,12 +47,17 @@ import com.khmarigou.weekdish.core.theme.WeekDishTheme
 @Composable
 fun AboutScreen(
     onBackClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    updateRepository: UpdateRepository = koinInject()
 ) {
+    val updateState by remember(updateRepository) { updateRepository.observeState() }
+        .collectAsStateWithLifecycle(initialValue = UpdateState.None)
     AboutScreenContent(
         appVersion = rememberAppVersion(),
         onBackClick = onBackClick,
-        modifier = modifier
+        modifier = modifier,
+        availableUpdate = (updateState as? UpdateState.Available)?.update,
+        onDownloadUpdate = rememberUpdateStarter()
     )
 }
 
@@ -55,7 +67,9 @@ fun AboutScreenContent(
     appVersion: String,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
-    showDonation: Boolean = donationsAvailable()
+    showDonation: Boolean = donationsAvailable(),
+    availableUpdate: AvailableUpdate? = null,
+    onDownloadUpdate: (AvailableUpdate) -> Unit = {}
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -89,6 +103,9 @@ fun AboutScreenContent(
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold
             )
+            if (availableUpdate != null) {
+                UpdateCard(update = availableUpdate, onDownloadClick = { onDownloadUpdate(availableUpdate) })
+            }
             Text(
                 text = stringResource(R.string.settings_about_author),
                 style = MaterialTheme.typography.bodyLarge

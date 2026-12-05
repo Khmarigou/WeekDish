@@ -46,6 +46,8 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -112,6 +114,8 @@ fun RecipesScreen(
     onSettingsClick: () -> Unit = {},
     onWebSearch: (String) -> Unit = {},
     selectedRecipeId: Long? = null,
+    /** A newer version the user has not looked at yet in the settings. */
+    showSettingsBadge: Boolean = false,
     viewModel: RecipesViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -144,6 +148,7 @@ fun RecipesScreen(
         onImportUrlChange = viewModel::onImportUrlChange,
         onSubmitImport = viewModel::onSubmitImport,
         onSettingsClick = onSettingsClick,
+        showSettingsBadge = showSettingsBadge,
         onToggleViewMode = viewModel::onToggleViewMode,
         onWebSearch = onWebSearch,
         selectedRecipeId = selectedRecipeId,
@@ -170,6 +175,7 @@ fun RecipesScreenContent(
     onImportUrlChange: (String) -> Unit = {},
     onSubmitImport: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
+    showSettingsBadge: Boolean = false,
     onToggleViewMode: () -> Unit = {},
     onWebSearch: (String) -> Unit = {},
     /** Recipe shown in the detail pane next to the list, highlighted in it. */
@@ -242,10 +248,18 @@ fun RecipesScreenContent(
                     }
                 }
                 IconButton(onClick = onSettingsClick) {
-                    Icon(
-                        imageVector = Icons.Outlined.Settings,
-                        contentDescription = stringResource(R.string.settings_open_cd)
-                    )
+                    BadgedBox(
+                        badge = {
+                            if (showSettingsBadge) Badge { Text(stringResource(R.string.update_badge)) }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Settings,
+                            contentDescription = stringResource(
+                                if (showSettingsBadge) R.string.settings_open_update_cd else R.string.settings_open_cd
+                            )
+                        )
+                    }
                 }
             }
 

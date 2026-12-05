@@ -59,6 +59,8 @@ import com.khmarigou.weekdish.core.ui.isWideWindow
 import com.khmarigou.weekdish.feature.recipes.RecipesListDetail
 import com.khmarigou.weekdish.data.share.IncomingRecipeContent
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
+import com.khmarigou.weekdish.domain.repository.UpdateRepository
+import com.khmarigou.weekdish.domain.update.UpdateState
 import org.koin.compose.koinInject
 import org.koin.androidx.compose.koinViewModel
 import com.khmarigou.weekdish.feature.donation.DonationReminderSheet
@@ -225,6 +227,12 @@ fun WeekDishNavHost(
     topLevelPadding: PaddingValues,
     modifier: Modifier = Modifier
 ) {
+    // Badge on the settings button of the recipe list while a new version has not been looked at.
+    val updateRepository = koinInject<UpdateRepository>()
+    val updateState by remember(updateRepository) { updateRepository.observeState() }
+        .collectAsStateWithLifecycle(initialValue = UpdateState.None)
+    val showSettingsBadge = (updateState as? UpdateState.Available)?.seen == false
+
     NavHost(
         navController = navController,
         startDestination = RecipesRoute,
@@ -261,7 +269,8 @@ fun WeekDishNavHost(
                                     },
                                     onSettingsClick = { navController.navigate(SettingsRoute) },
                                     onWebSearch = { query -> navController.navigate(RecipeWebSearchRoute(query)) },
-                                    selectedRecipeId = selectedRecipeId.takeIf { isTwoPane }
+                                    selectedRecipeId = selectedRecipeId.takeIf { isTwoPane },
+                                    showSettingsBadge = showSettingsBadge
                                 )
                             },
                             detailPane = { recipeId ->

@@ -80,6 +80,8 @@ import com.khmarigou.weekdish.domain.model.AppSettings
 import com.khmarigou.weekdish.domain.model.OptionalTab
 import com.khmarigou.weekdish.domain.model.ThemeMode
 import com.khmarigou.weekdish.domain.repository.AppLanguage
+import com.khmarigou.weekdish.domain.update.AvailableUpdate
+import com.khmarigou.weekdish.domain.update.UpdateState
 import org.koin.androidx.compose.koinViewModel
 
 /** Callbacks of the settings screen; file pickers stay in the stateful wrapper. */
@@ -101,7 +103,9 @@ data class SettingsActions(
     val onImportClick: () -> Unit = {},
     val onConfirmImport: () -> Unit = {},
     val onDismissImport: () -> Unit = {},
-    val onMessageShown: () -> Unit = {}
+    val onMessageShown: () -> Unit = {},
+    val onCheckUpdatesChange: (Boolean) -> Unit = {},
+    val onDownloadUpdate: (AvailableUpdate) -> Unit = {}
 )
 
 @Composable
@@ -120,8 +124,14 @@ fun SettingsScreen(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let { viewModel.onImportFileChosen(it.toString()) } }
 
+    val updateState = uiState.updates.state
+    LaunchedEffect(updateState) {
+        if (updateState is UpdateState.Available && !updateState.seen) viewModel.onUpdateShown(updateState.update.version)
+    }
+
+    val startUpdate = rememberUpdateStarter()
     val backupFilePrefix = stringResource(R.string.settings_export_file_prefix)
-    val actions = remember(viewModel, onBackClick, onAboutClick, onWhatsNewClick, backupFilePrefix) {
+    val actions = remember(viewModel, onBackClick, onAboutClick, onWhatsNewClick, backupFilePrefix, startUpdate) {
         SettingsActions(
             onBackClick = onBackClick,
             onAboutClick = onAboutClick,
@@ -142,7 +152,9 @@ fun SettingsScreen(
             onImportClick = { importLauncher.launch(BACKUP_IMPORT_MIME_TYPES) },
             onConfirmImport = viewModel::onConfirmImport,
             onDismissImport = viewModel::onDismissImport,
-            onMessageShown = viewModel::onMessageShown
+            onMessageShown = viewModel::onMessageShown,
+            onCheckUpdatesChange = viewModel::onCheckUpdatesChange,
+            onDownloadUpdate = startUpdate
         )
     }
     SettingsScreenContent(
@@ -201,6 +213,14 @@ fun SettingsScreenContent(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            val updateState = uiState.updates.state
+            if (updateState is UpdateState.Available) {
+                UpdateCard(
+                    update = updateState.update,
+                    onDownloadClick = { actions.onDownloadUpdate(updateState.update) }
+                )
+            }
+
             SettingsSection(titleRes = R.string.settings_section_appearance) {
                 Text(
                     text = stringResource(R.string.settings_theme),
@@ -430,6 +450,14 @@ fun SettingsScreenContent(
                         Text(stringResource(R.string.settings_source_code))
                     }
                 }
+                if (uiState.updates.isSupported) {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_check_updates),
+                        subtitle = stringResource(R.string.settings_check_updates_hint),
+                        checked = uiState.updates.checkEnabled,
+                        onCheckedChange = actions.onCheckUpdatesChange
+                    )
+                }
             }
         }
     }
@@ -563,7 +591,12 @@ private fun SettingsScreenPreview() {
     WeekDishTheme {
         SettingsScreenContent(
             uiState = SettingsUiState(
-                settings = AppSettings(themeMode = ThemeMode.DARK, defaultServings = 3, hiddenTabs = setOf(OptionalTab.PANTRY))
+                settings = AppSettings(themeMode = ThemeMode.DARK, defaultServings = 3, hiddenTabs = setOf(OptionalTab.PANTRY)),
+                updates = UpdatesUiState(
+                    isSupported = true,
+                    checkEnabled = true,
+                    state = UpdateState.Available(AvailableUpdate("1.3.0", ""), seen = false)
+                )
             ),
             actions = SettingsActions(),
             isDynamicColorAvailable = true,

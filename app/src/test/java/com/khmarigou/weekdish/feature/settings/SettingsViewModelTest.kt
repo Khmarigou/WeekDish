@@ -8,6 +8,8 @@ import com.khmarigou.weekdish.domain.repository.AppLanguage
 import com.khmarigou.weekdish.domain.repository.AppLanguageRepository
 import com.khmarigou.weekdish.domain.repository.BackupRepository
 import com.khmarigou.weekdish.domain.repository.InvalidBackupException
+import com.khmarigou.weekdish.domain.update.AvailableUpdate
+import com.khmarigou.weekdish.domain.update.UpdateState
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -42,6 +44,7 @@ class SettingsViewModelTest {
     private val settings = FakeAppSettingsRepository()
     private val backupRepository = mockk<BackupRepository>(relaxUnitFun = true)
     private val gateway = mockk<BackupFileGateway>(relaxUnitFun = true)
+    private val updates = FakeUpdateRepository()
     private val languageRepository = object : AppLanguageRepository {
         var selected = AppLanguage.SYSTEM
         override fun selectedLanguage() = selected
@@ -66,7 +69,8 @@ class SettingsViewModelTest {
             backupRepository = backupRepository,
             backupFileGateway = gateway,
             clock = Clock.fixed(Instant.parse("2026-12-02T10:00:00Z"), ZoneOffset.UTC),
-            languageRepository = languageRepository
+            languageRepository = languageRepository,
+            updateRepository = updates
         )
         viewModel.uiState.launchIn(backgroundScope)
         advanceUntilIdle()
@@ -211,5 +215,26 @@ class SettingsViewModelTest {
         advanceUntilIdle()
         assertEquals(AppLanguage.ENGLISH, languageRepository.selected)
         assertEquals(AppLanguage.ENGLISH, viewModel.uiState.value.language)
+    }
+
+    @Test
+    fun `update check can be turned off and back on, which checks again`() = runTest {
+        val update = AvailableUpdate(version = "1.3.0", releasePageUrl = "https://example.org")
+        updates.state.value = UpdateState.Available(update, seen = false)
+        val viewModel = createViewModel()
+        assertEquals(UpdateState.Available(update, seen = false), viewModel.uiState.value.updates.state)
+
+        viewModel.onCheckUpdatesChange(false)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.updates.checkEnabled)
+        assertEquals(UpdateState.None, viewModel.uiState.value.updates.state)
+
+        viewModel.onCheckUpdatesChange(true)
+        advanceUntilIdle()
+        assertEquals(1, updates.checks)
+
+        viewModel.onUpdateShown("1.3.0")
+        advanceUntilIdle()
+        assertEquals("1.3.0", updates.seenVersion)
     }
 }
