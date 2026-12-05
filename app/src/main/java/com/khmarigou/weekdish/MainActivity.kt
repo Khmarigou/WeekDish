@@ -20,6 +20,9 @@ import com.khmarigou.weekdish.data.share.IncomingRecipeContent
 import com.khmarigou.weekdish.domain.model.AppSettings
 import com.khmarigou.weekdish.domain.model.ThemeMode
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
+import com.khmarigou.weekdish.domain.repository.UpdateRepository
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 // AppCompatActivity applies the language chosen in the settings, including before Android 13. The activity
@@ -29,11 +32,14 @@ class MainActivity : AppCompatActivity() {
 
     private val settingsRepository: AppSettingsRepository by inject()
     private val incomingRecipeContent: IncomingRecipeContent by inject()
+    private val updateRepository: UpdateRepository by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // A recreated activity (rotation...) must not import the same content again.
         if (savedInstanceState == null) handleIncomingContent(intent)
+        // At most once a day (see UpdateCheckPolicy); the result shows up later as a badge on the settings button.
+        lifecycleScope.launch { updateRepository.checkIfDue() }
         enableEdgeToEdge()
         setContent {
             val settings by settingsRepository.observeSettings()

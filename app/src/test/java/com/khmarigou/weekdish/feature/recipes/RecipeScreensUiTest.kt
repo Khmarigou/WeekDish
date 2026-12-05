@@ -388,4 +388,31 @@ class RecipeScreensUiTest {
         composeRule.onNodeWithText("Retirer la photo").performClick()
         assertTrue(removed)
     }
+
+    @Test
+    fun `settings button carries a badge while an update is waiting`() {
+        var showBadge by mutableStateOf(true)
+        var settingsOpened = false
+        composeRule.setContent {
+            WeekDishTheme {
+                RecipesScreenContent(
+                    uiState = RecipesUiState(hasAnyRecipes = true, recipes = listOf(Recipe(id = 1L, title = "Quiche lorraine"))),
+                    onSearchQueryChange = {},
+                    onTagSelected = {},
+                    onRecipeClick = {},
+                    onAddRecipeClick = {},
+                    onSettingsClick = { settingsOpened = true },
+                    showSettingsBadge = showBadge
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("!").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Réglages, mise à jour disponible").performClick()
+        assertTrue(settingsOpened)
+
+        showBadge = false
+        composeRule.onNodeWithText("!").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Réglages").assertIsDisplayed()
+    }
 }

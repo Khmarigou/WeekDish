@@ -35,6 +35,11 @@ android {
         versionName = "1.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Where the app looks for a newer version: "github" (latest release of the repository) or "none".
+        // A store build will add its own value. Example: ./gradlew assembleRelease -PupdateSource=none
+        val updateSource = providers.gradleProperty("updateSource").getOrElse("github")
+        buildConfigField("String", "UPDATE_SOURCE", "\"$updateSource\"")
     }
 
     signingConfigs {
@@ -69,6 +74,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true

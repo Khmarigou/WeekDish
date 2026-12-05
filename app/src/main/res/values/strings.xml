@@ -367,5 +367,12 @@
     <string name="whats_new_installed">Installée</string>
     <!-- Provisional text: the author will provide the final description. -->
     <string name="about_privacy_title">Vie privée</string>
-    <string name="about_privacy_text">Toutes vos données (recettes, photos, plannings, listes de courses et stocks) sont enregistrées sur votre téléphone. Aucune donnée n’est collectée ni envoyée au développeur ou à des tiers : pas de compte, pas de publicité, pas de traceur ni de statistiques d’utilisation. Internet sert seulement à importer ou rechercher une recette, et vos sauvegardes ou partages ne partent que lorsque vous le décidez. Les dons se font sur Ko-fi, en dehors de l’application : WeekDish ne transmet aucune information. Si la sauvegarde Android est activée sur votre téléphone, elle peut aussi copier ces données sur votre propre compte Google.</string>
+    <string name="about_privacy_text">Toutes vos données (recettes, photos, plannings, listes de courses et stocks) sont enregistrées sur votre téléphone. Aucune donnée n’est collectée ni envoyée au développeur ou à des tiers : pas de compte, pas de publicité, pas de traceur ni de statistiques d’utilisation. Internet sert seulement à importer ou rechercher une recette et, si l’option est activée, à vérifier une fois par jour sur GitHub si une nouvelle version existe. Vos sauvegardes ou partages ne partent que lorsque vous le décidez. Les dons se font sur Ko-fi, en dehors de l’application : WeekDish ne transmet aucune information. Si la sauvegarde Android est activée sur votre téléphone, elle peut aussi copier ces données sur votre propre compte Google.</string>
+    <string name="update_available_title">Mise à jour disponible</string>
+    <string name="update_available_text">WeekDish %1$s est sortie. Le fichier se télécharge dans le navigateur : ouvrez-le ensuite pour installer la mise à jour, vos données sont conservées.</string>
+    <string name="update_download">Télécharger la mise à jour</string>
+    <string name="update_badge" translatable="false">!</string>
+    <string name="settings_open_update_cd">Réglages, mise à jour disponible</string>
+    <string name="settings_check_updates">Vérifier les mises à jour</string>
+    <string name="settings_check_updates_hint">Une fois par jour, sur la page GitHub de l’application</string>
 </resources>

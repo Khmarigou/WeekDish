@@ -349,5 +349,11 @@
     <string name="whats_new_version">Version %1$s</string>
     <string name="whats_new_installed">Installed</string>
     <string name="about_privacy_title">Privacy</string>
-    <string name="about_privacy_text">All your data (recipes, photos, meal plans, shopping lists and pantry) is stored on your phone. No data is collected or sent to the developer or third parties: no account, no ads, no trackers and no usage statistics. The internet is only used to import or search for recipes, and your backups or shared recipes only leave your phone when you decide. Donations are made on Ko-fi, outside the app: WeekDish shares no information. If Android backup is turned on for your phone, it may also copy this data to your own Google account.</string>
+    <string name="about_privacy_text">All your data (recipes, photos, meal plans, shopping lists and pantry) is stored on your phone. No data is collected or sent to the developer or third parties: no account, no ads, no trackers and no usage statistics. The internet is only used to import or search for recipes and, if the option is on, to check GitHub once a day for a new version. Your backups or shared recipes only leave your phone when you decide. Donations are made on Ko-fi, outside the app: WeekDish shares no information. If Android backup is turned on for your phone, it may also copy this data to your own Google account.</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_text">WeekDish %1$s is out. The file downloads in your browser: then open it to install the update, your data is kept.</string>
+    <string name="update_download">Download the update</string>
+    <string name="settings_open_update_cd">Settings, update available</string>
+    <string name="settings_check_updates">Check for updates</string>
+    <string name="settings_check_updates_hint">Once a day, on the app’s GitHub page</string>
 </resources>

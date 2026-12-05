@@ -12,6 +12,8 @@ import com.khmarigou.weekdish.domain.repository.AppLanguageRepository
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
 import com.khmarigou.weekdish.domain.repository.BackupRepository
 import com.khmarigou.weekdish.domain.repository.InvalidBackupException
+import com.khmarigou.weekdish.domain.repository.UpdateRepository
+import com.khmarigou.weekdish.domain.update.UpdateState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,7 +33,15 @@ data class SettingsUiState(
     val isBackupInProgress: Boolean = false,
     /** Document chosen for restore, waiting for the user's confirmation. */
     val pendingImportUri: String? = null,
-    val message: SettingsMessage? = null
+    val message: SettingsMessage? = null,
+    val updates: UpdatesUiState = UpdatesUiState()
+)
+
+/** [isSupported] false: this build gets its updates elsewhere, the settings show nothing about them. */
+data class UpdatesUiState(
+    val isSupported: Boolean = false,
+    val checkEnabled: Boolean = false,
+    val state: UpdateState = UpdateState.None
 )
 
 class SettingsViewModel(
@@ -39,7 +49,8 @@ class SettingsViewModel(
     private val backupRepository: BackupRepository,
     private val backupFileGateway: BackupFileGateway,
     private val clock: Clock,
-    private val languageRepository: AppLanguageRepository
+    private val languageRepository: AppLanguageRepository,
+    private val updateRepository: UpdateRepository
 ) : ViewModel() {
 
     private val language = MutableStateFlow(languageRepository.selectedLanguage())
@@ -49,14 +60,18 @@ class SettingsViewModel(
     private val message = MutableStateFlow<SettingsMessage?>(null)
     private val searchSiteInput = MutableStateFlow("")
 
+    private val updates = combine(updateRepository.observeCheckEnabled(), updateRepository.observeState()) { enabled, state ->
+        UpdatesUiState(isSupported = updateRepository.isSupported, checkEnabled = enabled, state = state)
+    }
+
     val uiState: StateFlow<SettingsUiState> = combine(
         combine(settingsRepository.observeSettings(), language, ::Pair),
-        searchSiteInput,
+        combine(searchSiteInput, updates, ::Pair),
         isBackupInProgress,
         pendingImportUri,
         message
-    ) { (settings, currentLanguage), siteInput, inProgress, importUri, currentMessage ->
-        SettingsUiState(settings, currentLanguage, siteInput, inProgress, importUri, currentMessage)
+    ) { (settings, currentLanguage), (siteInput, currentUpdates), inProgress, importUri, currentMessage ->
+        SettingsUiState(settings, currentLanguage, siteInput, inProgress, importUri, currentMessage, currentUpdates)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -131,6 +146,14 @@ class SettingsViewModel(
             backupFileGateway.read(uri) { backupRepository.importArchive(it) }
         }
     }
+
+    fun onCheckUpdatesChange(enabled: Boolean) = launchSafely {
+        updateRepository.setCheckEnabled(enabled)
+        if (enabled) updateRepository.checkIfDue()
+    }
+
+    /** The settings show the update: the badge on the settings button can go. */
+    fun onUpdateShown(version: String) = launchSafely { updateRepository.markSeen(version) }
 
     fun onMessageShown() {
         message.value = null

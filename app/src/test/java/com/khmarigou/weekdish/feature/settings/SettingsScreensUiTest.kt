@@ -14,6 +14,8 @@ import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.domain.model.AppSettings
 import com.khmarigou.weekdish.domain.model.OptionalTab
 import com.khmarigou.weekdish.domain.repository.AppLanguage
+import com.khmarigou.weekdish.domain.update.AvailableUpdate
+import com.khmarigou.weekdish.domain.update.UpdateState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -137,5 +139,54 @@ class SettingsScreensUiTest {
         // Never edited: the default sites are those of the app language.
         composeRule.onNodeWithText("allrecipes.com").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("marmiton.org").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an available update is announced at the top and the check can be turned off`() {
+        val update = AvailableUpdate(version = "1.3.0", releasePageUrl = "https://example.org")
+        var downloaded: AvailableUpdate? = null
+        var checkEnabled: Boolean? = null
+        composeRule.setContent {
+            WeekDishTheme {
+                SettingsScreenContent(
+                    uiState = SettingsUiState(
+                        updates = UpdatesUiState(
+                            isSupported = true,
+                            checkEnabled = true,
+                            state = UpdateState.Available(update, seen = true)
+                        )
+                    ),
+                    actions = SettingsActions(
+                        onDownloadUpdate = { downloaded = it },
+                        onCheckUpdatesChange = { checkEnabled = it }
+                    ),
+                    isDynamicColorAvailable = true,
+                    appVersion = "1.2.1"
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("WeekDish 1.3.0 est sortie", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Télécharger la mise à jour").performClick()
+        assertEquals(update, downloaded)
+        composeRule.onNodeWithText("Vérifier les mises à jour").performScrollTo().performClick()
+        assertEquals(false, checkEnabled)
+    }
+
+    @Test
+    fun `a build without update source shows nothing about updates`() {
+        composeRule.setContent {
+            WeekDishTheme {
+                SettingsScreenContent(
+                    uiState = SettingsUiState(),
+                    actions = SettingsActions(),
+                    isDynamicColorAvailable = true,
+                    appVersion = "1.2.1"
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Vérifier les mises à jour").assertDoesNotExist()
+        composeRule.onNodeWithText("Mise à jour disponible").assertDoesNotExist()
     }
 }
