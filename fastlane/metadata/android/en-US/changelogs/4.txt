@@ -1,0 +1,5 @@
+• Import a recipe from text: paste it, or share a text, a link or a .txt file.
+• Share > Send as text.
+• “4 eggs” instead of “4 pieces · eggs”.
+• The keyboard no longer hides the fields at the bottom of forms.
+• Fixed a crash on the back gesture with a menu open.

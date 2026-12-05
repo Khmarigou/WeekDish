@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Shown in Settings > About > What's new, newest version first (see ReleaseNotes.kt). -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
+    <string-array name="release_notes_1_2_1">
+        <item>Importez une recette depuis un texte : collez-le avec « Depuis un texte » dans le menu +, ou partagez vers WeekDish un texte, un lien ou un fichier .txt.</item>
+        <item>Recettes : nouvelle option « Envoyer en texte » dans le menu Partager, sans photo, avec les quantités pour le nombre de personnes affiché.</item>
+        <item>Les ingrédients sans unité s’affichent simplement « 4 œufs » au lieu de « 4 pièces · œufs ».</item>
+        <item>Le clavier ne cache plus les champs du bas des formulaires (portions, temps, tags, sites de recherche…).</item>
+        <item>Correction d’un plantage au geste de retour quand un menu était ouvert.</item>
+    </string-array>
+
     <string-array name="release_notes_1_2">
         <item>Recettes : envoyez, enregistrez ou imprimez une recette en PDF depuis le bouton Partager, avec sa photo et les quantités pour le nombre de personnes choisi.</item>
         <item>Nouveau mode focus pour la préparation : une étape à la fois en grand, les ingrédients à portée de main et l’écran qui reste allumé.</item>

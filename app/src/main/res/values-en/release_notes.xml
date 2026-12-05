@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Shown in Settings > About > What's new, newest version first (see ReleaseNotes.kt). -->
 <resources>
+    <string-array name="release_notes_1_2_1">
+        <item>Import a recipe from text: paste it with “From text” in the + menu, or share a text, a link or a .txt file to WeekDish.</item>
+        <item>Recipes: new “Send as text” option in the Share menu, without the photo, with the quantities for the number of people shown.</item>
+        <item>Ingredients without a unit simply show as “4 eggs” instead of “4 pieces · eggs”.</item>
+        <item>The keyboard no longer hides the fields at the bottom of forms (servings, times, tags, search sites…).</item>
+        <item>Fixed a crash on the back gesture while a menu was open.</item>
+    </string-array>
+
     <string-array name="release_notes_1_2">
         <item>Recipes: send, save or print a recipe as a PDF from the Share button, with its photo and the quantities for the chosen number of people.</item>
         <item>New focus mode for the method: one large step at a time, ingredients at hand and the screen kept on.</item>

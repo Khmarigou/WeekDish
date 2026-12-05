@@ -8,6 +8,7 @@ data class ReleaseNotes(val version: String, @param:ArrayRes val changesRes: Int
 
 /** Every published version, newest first. Add the new version at the top before each release. */
 val releaseHistory: List<ReleaseNotes> = listOf(
+    ReleaseNotes(version = "1.2.1", changesRes = R.array.release_notes_1_2_1),
     ReleaseNotes(version = "1.2", changesRes = R.array.release_notes_1_2),
     ReleaseNotes(version = "1.1", changesRes = R.array.release_notes_1_1),
     ReleaseNotes(version = "1.0", changesRes = R.array.release_notes_1_0)

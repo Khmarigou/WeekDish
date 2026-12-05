@@ -3,6 +3,7 @@ WeekDish vous aide à décider quoi cuisiner cette semaine, puis transforme ce p
 <b>Recettes</b>
 • Saisie rapide : une ligne par ingrédient (quantités et unités détectées automatiquement), une ligne par étape.
 • Import depuis une page web (Marmiton et autres sites compatibles schema.org), avec un aperçu modifiable avant d'enregistrer.
+• Import d'une recette depuis un texte (collé, partagé depuis une autre app ou fichier .txt).
 • Recherche sur le web depuis l'app, limitée aux sites de recettes de votre choix.
 • Photo depuis l'appareil photo ou la galerie.
 • Quantités recalculées pour n'importe quel nombre de personnes, avec des arrondis lisibles et la conversion d'unités.

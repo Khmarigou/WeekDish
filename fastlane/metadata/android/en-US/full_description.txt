@@ -3,6 +3,7 @@ WeekDish helps you decide what to cook this week, then turns that plan into a sh
 <b>Recipes</b>
 • Quick entry: one line per ingredient (quantities and units are detected automatically), one line per step.
 • Import a recipe from a web page (any site using schema.org recipe data), with an editable preview before saving.
+• Import a recipe from text (pasted, shared from another app or a .txt file).
 • Search the web from the app, limited to the recipe sites you choose.
 • Add a photo from the camera or the gallery.
 • Scale ingredients to any number of people, with readable rounding and unit conversion (metric and US cups, oz, lb).
