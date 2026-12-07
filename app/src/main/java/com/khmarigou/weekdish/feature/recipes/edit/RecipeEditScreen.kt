@@ -37,12 +37,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,7 +64,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -363,72 +360,15 @@ private fun SecondaryDetailsSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.weight(1.1f)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = stringResource(R.string.recipe_edit_servings_label),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            onClick = onDecrementServings,
-                            enabled = baseServings > 1
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Remove,
-                                contentDescription = stringResource(R.string.recipe_detail_decrease_servings_cd)
-                            )
-                        }
-                        Text(
-                            text = baseServings.toString(),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        IconButton(onClick = onIncrementServings) {
-                            Icon(
-                                imageVector = Icons.Rounded.Add,
-                                contentDescription = stringResource(R.string.recipe_detail_increase_servings_cd)
-                            )
-                        }
-                    }
-                }
-            }
-
-            SoftTextField(
-                value = prepTimeText,
-                onValueChange = onPrepTimeChange,
-                placeholder = stringResource(R.string.recipe_edit_prep_minutes_label),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium,
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.weight(0.75f)
-            )
-
-            SoftTextField(
-                value = cookTimeText,
-                onValueChange = onCookTimeChange,
-                placeholder = stringResource(R.string.recipe_edit_cook_minutes_label),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium,
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.weight(0.75f)
-            )
-        }
+        ServingsAndTimesSection(
+            baseServings = baseServings,
+            prepTimeText = prepTimeText,
+            cookTimeText = cookTimeText,
+            onIncrementServings = onIncrementServings,
+            onDecrementServings = onDecrementServings,
+            onPrepTimeChange = onPrepTimeChange,
+            onCookTimeChange = onCookTimeChange
+        )
 
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
