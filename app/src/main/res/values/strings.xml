@@ -172,6 +172,35 @@
     <string name="tag_party">Fête</string>
     <string name="tag_budget">Économique</string>
     <string name="tag_comfort">Réconfortant</string>
+    <string name="tag_new_title">Nouveau tag</string>
+    <string name="tag_name_placeholder">Nom du tag</string>
+    <string name="tag_add">Ajouter</string>
+    <string name="tag_add_cd">Ajouter le tag</string>
+    <string name="tag_cancel">Annuler</string>
+    <string name="tags_title">Mes tags</string>
+    <string name="tags_hint">Touchez un tag pour le renommer.</string>
+    <string name="tags_empty">Aucun tag pour le moment.</string>
+    <string name="tags_add_placeholder">Ajouter un tag</string>
+    <string name="tags_already_exists">Ce tag existe déjà.</string>
+    <string name="tags_no_recipe">Aucune recette</string>
+    <plurals name="tags_recipe_count">
+        <item quantity="one">%1$d recette</item>
+        <item quantity="many">%1$d recettes</item>
+        <item quantity="other">%1$d recettes</item>
+    </plurals>
+    <string name="tags_delete_cd">Supprimer %1$s</string>
+    <string name="tags_delete_title">Supprimer « %1$s » ?</string>
+    <plurals name="tags_delete_message">
+        <item quantity="one">Ce tag sera retiré de %1$d recette. La recette est conservée.</item>
+        <item quantity="many">Ce tag sera retiré de %1$d recettes. Les recettes sont conservées.</item>
+        <item quantity="other">Ce tag sera retiré de %1$d recettes. Les recettes sont conservées.</item>
+    </plurals>
+    <string name="tags_delete_confirm">Supprimer</string>
+    <string name="tags_rename_title">Renommer le tag</string>
+    <string name="tags_rename_confirm">Renommer</string>
+    <string name="tags_merge_confirm">Fusionner</string>
+    <string name="tags_merge_hint">« %1$s » existe déjà. Les recettes « %2$s » passeront sous ce tag.</string>
+    <string name="tags_restore_defaults">Rétablir les tags par défaut</string>
 
     <string name="week_of">Semaine du %1$s</string>
     <string name="week_this_week">Cette semaine</string>
@@ -322,6 +351,8 @@
     <string name="settings_tab_planner_hint">Masqué, les courses ne reprennent plus les repas planifiés.</string>
     <string name="settings_tab_shopping_hint">Liste de courses de la semaine.</string>
     <string name="settings_tab_pantry_hint">Masqué, les courses ne déduisent plus le stock.</string>
+    <string name="settings_section_recipes">Recettes</string>
+    <string name="settings_tags_hint">Ajouter, renommer ou supprimer des tags.</string>
     <string name="settings_section_planner">Planning</string>
     <string name="settings_default_servings">Personnes par défaut</string>
     <string name="settings_default_servings_hint">Pour les nouvelles semaines du planning.</string>

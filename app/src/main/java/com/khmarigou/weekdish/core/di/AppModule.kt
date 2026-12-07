@@ -12,6 +12,7 @@ import com.khmarigou.weekdish.domain.repository.TagRepository
 import com.khmarigou.weekdish.domain.shopping.ObserveWeekShoppingListUseCase
 import com.khmarigou.weekdish.domain.shopping.StorePurchasesUseCase
 import com.khmarigou.weekdish.feature.settings.SettingsViewModel
+import com.khmarigou.weekdish.feature.tags.TagsViewModel
 import com.khmarigou.weekdish.feature.shopping.ShoppingViewModel
 import com.khmarigou.weekdish.domain.planner.GenerateWeekPlanUseCase
 import com.khmarigou.weekdish.domain.planner.MealPlanGenerator
@@ -97,6 +98,7 @@ val appModule = module {
     viewModelOf(::PlannerViewModel)
     viewModelOf(::ShoppingViewModel)
     viewModelOf(::SettingsViewModel)
+    viewModelOf(::TagsViewModel)
     viewModel { (recipeId: Long, initialServings: Int) ->
         RecipeDetailViewModel(
             recipeId = recipeId,
