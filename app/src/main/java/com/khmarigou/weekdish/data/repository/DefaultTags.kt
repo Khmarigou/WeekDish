@@ -1,5 +1,6 @@
 package com.khmarigou.weekdish.data.repository
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import com.khmarigou.weekdish.R
@@ -12,6 +13,8 @@ fun interface DefaultTags {
 
 class ResourceDefaultTags(private val context: Context) : DefaultTags {
 
+    // Only matters to app bundles split by language: the app is published as an APK holding every language.
+    @SuppressLint("AppBundleLocaleChanges")
     override fun names(): List<String> {
         // Before Android 13 the application context keeps the device language, whatever the app language is.
         val configuration = Configuration(context.resources.configuration).apply { setLocale(Locale.getDefault()) }

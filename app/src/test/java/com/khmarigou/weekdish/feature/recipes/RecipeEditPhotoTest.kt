@@ -9,6 +9,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import com.khmarigou.weekdish.feature.tags.FakeTagRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,7 +54,8 @@ class RecipeEditPhotoTest {
         fromImport = false,
         recipeRepository = repository,
         pendingImportStore = PendingRecipeImportStore(),
-        imageStore = imageStore
+        imageStore = imageStore,
+        tagRepository = FakeTagRepository()
     )
 
     @Test

@@ -113,8 +113,10 @@
     <string name="recipe_edit_servings_label">Servings</string>
     <string name="recipe_edit_prep_minutes_label">Prep (min)</string>
     <string name="recipe_edit_cook_minutes_label">Cook (min)</string>
-    <string name="recipe_edit_custom_tag_placeholder">Add a tag</string>
-    <string name="recipe_edit_add_tag_cd">Add tag</string>
+    <string name="recipe_edit_tags_label">Tags</string>
+    <string name="recipe_edit_manage_tags">Manage</string>
+    <string name="recipe_edit_tags_see_all">See all</string>
+    <string name="recipe_edit_tags_see_less">See less</string>
 
     <string name="unit_gram">g</string>
     <string name="unit_kilogram">kg</string>

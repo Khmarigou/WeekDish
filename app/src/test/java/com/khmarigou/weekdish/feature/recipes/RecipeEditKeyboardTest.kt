@@ -16,6 +16,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditContent
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditUiState
+import com.khmarigou.weekdish.feature.recipes.edit.RecipeTagActions
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -47,9 +48,7 @@ class RecipeEditKeyboardTest {
                     onDecrementServings = {},
                     onPrepTimeChange = {},
                     onCookTimeChange = {},
-                    onToggleTag = {},
-                    onCustomTagInputChange = {},
-                    onAddCustomTag = {}
+                    tagActions = RecipeTagActions()
                 )
             }
         }

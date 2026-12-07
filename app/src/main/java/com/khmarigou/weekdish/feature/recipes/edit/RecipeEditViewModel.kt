@@ -10,6 +10,9 @@ import com.khmarigou.weekdish.domain.model.RecipeIngredient
 import com.khmarigou.weekdish.domain.model.RecipeStep
 import com.khmarigou.weekdish.domain.repository.RecipeImageStore
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
+import com.khmarigou.weekdish.domain.repository.TagChange
+import com.khmarigou.weekdish.domain.repository.TagRepository
+import com.khmarigou.weekdish.domain.tags.TagList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,7 +26,8 @@ class RecipeEditViewModel(
     fromImport: Boolean,
     private val recipeRepository: RecipeRepository,
     pendingImportStore: PendingRecipeImportStore,
-    private val imageStore: RecipeImageStore
+    private val imageStore: RecipeImageStore,
+    private val tagRepository: TagRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -42,10 +46,11 @@ class RecipeEditViewModel(
 
     init {
         viewModelScope.launch {
-            recipeRepository.observeAllTags().collect { tags ->
-                _uiState.update { it.copy(existingTags = tags) }
+            tagRepository.observeTags().collect { tags ->
+                _uiState.update { state -> state.copy(availableTags = tags.map { it.name }) }
             }
         }
+        viewModelScope.launch { tagRepository.changes.collect(::followTagChange) }
         if (recipeId > 0L) {
             viewModelScope.launch {
                 val recipe = recipeRepository.observeRecipe(recipeId).first()
@@ -70,7 +75,8 @@ class RecipeEditViewModel(
                             baseServings = recipe.baseServings,
                             prepTimeText = recipe.prepTimeMinutes.takeIf { it > 0 }?.toString().orEmpty(),
                             cookTimeText = recipe.cookTimeMinutes.takeIf { it > 0 }?.toString().orEmpty(),
-                            selectedTags = recipe.tags
+                            selectedTags = recipe.tags,
+                            firstTags = recipe.tags
                         )
                     }
                 } else {
@@ -86,6 +92,7 @@ class RecipeEditViewModel(
                     state.copy(
                         imageUri = draft.imageUri,
                         selectedTags = draft.tags,
+                        firstTags = draft.tags,
                         title = draft.title,
                         ingredientsText = draft.rawIngredientLines.joinToString("\n"),
                         stepsText = draft.steps.joinToString("\n"),
@@ -145,19 +152,34 @@ class RecipeEditViewModel(
         }
     }
 
-    fun onCustomTagInputChange(value: String) {
-        _uiState.update { it.copy(customTagInput = value) }
+    fun onNewTagClick() = _uiState.update { it.copy(newTagInput = "") }
+
+    fun onNewTagInputChange(value: String) = _uiState.update { it.copy(newTagInput = value) }
+
+    fun onDismissNewTag() = _uiState.update { it.copy(newTagInput = null) }
+
+    /** Checks the new tag and shows it first; a name already in the list checks that tag instead. */
+    fun onAddNewTag() = _uiState.update { state ->
+        val typed = TagList.clean(state.newTagInput.orEmpty())
+        if (typed.isEmpty()) return@update state
+        val tag = TagList.find(state.tagChoices, typed) ?: typed
+        state.copy(
+            selectedTags = TagList.merge(state.selectedTags, listOf(tag)),
+            firstTags = TagList.merge(listOf(tag), state.firstTags),
+            newTagInput = null
+        )
     }
 
-    fun onAddCustomTag() {
-        val trimmed = _uiState.value.customTagInput.trim()
-        if (trimmed.isEmpty()) return
-        _uiState.update { state ->
-            val alreadySelected = state.selectedTags.any { it.equals(trimmed, ignoreCase = true) }
-            val updatedTags = if (alreadySelected) state.selectedTags else state.selectedTags + trimmed
-            state.copy(
-                selectedTags = updatedTags,
-                customTagInput = ""
+    /** The tags can be edited while this form waits behind: saving must not bring a deleted tag back. */
+    private fun followTagChange(change: TagChange) = _uiState.update { state ->
+        when (change) {
+            is TagChange.Deleted -> state.copy(
+                selectedTags = TagList.remove(state.selectedTags, change.name),
+                firstTags = TagList.remove(state.firstTags, change.name)
+            )
+            is TagChange.Renamed -> state.copy(
+                selectedTags = TagList.rename(state.selectedTags, change.from, change.to),
+                firstTags = TagList.rename(state.firstTags, change.from, change.to)
             )
         }
     }
@@ -233,6 +255,7 @@ class RecipeEditViewModel(
             try {
                 val savedId = recipeRepository.saveRecipe(recipe)
                 isSaved = true
+                rememberTags(recipe.tags)
                 if (recipe.imageUri != savedImageUri) imageStore.deleteIfOwned(savedImageUri)
                 savedImageUri = recipe.imageUri
                 _uiState.update { it.copy(isSaving = false, savedRecipeId = savedId) }
@@ -241,6 +264,17 @@ class RecipeEditViewModel(
             } catch (_: Exception) {
                 _uiState.update { it.copy(isSaving = false, showSaveError = true) }
             }
+        }
+    }
+
+    /** The recipe is already saved: a failure here only means its new tags are not kept once unused. */
+    private suspend fun rememberTags(tags: List<String>) {
+        try {
+            tagRepository.addTags(tags)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return
         }
     }
 

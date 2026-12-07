@@ -307,7 +307,8 @@ fun WeekDishNavHost(
                 recipeId = route.recipeId,
                 fromImport = route.fromImport,
                 onBackClick = { navController.popBackStack() },
-                onSaved = { navController.popBackStack() }
+                onSaved = { navController.popBackStack() },
+                onManageTagsClick = { navController.navigate(TagsRoute) }
             )
         }
         composable<PlannerRoute> {

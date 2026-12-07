@@ -123,7 +123,8 @@ val appModule = module {
             fromImport = fromImport,
             recipeRepository = get(),
             pendingImportStore = get(),
-            imageStore = get()
+            imageStore = get(),
+            tagRepository = get()
         )
     }
 }
