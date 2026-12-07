@@ -6,6 +6,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.khmarigou.weekdish.data.image.FileRecipeImageStore
 import com.khmarigou.weekdish.data.local.WeekDishDatabase
+import com.khmarigou.weekdish.data.preferences.DataStoreTagLibrary
+import com.khmarigou.weekdish.data.preferences.InMemoryPreferencesDataStore
 import com.khmarigou.weekdish.data.repository.RoomRecipeRepository
 import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.repository.InvalidBackupException
@@ -55,6 +57,7 @@ class BackupArchiveTest {
             database = database,
             backupDao = database.backupDao(),
             plannerPreferences = FakePlannerPreferencesRepository(),
+            tagLibrary = DataStoreTagLibrary(InMemoryPreferencesDataStore()),
             clock = Clock.fixed(Instant.parse("2026-12-02T10:00:00Z"), ZoneOffset.UTC),
             imageFiles = imageFiles
         )

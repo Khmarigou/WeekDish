@@ -8,6 +8,8 @@ import com.khmarigou.weekdish.data.image.FileRecipeImageStore
 import com.khmarigou.weekdish.data.local.WeekDishDatabase
 import com.khmarigou.weekdish.data.repository.RoomMealPlanRepository
 import com.khmarigou.weekdish.data.repository.RoomPantryRepository
+import com.khmarigou.weekdish.data.preferences.DataStoreTagLibrary
+import com.khmarigou.weekdish.data.preferences.InMemoryPreferencesDataStore
 import com.khmarigou.weekdish.data.repository.RoomRecipeRepository
 import com.khmarigou.weekdish.data.repository.RoomShoppingRepository
 import com.khmarigou.weekdish.domain.model.Ingredient
@@ -42,6 +44,7 @@ class BackupRepositoryTest {
 
     private lateinit var database: WeekDishDatabase
     private lateinit var preferences: FakePlannerPreferencesRepository
+    private val tagLibrary = DataStoreTagLibrary(InMemoryPreferencesDataStore())
     private lateinit var backup: RoomBackupRepository
     private lateinit var recipes: RoomRecipeRepository
     private lateinit var pantry: RoomPantryRepository
@@ -61,6 +64,7 @@ class BackupRepositoryTest {
             database = database,
             backupDao = database.backupDao(),
             plannerPreferences = preferences,
+            tagLibrary = tagLibrary,
             clock = Clock.fixed(Instant.parse("2026-12-02T10:00:00Z"), ZoneOffset.UTC),
             imageFiles = FileRecipeImageStore(ApplicationProvider.getApplicationContext())
         )
@@ -102,6 +106,29 @@ class BackupRepositoryTest {
         shopping.addManualItem(week, "Éponges", 2.0, MeasurementUnit.PIECE)
         shopping.setRemoved(week, "sel|NONE", removed = true)
         shopping.setRemoved(week, "farine|MASS", removed = true, quantity = 250.0)
+    }
+
+    @Test
+    fun `kept tags are saved and restored, including an emptied list`() = runTest {
+        tagLibrary.set(listOf("Dessert", "Léger"))
+        val withTags = backup.exportJson()
+        tagLibrary.set(emptyList())
+        val emptied = backup.exportJson()
+
+        backup.importJson(withTags)
+        assertEquals(listOf("Dessert", "Léger"), tagLibrary.observe().first())
+
+        backup.importJson(emptied)
+        assertEquals(emptyList<String>(), tagLibrary.observe().first())
+    }
+
+    @Test
+    fun `a backup made before tags could be managed goes back to the default tags`() = runTest {
+        tagLibrary.set(listOf("Dessert"))
+
+        backup.importJson("""{"format":"weekdish-backup","version":1,"exportedAt":"2026-12-02T10:00:00Z"}""")
+
+        assertEquals(null, tagLibrary.observe().first())
     }
 
     @Test

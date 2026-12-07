@@ -36,7 +36,9 @@ data class BackupFile(
     val shoppingManualItems: List<ShoppingManualItemDto> = emptyList(),
     /** Absent from backups made before lines could be removed: defaults to none. */
     val shoppingRemoved: List<ShoppingRemovedDto> = emptyList(),
-    val excludedTags: List<String> = emptyList()
+    val excludedTags: List<String> = emptyList(),
+    /** Tags kept by the user; null when never edited, or in backups made before tags could be managed. */
+    val tagLibrary: List<String>? = null
 ) {
     companion object {
         const val FORMAT = "weekdish-backup"

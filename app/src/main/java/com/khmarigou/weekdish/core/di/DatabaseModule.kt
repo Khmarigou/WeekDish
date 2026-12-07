@@ -29,6 +29,7 @@ val databaseModule = module {
             database = get(),
             backupDao = get(),
             plannerPreferences = get(),
+            tagLibrary = get(),
             clock = get(),
             imageFiles = get()
         )
