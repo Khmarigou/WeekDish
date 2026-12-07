@@ -26,8 +26,6 @@ import com.khmarigou.weekdish.core.ui.keyboardAwareContentWindowInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,8 +44,6 @@ import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -75,7 +71,7 @@ import com.khmarigou.weekdish.core.ui.ContentWidth
 import com.khmarigou.weekdish.core.ui.centeredMaxWidth
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.SoftTextField
-import com.khmarigou.weekdish.core.ui.suggestedTagLabelRes
+import com.khmarigou.weekdish.core.ui.TagNameDialog
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -85,6 +81,7 @@ fun RecipeEditScreen(
     fromImport: Boolean,
     onBackClick: () -> Unit,
     onSaved: (Long) -> Unit,
+    onManageTagsClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: RecipeEditViewModel = koinViewModel(key = "edit_${recipeId}_$fromImport") {
         parametersOf(recipeId, fromImport)
@@ -127,9 +124,16 @@ fun RecipeEditScreen(
         onDecrementServings = viewModel::onDecrementServings,
         onPrepTimeChange = viewModel::onPrepTimeChange,
         onCookTimeChange = viewModel::onCookTimeChange,
-        onToggleTag = viewModel::onToggleTag,
-        onCustomTagInputChange = viewModel::onCustomTagInputChange,
-        onAddCustomTag = viewModel::onAddCustomTag,
+        tagActions = remember(viewModel, onManageTagsClick) {
+            RecipeTagActions(
+                onToggle = viewModel::onToggleTag,
+                onNewClick = viewModel::onNewTagClick,
+                onNewInputChange = viewModel::onNewTagInputChange,
+                onAddNew = viewModel::onAddNewTag,
+                onDismissNew = viewModel::onDismissNewTag,
+                onManage = onManageTagsClick
+            )
+        },
         modifier = modifier,
         onSaveErrorShown = viewModel::onSaveErrorShown,
         onTakePhoto = viewModel::onTakePhoto,
@@ -155,9 +159,7 @@ fun RecipeEditContent(
     onDecrementServings: () -> Unit,
     onPrepTimeChange: (String) -> Unit,
     onCookTimeChange: (String) -> Unit,
-    onToggleTag: (String) -> Unit,
-    onCustomTagInputChange: (String) -> Unit,
-    onAddCustomTag: () -> Unit,
+    tagActions: RecipeTagActions,
     modifier: Modifier = Modifier,
     onSaveErrorShown: () -> Unit = {},
     onTakePhoto: () -> Unit = {},
@@ -197,6 +199,17 @@ fun RecipeEditContent(
                 showPhotoSheet = false
                 onRemoveImage()
             }
+        )
+    }
+    uiState.newTagInput?.let { input ->
+        TagNameDialog(
+            title = stringResource(R.string.tag_new_title),
+            value = input,
+            onValueChange = tagActions.onNewInputChange,
+            confirmLabel = stringResource(R.string.tag_add),
+            onConfirm = tagActions.onAddNew,
+            onDismiss = tagActions.onDismissNew,
+            autoFocus = true
         )
     }
 
@@ -245,10 +258,6 @@ fun RecipeEditContent(
                 CircularProgressIndicator()
             }
         } else {
-            val suggestedTags = suggestedTagLabelRes.map { stringResource(it) }
-            val allTagChoices = (suggestedTags + uiState.existingTags + uiState.selectedTags)
-                .distinctBy { it.lowercase() }
-
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -317,17 +326,14 @@ fun RecipeEditContent(
                     baseServings = uiState.baseServings,
                     prepTimeText = uiState.prepTimeText,
                     cookTimeText = uiState.cookTimeText,
-                    allTagChoices = allTagChoices,
+                    tagChoices = uiState.tagChoices,
                     selectedTags = uiState.selectedTags,
-                    customTagInput = uiState.customTagInput,
                     description = uiState.description,
                     onIncrementServings = onIncrementServings,
                     onDecrementServings = onDecrementServings,
                     onPrepTimeChange = onPrepTimeChange,
                     onCookTimeChange = onCookTimeChange,
-                    onToggleTag = onToggleTag,
-                    onCustomTagInputChange = onCustomTagInputChange,
-                    onAddCustomTag = onAddCustomTag,
+                    tagActions = tagActions,
                     onDescriptionChange = onDescriptionChange
                 )
 
@@ -337,23 +343,19 @@ fun RecipeEditContent(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SecondaryDetailsSection(
     baseServings: Int,
     prepTimeText: String,
     cookTimeText: String,
-    allTagChoices: List<String>,
+    tagChoices: List<String>,
     selectedTags: List<String>,
-    customTagInput: String,
     description: String,
     onIncrementServings: () -> Unit,
     onDecrementServings: () -> Unit,
     onPrepTimeChange: (String) -> Unit,
     onCookTimeChange: (String) -> Unit,
-    onToggleTag: (String) -> Unit,
-    onCustomTagInputChange: (String) -> Unit,
-    onAddCustomTag: () -> Unit,
+    tagActions: RecipeTagActions,
     onDescriptionChange: (String) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -430,45 +432,11 @@ private fun SecondaryDetailsSection(
             )
         }
 
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            allTagChoices.forEach { tag ->
-                val selected = selectedTags.any { it.equals(tag, ignoreCase = true) }
-                FilterChip(
-                    selected = selected,
-                    onClick = { onToggleTag(tag) },
-                    label = { Text(tag) },
-                    shape = CircleShape
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SoftTextField(
-                value = customTagInput,
-                onValueChange = onCustomTagInputChange,
-                placeholder = stringResource(R.string.recipe_edit_custom_tag_placeholder),
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium,
-                shape = CircleShape,
-                modifier = Modifier.weight(1f)
-            )
-            FilledTonalIconButton(
-                onClick = onAddCustomTag,
-                enabled = customTagInput.isNotBlank()
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = stringResource(R.string.recipe_edit_add_tag_cd)
-                )
-            }
-        }
+        RecipeTagsSection(
+            tagChoices = tagChoices,
+            selectedTags = selectedTags,
+            actions = tagActions
+        )
 
         SoftTextField(
             value = description,
@@ -603,7 +571,8 @@ private fun RecipeEditPreview() {
                 title = "Crêpes maison",
                 ingredientsText = "250 g de farine\n4 œufs\n50 cl de lait\n1 pincée de sel",
                 stepsText = "Mélanger la farine et les œufs.\nIncorporer le lait progressivement.\nCuire à la poêle.",
-                selectedTags = listOf("Rapide")
+                selectedTags = listOf("Rapide"),
+                availableTags = listOf("Dessert", "Fête", "Rapide")
             ),
             onBackClick = {},
             onSaveClick = {},
@@ -615,9 +584,7 @@ private fun RecipeEditPreview() {
             onDecrementServings = {},
             onPrepTimeChange = {},
             onCookTimeChange = {},
-            onToggleTag = {},
-            onCustomTagInputChange = {},
-            onAddCustomTag = {}
+            tagActions = RecipeTagActions()
         )
     }
 }

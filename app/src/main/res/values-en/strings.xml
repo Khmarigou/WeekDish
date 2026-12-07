@@ -113,8 +113,10 @@
     <string name="recipe_edit_servings_label">Servings</string>
     <string name="recipe_edit_prep_minutes_label">Prep (min)</string>
     <string name="recipe_edit_cook_minutes_label">Cook (min)</string>
-    <string name="recipe_edit_custom_tag_placeholder">Add a tag</string>
-    <string name="recipe_edit_add_tag_cd">Add tag</string>
+    <string name="recipe_edit_tags_label">Tags</string>
+    <string name="recipe_edit_manage_tags">Manage</string>
+    <string name="recipe_edit_tags_see_all">See all</string>
+    <string name="recipe_edit_tags_see_less">See less</string>
 
     <string name="unit_gram">g</string>
     <string name="unit_kilogram">kg</string>
@@ -161,6 +163,33 @@
     <string name="tag_party">Party</string>
     <string name="tag_budget">Budget</string>
     <string name="tag_comfort">Comfort food</string>
+    <string name="tag_new_title">New tag</string>
+    <string name="tag_name_placeholder">Tag name</string>
+    <string name="tag_add">Add</string>
+    <string name="tag_add_cd">Add tag</string>
+    <string name="tag_cancel">Cancel</string>
+    <string name="tags_title">My tags</string>
+    <string name="tags_hint">Tap a tag to rename it.</string>
+    <string name="tags_empty">No tags yet.</string>
+    <string name="tags_add_placeholder">Add a tag</string>
+    <string name="tags_already_exists">This tag already exists.</string>
+    <string name="tags_no_recipe">No recipes</string>
+    <plurals name="tags_recipe_count">
+        <item quantity="one">%1$d recipe</item>
+        <item quantity="other">%1$d recipes</item>
+    </plurals>
+    <string name="tags_delete_cd">Delete %1$s</string>
+    <string name="tags_delete_title">Delete “%1$s”?</string>
+    <plurals name="tags_delete_message">
+        <item quantity="one">This tag will be removed from %1$d recipe. The recipe is kept.</item>
+        <item quantity="other">This tag will be removed from %1$d recipes. The recipes are kept.</item>
+    </plurals>
+    <string name="tags_delete_confirm">Delete</string>
+    <string name="tags_rename_title">Rename tag</string>
+    <string name="tags_rename_confirm">Rename</string>
+    <string name="tags_merge_confirm">Merge</string>
+    <string name="tags_merge_hint">“%1$s” already exists. “%2$s” recipes will move to this tag.</string>
+    <string name="tags_restore_defaults">Restore default tags</string>
 
     <string name="week_of">Week of %1$s</string>
     <string name="week_this_week">This week</string>
@@ -305,6 +334,8 @@
     <string name="settings_tab_planner_hint">When hidden, shopping no longer includes planned meals.</string>
     <string name="settings_tab_shopping_hint">The week\'s shopping list.</string>
     <string name="settings_tab_pantry_hint">When hidden, shopping no longer subtracts the stock.</string>
+    <string name="settings_section_recipes">Recipes</string>
+    <string name="settings_tags_hint">Add, rename or delete tags.</string>
     <string name="settings_section_planner">Planner</string>
     <string name="settings_default_servings">Default number of people</string>
     <string name="settings_default_servings_hint">For new weeks in the planner.</string>

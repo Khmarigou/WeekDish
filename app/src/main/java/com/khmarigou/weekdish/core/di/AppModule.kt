@@ -1,13 +1,18 @@
 package com.khmarigou.weekdish.core.di
 
+import com.khmarigou.weekdish.data.repository.DefaultTagRepository
+import com.khmarigou.weekdish.data.repository.DefaultTags
+import com.khmarigou.weekdish.data.repository.ResourceDefaultTags
 import com.khmarigou.weekdish.data.repository.RoomMealPlanRepository
 import com.khmarigou.weekdish.data.repository.RoomPantryRepository
 import com.khmarigou.weekdish.data.repository.RoomRecipeRepository
 import com.khmarigou.weekdish.data.repository.RoomShoppingRepository
 import com.khmarigou.weekdish.domain.repository.ShoppingRepository
+import com.khmarigou.weekdish.domain.repository.TagRepository
 import com.khmarigou.weekdish.domain.shopping.ObserveWeekShoppingListUseCase
 import com.khmarigou.weekdish.domain.shopping.StorePurchasesUseCase
 import com.khmarigou.weekdish.feature.settings.SettingsViewModel
+import com.khmarigou.weekdish.feature.tags.TagsViewModel
 import com.khmarigou.weekdish.feature.shopping.ShoppingViewModel
 import com.khmarigou.weekdish.domain.planner.GenerateWeekPlanUseCase
 import com.khmarigou.weekdish.domain.planner.MealPlanGenerator
@@ -48,6 +53,16 @@ val appModule = module {
     single<RecipeRepository> {
         RoomRecipeRepository(database = get(), recipeDao = get(), ingredientDao = get())
     }
+    single<DefaultTags> { ResourceDefaultTags(context = androidContext()) }
+    single<TagRepository> {
+        DefaultTagRepository(
+            database = get(),
+            recipeDao = get(),
+            library = get(),
+            plannerPreferences = get(),
+            defaultTags = get()
+        )
+    }
     single<PantryRepository> {
         RoomPantryRepository(database = get(), pantryDao = get(), ingredientDao = get())
     }
@@ -83,6 +98,7 @@ val appModule = module {
     viewModelOf(::PlannerViewModel)
     viewModelOf(::ShoppingViewModel)
     viewModelOf(::SettingsViewModel)
+    viewModelOf(::TagsViewModel)
     viewModel { (recipeId: Long, initialServings: Int) ->
         RecipeDetailViewModel(
             recipeId = recipeId,
@@ -107,7 +123,8 @@ val appModule = module {
             fromImport = fromImport,
             recipeRepository = get(),
             pendingImportStore = get(),
-            imageStore = get()
+            imageStore = get(),
+            tagRepository = get()
         )
     }
 }

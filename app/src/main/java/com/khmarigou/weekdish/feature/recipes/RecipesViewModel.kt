@@ -18,6 +18,7 @@ import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
 import com.khmarigou.weekdish.domain.repository.TextFileReader
 import com.khmarigou.weekdish.domain.repository.WebRecipeImporter
+import com.khmarigou.weekdish.domain.tags.TagList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,7 +65,9 @@ class RecipesViewModel(
         searchQuery,
         selectedTag,
         combine(importState, settingsRepository.observeSettings().map { it.recipeViewMode }, ::Pair)
-    ) { allRecipes, tags, query, activeTag, (import, viewMode) ->
+    ) { allRecipes, tags, query, chosenTag, (import, viewMode) ->
+        // A tag deleted, renamed or no longer used has no filter chip left: show every recipe again.
+        val activeTag = chosenTag?.takeIf { TagList.contains(tags, it) }
         val normalizedQuery = query.trim().lowercase()
         val filtered = allRecipes.filter { recipe ->
             val matchesTag = activeTag == null || recipe.tags.any {

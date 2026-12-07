@@ -29,6 +29,7 @@ import com.khmarigou.weekdish.feature.recipes.detail.ShareFormat
 import com.khmarigou.weekdish.feature.recipes.edit.RECIPE_PHOTO_TAG
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditContent
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditUiState
+import com.khmarigou.weekdish.feature.recipes.edit.RecipeTagActions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -326,9 +327,7 @@ class RecipeScreensUiTest {
                     onDecrementServings = {},
                     onPrepTimeChange = {},
                     onCookTimeChange = {},
-                    onToggleTag = {},
-                    onCustomTagInputChange = {},
-                    onAddCustomTag = {}
+                    tagActions = RecipeTagActions()
                 )
             }
         }
@@ -362,9 +361,7 @@ class RecipeScreensUiTest {
                     onDecrementServings = {},
                     onPrepTimeChange = {},
                     onCookTimeChange = {},
-                    onToggleTag = {},
-                    onCustomTagInputChange = {},
-                    onAddCustomTag = {},
+                    tagActions = RecipeTagActions(),
                     onTakePhoto = { tookPhoto = true },
                     onPickFromGallery = { pickedGallery = true },
                     onRemoveImage = { removed = true }

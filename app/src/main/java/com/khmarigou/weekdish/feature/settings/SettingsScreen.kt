@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -24,6 +25,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.FileDownload
@@ -89,6 +91,7 @@ data class SettingsActions(
     val onBackClick: () -> Unit = {},
     val onAboutClick: () -> Unit = {},
     val onWhatsNewClick: () -> Unit = {},
+    val onTagsClick: () -> Unit = {},
     val onThemeModeChange: (ThemeMode) -> Unit = {},
     val onDynamicColorChange: (Boolean) -> Unit = {},
     val onLanguageChange: (AppLanguage) -> Unit = {},
@@ -114,6 +117,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onAboutClick: () -> Unit = {},
     onWhatsNewClick: () -> Unit = {},
+    onTagsClick: () -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -131,11 +135,12 @@ fun SettingsScreen(
 
     val startUpdate = rememberUpdateStarter()
     val backupFilePrefix = stringResource(R.string.settings_export_file_prefix)
-    val actions = remember(viewModel, onBackClick, onAboutClick, onWhatsNewClick, backupFilePrefix, startUpdate) {
+    val actions = remember(viewModel, onBackClick, onAboutClick, onWhatsNewClick, onTagsClick, backupFilePrefix, startUpdate) {
         SettingsActions(
             onBackClick = onBackClick,
             onAboutClick = onAboutClick,
             onWhatsNewClick = onWhatsNewClick,
+            onTagsClick = onTagsClick,
             onThemeModeChange = viewModel::onThemeModeChange,
             onDynamicColorChange = viewModel::onDynamicColorChange,
             onLanguageChange = viewModel::onLanguageChange,
@@ -276,6 +281,30 @@ fun SettingsScreenContent(
                         subtitle = stringResource(tab.hintRes()),
                         checked = uiState.settings.isTabVisible(tab),
                         onCheckedChange = { visible -> actions.onTabVisibilityChange(tab, visible) }
+                    )
+                }
+            }
+
+            SettingsSection(titleRes = R.string.settings_section_recipes) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clickable(role = Role.Button, onClick = actions.onTagsClick),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = stringResource(R.string.tags_title), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            text = stringResource(R.string.settings_tags_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

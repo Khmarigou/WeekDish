@@ -54,15 +54,6 @@ private fun unitLabelRes(unit: MeasurementUnit): UnitLabelRes = when (unit) {
     MeasurementUnit.NONE -> UnitLabelRes(R.string.unit_none)
 }
 
-val suggestedTagLabelRes: List<Int> = listOf(
-    R.string.tag_quick,
-    R.string.tag_healthy,
-    R.string.tag_vegetarian,
-    R.string.tag_party,
-    R.string.tag_budget,
-    R.string.tag_comfort
-)
-
 /** Plain counts ("4 œufs") are stored as pieces but read better without the word. */
 fun MeasurementUnit.isWrittenOut(): Boolean = this != MeasurementUnit.NONE && this != MeasurementUnit.PIECE
 

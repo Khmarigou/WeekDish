@@ -5,6 +5,7 @@ import com.khmarigou.weekdish.core.units.CommercialUnitConverter
 import com.khmarigou.weekdish.data.image.FileRecipeImageStore
 import com.khmarigou.weekdish.data.local.WeekDishDatabase
 import com.khmarigou.weekdish.data.local.dao.BackupDao
+import com.khmarigou.weekdish.data.preferences.DataStoreTagLibrary
 import com.khmarigou.weekdish.domain.repository.BackupRepository
 import com.khmarigou.weekdish.domain.repository.InvalidBackupException
 import com.khmarigou.weekdish.domain.repository.PlannerPreferencesRepository
@@ -36,6 +37,7 @@ class RoomBackupRepository(
     private val database: WeekDishDatabase,
     private val backupDao: BackupDao,
     private val plannerPreferences: PlannerPreferencesRepository,
+    private val tagLibrary: DataStoreTagLibrary,
     private val clock: Clock,
     private val imageFiles: FileRecipeImageStore,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
@@ -99,6 +101,7 @@ class RoomBackupRepository(
 
     private suspend fun snapshot(): BackupFile {
         val excludedTags = plannerPreferences.observeExcludedTags().first().sorted()
+        val keptTags = tagLibrary.observe().first()
         return database.withTransaction {
             BackupFile(
                 exportedAt = Instant.now(clock).toString(),
@@ -113,7 +116,8 @@ class RoomBackupRepository(
                 shoppingChecks = backupDao.shoppingChecks().map { it.toDto() },
                 shoppingManualItems = backupDao.shoppingManualItems().map { it.toDto() },
                 shoppingRemoved = backupDao.shoppingRemoved().map { it.toDto() },
-                excludedTags = excludedTags
+                excludedTags = excludedTags,
+                tagLibrary = keptTags
             )
         }
     }
@@ -175,6 +179,7 @@ class RoomBackupRepository(
             throw InvalidBackupException("Inconsistent backup content", e)
         }
         plannerPreferences.setExcludedTags(restored.excludedTags.toSet())
+        tagLibrary.set(restored.tagLibrary)
 
         // Photos are only replaced once the data is in: a failed restore keeps the current ones.
         val keepNames = restored.recipes.mapNotNullTo(mutableSetOf()) { imageFiles.ownedName(it.imageUri) }

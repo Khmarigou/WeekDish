@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.khmarigou.weekdish.data.preferences.DataStoreAppSettingsRepository
 import com.khmarigou.weekdish.data.preferences.DataStorePlannerPreferencesRepository
+import com.khmarigou.weekdish.data.preferences.DataStoreTagLibrary
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
 import com.khmarigou.weekdish.domain.repository.PlannerPreferencesRepository
 import com.khmarigou.weekdish.data.locale.AppCompatLanguageRepository
@@ -22,6 +23,7 @@ val preferencesModule = module {
         )
     }
     single<PlannerPreferencesRepository> { DataStorePlannerPreferencesRepository(dataStore = get()) }
+    single { DataStoreTagLibrary(dataStore = get()) }
     single<AppSettingsRepository> { DataStoreAppSettingsRepository(dataStore = get()) }
     single<AppLanguageRepository> { AppCompatLanguageRepository() }
     single<DonationReminderRepository> { DataStoreDonationReminderRepository(dataStore = get()) }

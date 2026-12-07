@@ -25,6 +25,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import com.khmarigou.weekdish.feature.tags.FakeTagRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -325,7 +326,7 @@ class RecipeShareViewModelsTest {
         val importStore = PendingRecipeImportStore().apply {
             set(draft.copy(imageUri = "file:///data/recipe_images/received.jpg"))
         }
-        val viewModel = RecipeEditViewModel(0L, true, recipeRepository, importStore, imageStore)
+        val viewModel = RecipeEditViewModel(0L, true, recipeRepository, importStore, imageStore, FakeTagRepository())
 
         assertEquals(listOf("Dessert"), viewModel.uiState.value.selectedTags)
         assertEquals("file:///data/recipe_images/received.jpg", viewModel.uiState.value.imageUri)

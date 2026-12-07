@@ -73,6 +73,7 @@ import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditScreen
 import com.khmarigou.weekdish.feature.recipes.websearch.RecipeWebSearchScreen
 import com.khmarigou.weekdish.feature.settings.AboutScreen
 import com.khmarigou.weekdish.feature.settings.WhatsNewScreen
+import com.khmarigou.weekdish.feature.tags.TagsScreen
 import com.khmarigou.weekdish.feature.settings.SettingsScreen
 import com.khmarigou.weekdish.feature.shopping.ShoppingScreen
 
@@ -306,7 +307,8 @@ fun WeekDishNavHost(
                 recipeId = route.recipeId,
                 fromImport = route.fromImport,
                 onBackClick = { navController.popBackStack() },
-                onSaved = { navController.popBackStack() }
+                onSaved = { navController.popBackStack() },
+                onManageTagsClick = { navController.navigate(TagsRoute) }
             )
         }
         composable<PlannerRoute> {
@@ -331,8 +333,12 @@ fun WeekDishNavHost(
             SettingsScreen(
                 onBackClick = { navController.popBackStack() },
                 onAboutClick = { navController.navigate(AboutRoute) },
-                onWhatsNewClick = { navController.navigate(WhatsNewRoute) }
+                onWhatsNewClick = { navController.navigate(WhatsNewRoute) },
+                onTagsClick = { navController.navigate(TagsRoute) }
             )
+        }
+        composable<TagsRoute> {
+            TagsScreen(onBackClick = { navController.popBackStack() })
         }
         composable<RecipeWebSearchRoute> { backStackEntry ->
             val route = backStackEntry.toRoute<RecipeWebSearchRoute>()

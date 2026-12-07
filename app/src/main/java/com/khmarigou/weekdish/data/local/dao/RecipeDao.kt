@@ -26,6 +26,19 @@ interface RecipeDao {
     @Query("SELECT DISTINCT tag FROM recipe_tags ORDER BY tag COLLATE NOCASE ASC")
     fun observeAllTags(): Flow<List<String>>
 
+    @Query("SELECT * FROM recipe_tags")
+    fun observeRecipeTags(): Flow<List<RecipeTagEntity>>
+
+    @Query("SELECT DISTINCT tag FROM recipe_tags")
+    suspend fun distinctTags(): List<String>
+
+    @Query("DELETE FROM recipe_tags WHERE tag = :tag")
+    suspend fun deleteTag(tag: String)
+
+    /** A recipe that already carries [to] keeps a single row. */
+    @Query("UPDATE OR REPLACE recipe_tags SET tag = :to WHERE tag = :from")
+    suspend fun renameTag(from: String, to: String)
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertRecipe(recipe: RecipeEntity): Long
 

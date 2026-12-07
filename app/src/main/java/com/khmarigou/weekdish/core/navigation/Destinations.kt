@@ -45,6 +45,9 @@ data object PantryRoute
 data object SettingsRoute
 
 @Serializable
+data object TagsRoute
+
+@Serializable
 data object AboutRoute
 
 @Serializable

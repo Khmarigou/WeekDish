@@ -21,6 +21,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import com.khmarigou.weekdish.feature.tags.FakeTagRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -97,6 +98,31 @@ class RecipesViewModelsTest {
             viewModel.onTagSelected("Healthy")
             val byTag = awaitItem()
             assertEquals(listOf("Salade César"), byTag.recipes.map { it.title })
+        }
+    }
+
+    @Test
+    fun `RecipesViewModel shows every recipe again when the filtered tag disappears`() = runTest {
+        val recipes = MutableStateFlow(listOf(Recipe(id = 1, title = "Tarte", tags = listOf("Dessert")), Recipe(id = 2, title = "Riz")))
+        val tags = MutableStateFlow(listOf("Dessert"))
+        val repository = mockk<RecipeRepository> {
+            every { observeRecipes() } returns recipes
+            every { observeAllTags() } returns tags
+        }
+        val viewModel = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), FakeAppSettingsRepository(), mockk(), IncomingRecipeContent(), mockk())
+
+        viewModel.uiState.test {
+            viewModel.onTagSelected("Dessert")
+            advanceUntilIdle()
+            assertEquals(listOf("Tarte"), expectMostRecentItem().recipes.map { it.title })
+
+            recipes.value = recipes.value.map { it.copy(tags = emptyList()) }
+            tags.value = emptyList()
+            advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            assertNull(state.selectedTag)
+            assertEquals(listOf("Tarte", "Riz"), state.recipes.map { it.title })
         }
     }
 
@@ -323,7 +349,8 @@ class RecipesViewModelsTest {
             fromImport = true,
             recipeRepository = repository,
             pendingImportStore = importStore,
-            imageStore = FakeRecipeImageStore()
+            imageStore = FakeRecipeImageStore(),
+            tagRepository = FakeTagRepository()
         )
 
         assertEquals("Tarte tatin", viewModel.uiState.value.title)
@@ -358,7 +385,8 @@ class RecipesViewModelsTest {
             fromImport = false,
             recipeRepository = repository,
             pendingImportStore = PendingRecipeImportStore(),
-            imageStore = FakeRecipeImageStore()
+            imageStore = FakeRecipeImageStore(),
+            tagRepository = FakeTagRepository()
         )
 
         viewModel.onTitleChange("Soupe")
@@ -381,17 +409,19 @@ class RecipesViewModelsTest {
         }
         val importStore = PendingRecipeImportStore()
 
-        val viewModel = RecipeEditViewModel(0L, false, repository, importStore, FakeRecipeImageStore())
+        val viewModel = RecipeEditViewModel(0L, false, repository, importStore, FakeRecipeImageStore(), FakeTagRepository())
         viewModel.onSave()
         assertTrue(viewModel.uiState.value.showTitleError)
 
         viewModel.onTitleChange("Soupe maison")
         viewModel.onIngredientsTextChange("500 g de carottes\nPoivre du moulin")
         viewModel.onStepsTextChange("Couper les carottes.\nFaire cuire 20 minutes.")
-        viewModel.onCustomTagInputChange("Hiver")
-        viewModel.onAddCustomTag()
-        viewModel.onCustomTagInputChange("hiver")
-        viewModel.onAddCustomTag()
+        viewModel.onNewTagClick()
+        viewModel.onNewTagInputChange("Hiver")
+        viewModel.onAddNewTag()
+        viewModel.onNewTagClick()
+        viewModel.onNewTagInputChange("hiver")
+        viewModel.onAddNewTag()
         assertEquals(listOf("Hiver"), viewModel.uiState.value.selectedTags)
 
         viewModel.onSave()
