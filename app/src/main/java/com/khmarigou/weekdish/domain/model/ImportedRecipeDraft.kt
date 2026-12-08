@@ -22,8 +22,10 @@ enum class ImportFailureReason {
     /** TLS failed, typically because the device date is wrong. */
     SECURE_CONNECTION_ERROR,
     NO_RECIPE_FOUND,
-    /** Instagram, Facebook, TikTok…: posts are behind a login, their text has to be copied instead. */
-    SOCIAL_NETWORK
+    /** Instagram, Facebook… or a video page that could not be read: the text has to be copied instead. */
+    SOCIAL_NETWORK,
+    /** The description of the YouTube or TikTok video was read, but holds no recipe. */
+    NO_RECIPE_IN_VIDEO
 }
 
 sealed interface RecipeImportResult {

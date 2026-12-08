@@ -202,4 +202,57 @@ class FreeTextRecipeParserTest {
 
         assertEquals(listOf("100 g de farine", "70 g sucre"), draft?.rawIngredientLines)
     }
+
+    @Test
+    fun `ingredients separated by dashes on one line are split`() {
+        val draft = requireFixture("tiktok_crepes_dashes.txt")
+
+        assertEquals("Mes crêpes du dimanche", draft.title)
+        assertEquals(
+            listOf("250 g de farine", "50 cl de lait", "4 œufs", "1 càs de sucre vanillé (optionnel)"),
+            draft.rawIngredientLines
+        )
+        assertEquals(listOf("Mélanger la farine et les œufs.", "Ajouter le lait petit à petit."), draft.steps)
+    }
+
+    @Test
+    fun `a step saying followed by is not taken for a call to follow the author`() {
+        val draft = FreeTextRecipeParser.parse(
+            """
+            Ingredients:
+            3 eggs
+            1 cup flour
+            Instructions:
+            Dredge the chicken in the flour, followed by the eggs.
+            Follow me for more recipes
+            """.trimIndent()
+        )
+
+        assertEquals(listOf("Dredge the chicken in the flour, followed by the eggs."), draft?.steps)
+    }
+
+    @Test
+    fun `a caption with only ingredients, under a heading with an article, is a recipe without steps`() {
+        val draft = requireFixture("tiktok_tortillas_no_steps.txt")
+
+        assertEquals("Galettes de blé maison", draft.title)
+        assertEquals(listOf("300gr de farine", "5gr de sel", "150ml eau bouillante"), draft.rawIngredientLines)
+        assertEquals(emptyList<String>(), draft.steps)
+    }
+
+    @Test
+    fun `a step starting like a heading with an article stays a step`() {
+        val draft = FreeTextRecipeParser.parse(
+            """
+            Les ingrédients
+            200 g de farine
+            La préparation :
+            Mélanger la farine et l'eau.
+            La préparation doit reposer.
+            """.trimIndent()
+        )
+
+        assertEquals(listOf("200 g de farine"), draft?.rawIngredientLines)
+        assertEquals(listOf("Mélanger la farine et l'eau.", "La préparation doit reposer."), draft?.steps)
+    }
 }

@@ -685,7 +685,8 @@ private fun ImportRecipeDialog(
                     )
                     when (error) {
                         ImportFailureReason.INVALID_URL -> Unit
-                        ImportFailureReason.SOCIAL_NETWORK -> TextButton(onClick = onTextFallback) {
+                        ImportFailureReason.SOCIAL_NETWORK,
+                        ImportFailureReason.NO_RECIPE_IN_VIDEO -> TextButton(onClick = onTextFallback) {
                             Text(stringResource(R.string.import_text_dialog_title))
                         }
                         else -> TextButton(onClick = onManualFallback) {

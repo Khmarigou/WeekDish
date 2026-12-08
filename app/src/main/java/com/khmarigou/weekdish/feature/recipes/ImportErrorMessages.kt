@@ -13,4 +13,5 @@ internal fun ImportFailureReason.messageRes(): Int = when (this) {
     ImportFailureReason.SECURE_CONNECTION_ERROR -> R.string.import_error_secure_connection
     ImportFailureReason.NO_RECIPE_FOUND -> R.string.import_error_no_recipe
     ImportFailureReason.SOCIAL_NETWORK -> R.string.import_error_social_network
+    ImportFailureReason.NO_RECIPE_IN_VIDEO -> R.string.import_error_no_recipe_in_video
 }
