@@ -21,6 +21,7 @@ class OkHttpWebRecipeImporter(
     private val htmlExtractor: RecipeHtmlExtractor,
     private val videoExtractor: VideoPageExtractor,
     private val textReader: RecipeTextReader,
+    private val instagramCaptionReader: InstagramCaptionReader,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : WebRecipeImporter {
 
@@ -38,7 +39,8 @@ class OkHttpWebRecipeImporter(
         }
         val httpUrl = normalizedUrl.toHttpUrlOrNull()
             ?: return RecipeImportResult.Failure(ImportFailureReason.INVALID_URL)
-        if (RecipeLinks.isSocialNetwork(normalizedUrl)) {
+        val instagramPostCode = RecipeLinks.instagramPostCode(normalizedUrl)
+        if (instagramPostCode == null && RecipeLinks.isSocialNetwork(normalizedUrl)) {
             return RecipeImportResult.Failure(ImportFailureReason.SOCIAL_NETWORK)
         }
 
@@ -46,7 +48,11 @@ class OkHttpWebRecipeImporter(
 
         return withContext(ioDispatcher) {
             try {
-                if (videoPlatform != null) importVideo(videoPlatform, httpUrl) else importRecipePage(httpUrl)
+                when {
+                    instagramPostCode != null -> importInstagramPost(instagramPostCode)
+                    videoPlatform != null -> importVideo(videoPlatform, httpUrl)
+                    else -> importRecipePage(httpUrl)
+                }
             } catch (_: SSLException) {
                 RecipeImportResult.Failure(ImportFailureReason.SECURE_CONNECTION_ERROR)
             } catch (_: IOException) {
@@ -92,20 +98,35 @@ class OkHttpWebRecipeImporter(
     private suspend fun readVideo(platform: VideoPlatform, html: String, pageUrl: HttpUrl): RecipeImportResult {
         val post = videoExtractor.extract(platform, html)
             ?: return RecipeImportResult.Failure(ImportFailureReason.SOCIAL_NETWORK)
+        return readPost(post, fallbackUrl = pageUrl.newBuilder().query(null).build().toString())
+    }
+
+    private suspend fun importInstagramPost(postCode: String): RecipeImportResult {
+        val caption = instagramCaptionReader.readCaption(postCode)
+            ?: return RecipeImportResult.Failure(ImportFailureReason.SOCIAL_NETWORK)
+        return readPost(
+            VideoPost(title = null, description = videoExtractor.withoutPromotion(caption)),
+            fallbackUrl = "https://www.instagram.com/p/$postCode/"
+        )
+    }
+
+    private suspend fun readPost(post: VideoPost, fallbackUrl: String): RecipeImportResult {
         val draft = textReader.read(post.description, suggestedTitle = post.title)
-            // Without any ingredient, the "steps" are only the author presenting the video.
-            ?.takeIf { it.rawIngredientLines.isNotEmpty() }
+            // With fewer ingredients, the text is only the author presenting the post ("5 cooking tips…").
+            ?.takeIf { it.rawIngredientLines.size >= MIN_POST_INGREDIENTS }
             ?: return RecipeImportResult.Failure(ImportFailureReason.NO_RECIPE_IN_VIDEO)
         return RecipeImportResult.Success(
             draft.copy(
                 imageUri = post.imageUrl,
                 // Shared links carry tracking parameters, and the links in a description lead elsewhere.
-                sourceUrl = post.canonicalUrl ?: pageUrl.newBuilder().query(null).build().toString()
+                sourceUrl = post.canonicalUrl ?: fallbackUrl
             )
         )
     }
 
     private companion object {
+        const val MIN_POST_INGREDIENTS = 2
+
         const val MOBILE_USER_AGENT =
             "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 

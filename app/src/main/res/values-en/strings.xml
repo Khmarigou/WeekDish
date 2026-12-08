@@ -40,7 +40,7 @@
     <string name="import_error_http">The site refused the request or the page doesn’t exist. Check the link.</string>
     <string name="import_error_secure_connection">Secure connection failed. Check the device’s date and time.</string>
     <string name="import_error_social_network">This social network does not allow importing from a link. Copy the text of the post, then import it from text.</string>
-    <string name="import_error_no_recipe_in_video">The description of this video has no recipe. If it is written elsewhere (comment, website), copy its text, then import it from text.</string>
+    <string name="import_error_no_recipe_in_video">The description of this post has no recipe. If it is written elsewhere (comment, website), copy its text, then import it from text.</string>
     <string name="import_error_no_recipe">No usable recipe found on this page.</string>
 
     <string name="recipe_detail_source_label">View the original recipe</string>
@@ -381,7 +381,7 @@
     <string name="whats_new_version">Version %1$s</string>
     <string name="whats_new_installed">Installed</string>
     <string name="about_privacy_title">Privacy</string>
-    <string name="about_privacy_text">All your data (recipes, photos, meal plans, shopping lists and pantry) is stored on your phone. No data is collected or sent to the developer or third parties: no account, no ads, no trackers and no usage statistics. The internet is only used to import or search for recipes and, if the option is on, to check GitHub once a day for a new version. Your backups or shared recipes only leave your phone when you decide. Donations are made on Ko-fi, outside the app: WeekDish shares no information. If Android backup is turned on for your phone, it may also copy this data to your own Google account.</string>
+    <string name="about_privacy_text">All your data (recipes, photos, meal plans, shopping lists and pantry) is stored on your phone. WeekDish collects no data and sends nothing to the developer: no account, no ads, no trackers and no usage statistics. The internet is only used to import or search for recipes and, if the option is on, to check GitHub once a day for a new version. For a search or an import, the app directly contacts Google, the recipe’s website or the social network (Instagram, TikTok, YouTube), which applies its own rules and receives your search or the link, along with your IP address. Cookies and other data these pages leave in the app are erased as soon as you leave the search or the import ends. Your backups or shared recipes only leave your phone when you decide. Donations are made on Ko-fi, outside the app: WeekDish shares no information. If Android backup is turned on for your phone, it may also copy this data to your own Google account.</string>
     <string name="update_available_title">Update available</string>
     <string name="update_available_text">WeekDish %1$s is out. The file downloads in your browser: then open it to install the update, your data is kept.</string>
     <string name="update_download">Download the update</string>

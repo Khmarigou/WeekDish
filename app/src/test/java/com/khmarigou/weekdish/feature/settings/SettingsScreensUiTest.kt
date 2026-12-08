@@ -110,7 +110,7 @@ class SettingsScreensUiTest {
         composeRule.onNodeWithText("Luca Policastro", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Gratuite, sans publicité", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Vie privée").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Aucune donnée n’est collectée", substring = true).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("WeekDish ne collecte aucune donnée", substring = true).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Texte de présentation détaillé à venir.").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Retour").performClick()
         assertTrue(backClicked)

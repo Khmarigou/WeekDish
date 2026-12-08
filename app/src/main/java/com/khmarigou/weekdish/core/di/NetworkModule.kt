@@ -1,12 +1,15 @@
 package com.khmarigou.weekdish.core.di
 
+import com.khmarigou.weekdish.data.remote.InstagramCaptionReader
 import com.khmarigou.weekdish.data.remote.OkHttpWebRecipeImporter
 import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
 import com.khmarigou.weekdish.data.remote.RecipeHtmlExtractor
 import com.khmarigou.weekdish.data.remote.VideoPageExtractor
+import com.khmarigou.weekdish.data.remote.WebViewInstagramCaptionReader
 import com.khmarigou.weekdish.domain.recipeimport.RecipeTextReader
 import com.khmarigou.weekdish.domain.repository.WebRecipeImporter
 import okhttp3.OkHttpClient
+import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 import java.util.concurrent.TimeUnit
 
@@ -22,13 +25,15 @@ val networkModule = module {
     single { RecipeHtmlExtractor() }
     single { VideoPageExtractor() }
     single { RecipeTextReader(recipeRepository = get(), settingsRepository = get()) }
+    single<InstagramCaptionReader> { WebViewInstagramCaptionReader(androidContext()) }
     single { PendingRecipeImportStore() }
     single<WebRecipeImporter> {
         OkHttpWebRecipeImporter(
             httpClient = get(),
             htmlExtractor = get(),
             videoExtractor = get(),
-            textReader = get()
+            textReader = get(),
+            instagramCaptionReader = get()
         )
     }
 }
