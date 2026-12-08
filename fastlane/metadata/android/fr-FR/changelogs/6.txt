@@ -1,0 +1,3 @@
+• Import d'une recette depuis un lien Facebook public.
+• Meilleure lecture des recettes avec « Recette : » ou des emojis entre les ingrédients.
+• Curseur toujours visible au-dessus du clavier dans les longues recettes.

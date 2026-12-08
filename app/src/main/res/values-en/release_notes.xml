@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Shown in Settings > About > What's new, newest version first (see ReleaseNotes.kt). -->
 <resources>
+    <string-array name="release_notes_1_3_1">
+        <item>Import a recipe from a public Facebook link (post, photo, video or reel), when it is written in the post.</item>
+        <item>Import: recipes that start with “Recipe:” or have emojis between their ingredients are read more accurately.</item>
+        <item>Recipe form: the cursor stays visible above the keyboard in long ingredient lists and steps.</item>
+    </string-array>
+
     <string-array name="release_notes_1_3">
         <item>Import a recipe from a public YouTube, TikTok or Instagram link, when it is written in the description or caption.</item>
         <item>New My tags screen, in Settings and the recipe form: add, rename, merge or delete your tags.</item>
