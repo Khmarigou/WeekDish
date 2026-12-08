@@ -27,7 +27,7 @@ class RecipeLinksTest {
     @Test
     fun `social networks are recognised whatever the subdomain`() {
         assertTrue(RecipeLinks.isSocialNetwork("https://www.instagram.com/p/abc/?igsh=1"))
-        assertTrue(RecipeLinks.isSocialNetwork("https://m.facebook.com/story.php?id=1"))
+        assertTrue(RecipeLinks.isSocialNetwork("https://www.threads.net/@chef/post/1"))
         assertFalse(RecipeLinks.isSocialNetwork("https://www.marmiton.org/recettes"))
         assertFalse(RecipeLinks.isSocialNetwork("https://notinstagram.com/p"))
     }
@@ -40,6 +40,15 @@ class RecipeLinksTest {
         assertFalse(RecipeLinks.isSocialNetwork("https://www.tiktok.com/@chef/video/1"))
         assertNull(RecipeLinks.videoPlatform("https://www.instagram.com/reel/abc/"))
         assertNull(RecipeLinks.videoPlatform("https://notyoutube.com/watch"))
+    }
+
+    @Test
+    fun `facebook links are recognised from full, mobile and short links`() {
+        assertTrue(RecipeLinks.isFacebook("https://www.facebook.com/share/r/abc/?mibextid=x"))
+        assertTrue(RecipeLinks.isFacebook("m.facebook.com/story.php?story_fbid=1&id=2"))
+        assertTrue(RecipeLinks.isFacebook("https://fb.watch/abc/"))
+        assertFalse(RecipeLinks.isSocialNetwork("https://www.facebook.com/reel/1"))
+        assertFalse(RecipeLinks.isFacebook("https://notfacebook.com/reel/1"))
     }
 
     @Test

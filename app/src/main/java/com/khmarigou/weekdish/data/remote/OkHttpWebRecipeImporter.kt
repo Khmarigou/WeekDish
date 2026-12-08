@@ -20,6 +20,7 @@ class OkHttpWebRecipeImporter(
     private val httpClient: OkHttpClient,
     private val htmlExtractor: RecipeHtmlExtractor,
     private val videoExtractor: VideoPageExtractor,
+    private val facebookExtractor: FacebookPostExtractor,
     private val textReader: RecipeTextReader,
     private val instagramCaptionReader: InstagramCaptionReader,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
@@ -51,6 +52,7 @@ class OkHttpWebRecipeImporter(
                 when {
                     instagramPostCode != null -> importInstagramPost(instagramPostCode)
                     videoPlatform != null -> importVideo(videoPlatform, httpUrl)
+                    RecipeLinks.isFacebook(normalizedUrl) -> importFacebookPost(httpUrl)
                     else -> importRecipePage(httpUrl)
                 }
             } catch (_: SSLException) {
@@ -65,11 +67,12 @@ class OkHttpWebRecipeImporter(
     private class Page(val url: HttpUrl, val html: String)
 
     /** Returns null when the site answers with an error status. */
-    private fun fetch(url: HttpUrl, userAgent: String): Page? {
+    private fun fetch(url: HttpUrl, userAgent: String, extraHeaders: Map<String, String> = emptyMap()): Page? {
         val request = Request.Builder()
             .url(url)
             .header("User-Agent", userAgent)
             .header("Accept-Language", "fr-FR,fr;q=0.9,en;q=0.5")
+            .apply { extraHeaders.forEach { (name, value) -> header(name, value) } }
             .get()
             .build()
         return httpClient.newCall(request).execute().use { response ->
@@ -101,6 +104,17 @@ class OkHttpWebRecipeImporter(
         return readPost(post, fallbackUrl = pageUrl.newBuilder().query(null).build().toString())
     }
 
+    private suspend fun importFacebookPost(url: HttpUrl): RecipeImportResult {
+        val post = fetch(url, DESKTOP_USER_AGENT, FACEBOOK_HEADERS)
+            ?.let { page -> facebookExtractor.extract(page.html, page.url) }
+            ?: return RecipeImportResult.Failure(ImportFailureReason.SOCIAL_NETWORK)
+        return readPost(
+            // The picture is left out: like the covers of TikTok, its address expires.
+            VideoPost(title = null, description = videoExtractor.withoutPromotion(post.text)),
+            fallbackUrl = post.url
+        )
+    }
+
     private suspend fun importInstagramPost(postCode: String): RecipeImportResult {
         val caption = instagramCaptionReader.readCaption(postCode)
             ?: return RecipeImportResult.Failure(ImportFailureReason.SOCIAL_NETWORK)
@@ -126,6 +140,9 @@ class OkHttpWebRecipeImporter(
 
     private companion object {
         const val MIN_POST_INGREDIENTS = 2
+
+        /** Without them, Facebook answers with an error or a page that does not hold the text of the post. */
+        val FACEBOOK_HEADERS = mapOf("Accept" to "text/html", "Sec-Fetch-Mode" to "navigate")
 
         const val MOBILE_USER_AGENT =
             "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"

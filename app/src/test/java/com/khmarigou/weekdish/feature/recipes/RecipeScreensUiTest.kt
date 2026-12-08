@@ -205,7 +205,7 @@ class RecipeScreensUiTest {
         }
 
         composeRule.onNodeWithText(
-            "Ce réseau social ne permet pas l’import par lien. Copiez le texte de la publication, puis importez-le depuis un texte."
+            "Cette publication ne peut pas être importée par son lien. Copiez le texte de la publication, puis importez-le depuis un texte."
         ).assertIsDisplayed()
         composeRule.onNodeWithText("Saisir manuellement").assertDoesNotExist()
         composeRule.onNodeWithText("Importer depuis un texte").performClick()

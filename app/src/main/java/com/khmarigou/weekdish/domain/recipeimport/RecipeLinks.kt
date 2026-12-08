@@ -22,9 +22,11 @@ object RecipeLinks {
      * cannot work, so the user is told to copy the text of the post instead.
      */
     private val socialNetworkDomains = listOf(
-        "instagram.com", "facebook.com", "fb.com", "fb.watch", "threads.net", "threads.com",
+        "instagram.com", "threads.net", "threads.com",
         "x.com", "twitter.com", "snapchat.com"
     )
+
+    private val facebookDomains = listOf("facebook.com", "fb.com", "fb.watch")
 
     private val videoDomains = mapOf(
         "youtube.com" to VideoPlatform.YOUTUBE,
@@ -48,6 +50,12 @@ object RecipeLinks {
     fun isSocialNetwork(url: String): Boolean {
         val host = hostOf(url) ?: return false
         return socialNetworkDomains.any { host.belongsTo(it) }
+    }
+
+    /** Public Facebook posts can be read, whatever their kind: text, photo, video or reel. */
+    fun isFacebook(url: String): Boolean {
+        val host = hostOf(url) ?: return false
+        return facebookDomains.any { host.belongsTo(it) }
     }
 
     /** The video site [url] points to, or null for any other site. */

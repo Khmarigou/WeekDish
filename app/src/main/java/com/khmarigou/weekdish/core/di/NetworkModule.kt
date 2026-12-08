@@ -1,5 +1,6 @@
 package com.khmarigou.weekdish.core.di
 
+import com.khmarigou.weekdish.data.remote.FacebookPostExtractor
 import com.khmarigou.weekdish.data.remote.InstagramCaptionReader
 import com.khmarigou.weekdish.data.remote.OkHttpWebRecipeImporter
 import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
@@ -24,6 +25,7 @@ val networkModule = module {
     }
     single { RecipeHtmlExtractor() }
     single { VideoPageExtractor() }
+    single { FacebookPostExtractor() }
     single { RecipeTextReader(recipeRepository = get(), settingsRepository = get()) }
     single<InstagramCaptionReader> { WebViewInstagramCaptionReader(androidContext()) }
     single { PendingRecipeImportStore() }
@@ -32,6 +34,7 @@ val networkModule = module {
             httpClient = get(),
             htmlExtractor = get(),
             videoExtractor = get(),
+            facebookExtractor = get(),
             textReader = get(),
             instagramCaptionReader = get()
         )
