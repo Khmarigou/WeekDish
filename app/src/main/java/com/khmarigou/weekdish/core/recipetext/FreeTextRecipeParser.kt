@@ -19,7 +19,7 @@ object FreeTextRecipeParser {
         var label: Label = Label.DROP
     }
 
-    private val inlineSplitRegex = Regex("\\s*[;]\\s*|,\\s+|\\s+(?:et|and|\\+)\\s+", RegexOption.IGNORE_CASE)
+    private val inlineSplitRegex = Regex("\\s*[;]\\s*|,\\s+|\\s+(?:et|and|\\+|[-–])\\s+", RegexOption.IGNORE_CASE)
     private val sentenceSplitRegex = Regex("(?<=[.!?])\\s+(?=\\p{Lu})")
     private val groupLabelRegex = Regex("^(?:pour|for)\\s+(?:la|le|les|l['’]|un|une|the|a)\\b", RegexOption.IGNORE_CASE)
     private const val LONG_STEP_WORDS = 25
@@ -53,7 +53,11 @@ object FreeTextRecipeParser {
             val match = RecipeMetadataExtractor.extract(line.text)
             metadata = metadata.mergedWith(match.metadata)
             val foundMetadata = match.metadata != RecipeMetadata()
-            val rest = match.remainder.trim { !it.isLetterOrDigit() && it != '(' && it != '½' }
+            val rest = if (foundMetadata) {
+                match.remainder.trim { !it.isLetterOrDigit() && it != '(' && it != '½' }
+            } else {
+                line.text
+            }
             if (foundMetadata && rest.count { it.isLetter() } < 3) continue
             val header = RecipeTextLexicon.sectionHeader(rest)
             if (header != null) {

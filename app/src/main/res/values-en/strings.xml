@@ -40,6 +40,7 @@
     <string name="import_error_http">The site refused the request or the page doesn’t exist. Check the link.</string>
     <string name="import_error_secure_connection">Secure connection failed. Check the device’s date and time.</string>
     <string name="import_error_social_network">This social network does not allow importing from a link. Copy the text of the post, then import it from text.</string>
+    <string name="import_error_no_recipe_in_video">The description of this video has no recipe. If it is written elsewhere (comment, website), copy its text, then import it from text.</string>
     <string name="import_error_no_recipe">No usable recipe found on this page.</string>
 
     <string name="recipe_detail_source_label">View the original recipe</string>

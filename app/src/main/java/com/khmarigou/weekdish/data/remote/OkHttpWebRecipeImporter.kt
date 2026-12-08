@@ -3,10 +3,13 @@ package com.khmarigou.weekdish.data.remote
 import com.khmarigou.weekdish.domain.model.ImportFailureReason
 import com.khmarigou.weekdish.domain.model.RecipeImportResult
 import com.khmarigou.weekdish.domain.recipeimport.RecipeLinks
+import com.khmarigou.weekdish.domain.recipeimport.RecipeTextReader
+import com.khmarigou.weekdish.domain.recipeimport.VideoPlatform
 import com.khmarigou.weekdish.domain.repository.WebRecipeImporter
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -16,6 +19,8 @@ import javax.net.ssl.SSLException
 class OkHttpWebRecipeImporter(
     private val httpClient: OkHttpClient,
     private val htmlExtractor: RecipeHtmlExtractor,
+    private val videoExtractor: VideoPageExtractor,
+    private val textReader: RecipeTextReader,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : WebRecipeImporter {
 
@@ -37,34 +42,75 @@ class OkHttpWebRecipeImporter(
             return RecipeImportResult.Failure(ImportFailureReason.SOCIAL_NETWORK)
         }
 
+        val videoPlatform = RecipeLinks.videoPlatform(normalizedUrl)
+
         return withContext(ioDispatcher) {
-            val request = Request.Builder()
-                .url(httpUrl)
-                .header(
-                    "User-Agent",
-                    "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
-                )
-                .header("Accept-Language", "fr-FR,fr;q=0.9,en;q=0.5")
-                .get()
-                .build()
-
-            val html = try {
-                httpClient.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) {
-                        return@withContext RecipeImportResult.Failure(ImportFailureReason.HTTP_ERROR)
-                    }
-                    response.body.string()
-                }
+            try {
+                if (videoPlatform != null) importVideo(videoPlatform, httpUrl) else importRecipePage(httpUrl)
             } catch (_: SSLException) {
-                return@withContext RecipeImportResult.Failure(ImportFailureReason.SECURE_CONNECTION_ERROR)
+                RecipeImportResult.Failure(ImportFailureReason.SECURE_CONNECTION_ERROR)
             } catch (_: IOException) {
-                return@withContext RecipeImportResult.Failure(ImportFailureReason.NETWORK_ERROR)
+                RecipeImportResult.Failure(ImportFailureReason.NETWORK_ERROR)
             }
-
-            val draft = htmlExtractor.extract(html, httpUrl.toString())
-                ?: return@withContext RecipeImportResult.Failure(ImportFailureReason.NO_RECIPE_FOUND)
-
-            RecipeImportResult.Success(draft)
         }
+    }
+
+    /** [url] is the address reached after the redirections. */
+    private class Page(val url: HttpUrl, val html: String)
+
+    /** Returns null when the site answers with an error status. */
+    private fun fetch(url: HttpUrl, userAgent: String): Page? {
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", userAgent)
+            .header("Accept-Language", "fr-FR,fr;q=0.9,en;q=0.5")
+            .get()
+            .build()
+        return httpClient.newCall(request).execute().use { response ->
+            if (response.isSuccessful) Page(response.request.url, response.body.string()) else null
+        }
+    }
+
+    private fun importRecipePage(url: HttpUrl): RecipeImportResult {
+        val page = fetch(url, MOBILE_USER_AGENT)
+            ?: return RecipeImportResult.Failure(ImportFailureReason.HTTP_ERROR)
+        val draft = htmlExtractor.extract(page.html, url.toString())
+            ?: return RecipeImportResult.Failure(ImportFailureReason.NO_RECIPE_FOUND)
+        return RecipeImportResult.Success(draft)
+    }
+
+    private suspend fun importVideo(platform: VideoPlatform, url: HttpUrl): RecipeImportResult {
+        val sharedPage = fetch(url, DESKTOP_USER_AGENT)
+        val captionUrl = sharedPage?.url?.let { RecipeLinks.tikTokCaptionUrl(it.toString()) }?.toHttpUrlOrNull()
+        val page = if (captionUrl != null) fetch(captionUrl, DESKTOP_USER_AGENT) else sharedPage
+        if (sharedPage == null || page == null) {
+            return RecipeImportResult.Failure(ImportFailureReason.SOCIAL_NETWORK)
+        }
+        return readVideo(platform, page.html, sharedPage.url)
+    }
+
+    private suspend fun readVideo(platform: VideoPlatform, html: String, pageUrl: HttpUrl): RecipeImportResult {
+        val post = videoExtractor.extract(platform, html)
+            ?: return RecipeImportResult.Failure(ImportFailureReason.SOCIAL_NETWORK)
+        val draft = textReader.read(post.description, suggestedTitle = post.title)
+            // Without any ingredient, the "steps" are only the author presenting the video.
+            ?.takeIf { it.rawIngredientLines.isNotEmpty() }
+            ?: return RecipeImportResult.Failure(ImportFailureReason.NO_RECIPE_IN_VIDEO)
+        return RecipeImportResult.Success(
+            draft.copy(
+                imageUri = post.imageUrl,
+                // Shared links carry tracking parameters, and the links in a description lead elsewhere.
+                sourceUrl = post.canonicalUrl ?: pageUrl.newBuilder().query(null).build().toString()
+            )
+        )
+    }
+
+    private companion object {
+        const val MOBILE_USER_AGENT =
+            "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+
+        /** The mobile page of TikTok gives the caption without its line breaks, which the text parser needs. */
+        const val DESKTOP_USER_AGENT =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     }
 }

@@ -3,6 +3,8 @@ package com.khmarigou.weekdish.core.di
 import com.khmarigou.weekdish.data.remote.OkHttpWebRecipeImporter
 import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
 import com.khmarigou.weekdish.data.remote.RecipeHtmlExtractor
+import com.khmarigou.weekdish.data.remote.VideoPageExtractor
+import com.khmarigou.weekdish.domain.recipeimport.RecipeTextReader
 import com.khmarigou.weekdish.domain.repository.WebRecipeImporter
 import okhttp3.OkHttpClient
 import org.koin.dsl.module
@@ -18,11 +20,15 @@ val networkModule = module {
             .build()
     }
     single { RecipeHtmlExtractor() }
+    single { VideoPageExtractor() }
+    single { RecipeTextReader(recipeRepository = get(), settingsRepository = get()) }
     single { PendingRecipeImportStore() }
     single<WebRecipeImporter> {
         OkHttpWebRecipeImporter(
             httpClient = get(),
-            htmlExtractor = get()
+            htmlExtractor = get(),
+            videoExtractor = get(),
+            textReader = get()
         )
     }
 }

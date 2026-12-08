@@ -42,6 +42,7 @@
     <string name="import_error_http">Le site a refusé la demande ou la page n’existe pas. Vérifiez le lien.</string>
     <string name="import_error_secure_connection">Connexion sécurisée impossible. Vérifiez la date et l’heure de l’appareil.</string>
     <string name="import_error_social_network">Ce réseau social ne permet pas l’import par lien. Copiez le texte de la publication, puis importez-le depuis un texte.</string>
+    <string name="import_error_no_recipe_in_video">La description de cette vidéo ne contient pas de recette. Si elle est écrite ailleurs (commentaire, site), copiez son texte, puis importez-le depuis un texte.</string>
     <string name="import_error_no_recipe">Aucune recette exploitable détectée sur cette page.</string>
 
     <string name="recipe_detail_source_label">Voir la recette d’origine</string>

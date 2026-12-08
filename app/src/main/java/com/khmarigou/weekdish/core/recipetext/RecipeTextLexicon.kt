@@ -187,15 +187,18 @@ internal object RecipeTextLexicon {
 
     private val closingPhrases = listOf(
         "bon appétit", "bonne dégustation", "régalez-vous", "regalez vous", "à vos fourneaux", "à vos tabliers",
-        "enjoy", "bon appetit", "happy cooking", "voilà", "et voilà", "c'est prêt"
+        "bon app", "bon'ap", "enjoy", "bon appetit", "happy cooking", "voilà", "et voilà", "c'est prêt"
     ).map(::normalize)
 
     private val socialPhrases = listOf(
-        "lien en bio", "link in bio", "abonne", "abonnez", "follow", "commentaire", "comment below", "en story",
+        "lien en bio", "link in bio", "abonne", "abonnez", "follow me", "follow us", "follow my", "follow for", "commentaire", "comment below", "en story",
         "in my story", "instagram", "tiktok", "youtube", "facebook", "identifie", "tag a friend", "tag someone",
         "enregistre", "save this", "save it", "partage cette", "partagez cette", "share this", "dm me",
-        "en message privé", "likez", "like si", "double tap"
+        "en message privé", "likez", "like si", "double tap", "merci pour votre confiance", "merci d'avoir regardé",
+        "thanks for watching", "thank you for watching"
     ).map(::normalize)
+
+    private val headerDeterminers = setOf("les", "la", "le", "mes", "ma", "nos", "vos", "the", "my", "your")
 
     fun normalize(text: String): String = normalizeIngredientName(text.replace('’', '\''))
 
@@ -207,11 +210,15 @@ internal object RecipeTextLexicon {
         val normalizedHead = lettersOnly(head)
         if (normalizedHead.isEmpty()) return null
         if (normalizedHead in wholeLineStepHeaders) return Section.STEPS to inline
-        val words = normalizedHead.split(' ')
+        val allWords = normalizedHead.split(' ')
+        val introduced = allWords.size > 1 && allWords.first() in headerDeterminers
+        val words = if (introduced) allWords.drop(1) else allWords
         for ((keyword, section) in sectionHeaders) {
             val keywordWords = keyword.split(' ')
             if (words.size < keywordWords.size || words.subList(0, keywordWords.size) != keywordWords) continue
             val extraWords = words.size - keywordWords.size
+            // "Les ingrédients :" is a heading, "La préparation doit reposer" is a step.
+            if (introduced && extraWords > 0 && colon < 0) return null
             // "Il faut 200 g de farine" is an ingredient, not a heading.
             if (extraWords > 0 && colon < 0 && head.any { it.isDigit() }) return null
             if (extraWords == 0 || (colon >= 0 && extraWords <= 6) || extraWords <= 3) return section to inline

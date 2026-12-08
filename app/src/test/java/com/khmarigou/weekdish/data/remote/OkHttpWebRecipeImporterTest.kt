@@ -1,10 +1,14 @@
 package com.khmarigou.weekdish.data.remote
 
+import com.khmarigou.weekdish.feature.settings.FakeAppSettingsRepository
 import com.khmarigou.weekdish.domain.model.ImportFailureReason
 import com.khmarigou.weekdish.domain.model.RecipeImportResult
+import com.khmarigou.weekdish.domain.recipeimport.RecipeTextReader
+import com.khmarigou.weekdish.domain.recipeimport.VideoPlatform
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import okhttp3.Call
 import okhttp3.OkHttpClient
@@ -13,12 +17,18 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 import javax.net.ssl.SSLHandshakeException
 
 class OkHttpWebRecipeImporterTest {
+
+    private val textReader = RecipeTextReader(
+        recipeRepository = mockk { every { observeRecipes() } returns flowOf(emptyList()) },
+        settingsRepository = FakeAppSettingsRepository()
+    )
 
     private fun importerAnswering(block: (Request) -> Response): OkHttpWebRecipeImporter {
         val client = mockk<OkHttpClient> {
@@ -27,7 +37,7 @@ class OkHttpWebRecipeImporterTest {
                 mockk<Call> { every { execute() } answers { block(request) } }
             }
         }
-        return OkHttpWebRecipeImporter(client, RecipeHtmlExtractor(), Dispatchers.Unconfined)
+        return OkHttpWebRecipeImporter(client, RecipeHtmlExtractor(), VideoPageExtractor(), textReader, Dispatchers.Unconfined)
     }
 
     private fun response(request: Request, code: Int, body: String = "") = Response.Builder()
@@ -92,5 +102,98 @@ class OkHttpWebRecipeImporterTest {
 
         val empty = importerAnswering { response(it, 200, "<html><body>Rien</body></html>") }
         assertEquals(ImportFailureReason.NO_RECIPE_FOUND, failure(empty.importFromUrl("https://example.com/vide")))
+    }
+
+    private fun youTubePage(description: String) = """
+        <html><script>var ytInitialPlayerResponse = {"videoDetails":{"videoId":"abc","title":"Pancakes moelleux | Recette facile #shorts",
+        "shortDescription":"$description","thumbnail":{"thumbnails":[{"url":"https://i.ytimg.com/s.jpg"},{"url":"https://i.ytimg.com/l.jpg"}]}},"x":1};var y = {};</script></html>
+    """.trimIndent()
+
+    @Test
+    fun `the description of a youtube video is read as a recipe`() = runTest {
+        val page = youTubePage("""Ingrédients :\n300 g de farine\n3 œufs\n\nPréparation :\nMélanger la farine et les œufs.\nMa boutique : https://shop.example.com""")
+        val importer = importerAnswering { response(it, 200, page) }
+
+        val draft = (importer.importFromUrl("https://youtu.be/abc?si=tracking") as RecipeImportResult.Success).draft
+
+        assertEquals("Pancakes moelleux", draft.title)
+        assertEquals(listOf("300 g de farine", "3 œufs"), draft.rawIngredientLines)
+        assertEquals(listOf("Mélanger la farine et les œufs."), draft.steps)
+        assertEquals("https://i.ytimg.com/l.jpg", draft.imageUri)
+        assertEquals("https://www.youtube.com/watch?v=abc", draft.sourceUrl)
+    }
+
+    @Test
+    fun `the caption of a tiktok video is read with its lines and a clean source link`() = runTest {
+        val page = """
+            <html><script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">
+            {"__DEFAULT_SCOPE__":{"webapp.video-detail":{"itemInfo":{"itemStruct":{"desc":"Crêpes 250 g de farine 4 œufs Mélanger.",
+            "contents":[{"desc":"Crêpes 🥞"},{"desc":""},{"desc":"250 g de farine"},{"desc":"4 œufs"},{"desc":"Mélanger le tout."},{"desc":"#recette"}]}}}}}
+            </script></html>
+        """.trimIndent()
+        var userAgent = ""
+        val importer = importerAnswering {
+            userAgent = it.header("User-Agent").orEmpty()
+            response(it, 200, page)
+        }
+
+        val draft = (importer.importFromUrl("https://www.tiktok.com/@chef/video/1?_r=1") as RecipeImportResult.Success).draft
+
+        assertEquals("Crêpes", draft.title)
+        assertEquals(listOf("250 g de farine", "4 œufs"), draft.rawIngredientLines)
+        assertEquals(listOf("Mélanger le tout."), draft.steps)
+        assertEquals("https://www.tiktok.com/@chef/video/1", draft.sourceUrl)
+        // The mobile page has no "contents", hence no line breaks.
+        assertFalse(userAgent.contains("Mobile"))
+    }
+
+    @Test
+    fun `a video without recipe and an unreadable video page are told apart`() = runTest {
+        val presentation = importerAnswering {
+            response(it, 200, youTubePage("""Les astuces du chef :\n1. Remuer au centre.\nAbonnez-vous !"""))
+        }
+        assertEquals(ImportFailureReason.NO_RECIPE_IN_VIDEO, failure(presentation.importFromUrl("https://youtu.be/abc")))
+
+        val changedPage = importerAnswering { response(it, 200, "<html></html>") }
+        assertEquals(ImportFailureReason.SOCIAL_NETWORK, failure(changedPage.importFromUrl("https://youtu.be/abc")))
+        assertEquals(ImportFailureReason.SOCIAL_NETWORK, failure(changedPage.importFromUrl("https://vm.tiktok.com/x/")))
+
+        val blocked = importerAnswering { response(it, 403) }
+        assertEquals(ImportFailureReason.SOCIAL_NETWORK, failure(blocked.importFromUrl("https://vm.tiktok.com/x/")))
+    }
+
+    @Test
+    fun `search keywords at the end of a youtube description are ignored`() {
+        val post = VideoPageExtractor().extract(
+            VideoPlatform.YOUTUBE,
+            youTubePage("""3 œufs\nsel, poivre, cumin, paprika, curry, thym, ail\nrapide,recette rapide,goûter,gâteau,cookies,facile""")
+        )
+        assertEquals("3 œufs\nsel, poivre, cumin, paprika, curry, thym, ail", post?.description)
+    }
+
+    @Test
+    fun `a short link to a tiktok photo post reads its caption from the video address`() = runTest {
+        // Regression: the app shares vm.tiktok.com links, and a /photo/ page does not hold the caption.
+        val captionPage = """
+            <script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">{"__DEFAULT_SCOPE__":{"webapp.video-detail":{"itemInfo":{"itemStruct":
+            {"imagePost":{"title":"Pâtes au pesto"},"contents":[{"desc":"Cuisson : 12 min"},{"desc":"200 g de pâtes"},{"desc":"Cuire les pâtes."}]}}}}}</script>
+        """.trimIndent()
+        val importer = importerAnswering { request ->
+            when (request.url.toString()) {
+                "https://vm.tiktok.com/abc/" -> response(
+                    request.newBuilder().url("https://www.tiktok.com/@chef/photo/42?_r=1&_t=x").build(),
+                    200,
+                    """<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">{"__DEFAULT_SCOPE__":{}}</script>"""
+                )
+                "https://www.tiktok.com/@chef/video/42" -> response(request, 200, captionPage)
+                else -> error("unexpected request ${request.url}")
+            }
+        }
+
+        val draft = (importer.importFromUrl("https://vm.tiktok.com/abc/") as RecipeImportResult.Success).draft
+
+        assertEquals("Pâtes au pesto", draft.title)
+        assertEquals(listOf("200 g de pâtes"), draft.rawIngredientLines)
+        assertEquals("https://www.tiktok.com/@chef/photo/42", draft.sourceUrl)
     }
 }

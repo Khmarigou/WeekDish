@@ -2,7 +2,6 @@ package com.khmarigou.weekdish.feature.recipes
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.khmarigou.weekdish.core.recipetext.FreeTextRecipeParser
 import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
 import com.khmarigou.weekdish.data.share.IncomingRecipe
 import com.khmarigou.weekdish.data.share.IncomingRecipeContent
@@ -10,10 +9,10 @@ import com.khmarigou.weekdish.domain.repository.InvalidSharedRecipeException
 import com.khmarigou.weekdish.domain.repository.RecipeSharing
 import kotlinx.coroutines.flow.filterNotNull
 import com.khmarigou.weekdish.domain.model.ImportFailureReason
-import com.khmarigou.weekdish.domain.model.ImportedRecipeDraft
 import com.khmarigou.weekdish.domain.model.RecipeImportResult
 import com.khmarigou.weekdish.domain.model.RecipeViewMode
 import com.khmarigou.weekdish.domain.recipeimport.RecipeLinks
+import com.khmarigou.weekdish.domain.recipeimport.RecipeTextReader
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
 import com.khmarigou.weekdish.domain.repository.TextFileReader
@@ -25,7 +24,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -55,6 +53,7 @@ class RecipesViewModel(
         val textNotRecognized: Boolean = false
     )
 
+    private val textReader = RecipeTextReader(recipeRepository, settingsRepository)
     private val searchQuery = MutableStateFlow("")
     private val selectedTag = MutableStateFlow<String?>(null)
     private val importState = MutableStateFlow(ImportDialogState())
@@ -141,7 +140,7 @@ class RecipesViewModel(
             val draft = try {
                 recipeSharing.readShareFile(uri)
             } catch (_: InvalidSharedRecipeException) {
-                textFileReader.readText(uri)?.let { parseText(it, subject = null) }
+                textFileReader.readText(uri)?.let { textReader.read(it, suggestedTitle = null) }
             }
             if (draft == null) {
                 importState.update { it.copy(isImportingFile = false, fileError = true) }
@@ -165,19 +164,6 @@ class RecipesViewModel(
         }
         importState.value = ImportDialogState(showTextDialog = true, text = text)
         analyzeTextInDialog(text, subject)
-    }
-
-    private suspend fun parseText(text: String, subject: String?): ImportedRecipeDraft? {
-        val knownIngredients = recipeRepository.observeRecipes().first()
-            .flatMap { recipe -> recipe.ingredients.map { it.ingredient.name } }
-            .toSet()
-        val defaultServings = settingsRepository.observeSettings().first().defaultServings
-        return FreeTextRecipeParser.parse(
-            text = text,
-            suggestedTitle = subject,
-            knownIngredients = knownIngredients,
-            defaultServings = defaultServings
-        )
     }
 
     fun onFileImportErrorShown() {
@@ -253,7 +239,7 @@ class RecipesViewModel(
     private fun analyzeTextInDialog(text: String, subject: String?) {
         importState.update { it.copy(isAnalyzingText = true, textNotRecognized = false) }
         viewModelScope.launch {
-            val draft = parseText(text, subject)
+            val draft = textReader.read(text, suggestedTitle = subject)
             if (draft == null) {
                 importState.update { it.copy(isAnalyzingText = false, textNotRecognized = true) }
             } else {
