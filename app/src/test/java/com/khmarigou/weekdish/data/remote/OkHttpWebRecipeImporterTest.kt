@@ -40,7 +40,9 @@ class OkHttpWebRecipeImporterTest {
                 mockk<Call> { every { execute() } answers { block(request) } }
             }
         }
-        return OkHttpWebRecipeImporter(client, RecipeHtmlExtractor(), VideoPageExtractor(), textReader, instagram, Dispatchers.Unconfined)
+        return OkHttpWebRecipeImporter(
+            client, RecipeHtmlExtractor(), VideoPageExtractor(), FacebookPostExtractor(), textReader, instagram, Dispatchers.Unconfined
+        )
     }
 
     private fun response(request: Request, code: Int, body: String = "") = Response.Builder()
@@ -64,7 +66,7 @@ class OkHttpWebRecipeImporterTest {
         val importer = importerAnswering { error("no request expected") }
         assertEquals(
             ImportFailureReason.SOCIAL_NETWORK,
-            failure(importer.importFromUrl("https://www.facebook.com/reel/1"))
+            failure(importer.importFromUrl("https://www.threads.net/@chef/post/1"))
         )
     }
 
@@ -232,6 +234,46 @@ class OkHttpWebRecipeImporterTest {
 
         coEvery { instagram.readCaption("abc") } throws IOException("offline")
         assertEquals(ImportFailureReason.NETWORK_ERROR, failure(importer.importFromUrl("https://www.instagram.com/p/abc/")))
+    }
+
+    @Test
+    fun `a facebook share link is followed and its post read as a recipe`() = runTest {
+        val page = """
+            <link rel="canonical" href="https://www.facebook.com/chef/videos/crepes/1234567890/" />
+            <script type="application/json" data-sjs>{"video":{"id":"1234567890"},
+            "message":{"text":"Crêpes 🥞\n\nIngrédients :\n250 g de farine\n4 œufs\n\nPréparation :\nMélanger le tout.\n#recette"}}</script>
+        """.trimIndent()
+        val headers = mutableMapOf<String, String?>()
+        val importer = importerAnswering { request ->
+            listOf("Accept", "Sec-Fetch-Mode").forEach { headers[it] = request.header(it) }
+            val reached = request.newBuilder().url("https://www.facebook.com/reel/1234567890/?rdid=x&share_url=y").build()
+            response(reached, 200, page)
+        }
+
+        val draft = (importer.importFromUrl("https://www.facebook.com/share/r/abc/") as RecipeImportResult.Success).draft
+
+        assertEquals("Crêpes", draft.title)
+        assertEquals(listOf("250 g de farine", "4 œufs"), draft.rawIngredientLines)
+        assertEquals(listOf("Mélanger le tout."), draft.steps)
+        assertEquals("https://www.facebook.com/chef/videos/crepes/1234567890/", draft.sourceUrl)
+        assertEquals(mapOf("Accept" to "text/html", "Sec-Fetch-Mode" to "navigate"), headers.toMap())
+    }
+
+    @Test
+    fun `a private facebook post and a post without recipe are told apart`() = runTest {
+        val privatePost = importerAnswering { response(it, 200, "<html><title>Facebook</title></html>") }
+        assertEquals(ImportFailureReason.SOCIAL_NETWORK, failure(privatePost.importFromUrl("https://www.facebook.com/reel/1234567890")))
+
+        val refused = importerAnswering { response(it, 400) }
+        assertEquals(ImportFailureReason.SOCIAL_NETWORK, failure(refused.importFromUrl("https://fb.watch/abc/")))
+
+        val recipeInComments = importerAnswering {
+            response(it, 200, """<script type="application/json">{"id":"1234567890","message":{"text":"Recette en commentaire !"}}</script>""")
+        }
+        assertEquals(
+            ImportFailureReason.NO_RECIPE_IN_VIDEO,
+            failure(recipeInComments.importFromUrl("https://www.facebook.com/reel/1234567890"))
+        )
     }
 
     @Test
