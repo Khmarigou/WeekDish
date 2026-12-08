@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Shown in Settings > About > What's new, newest version first (see ReleaseNotes.kt). -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
+    <string-array name="release_notes_1_3_1">
+        <item>Importez une recette depuis un lien Facebook public (publication, photo, vidéo ou reel), quand elle est écrite dans la publication.</item>
+        <item>Import : les recettes qui commencent par « Recette : » ou dont les ingrédients sont séparés par des emojis sont mieux lues.</item>
+        <item>Formulaire de recette : le curseur reste visible au-dessus du clavier dans les longues listes d’ingrédients et d’étapes.</item>
+    </string-array>
+
     <string-array name="release_notes_1_3">
         <item>Importez une recette depuis un lien YouTube, TikTok ou Instagram public, quand elle est écrite dans la description ou la légende.</item>
         <item>Nouvel écran Mes tags, dans les Réglages et le formulaire de recette : ajoutez, renommez, fusionnez ou supprimez vos tags.</item>

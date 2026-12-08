@@ -1,0 +1,3 @@
+• Import a recipe from a public Facebook link.
+• Better reading of recipes with “Recipe:” or emojis between ingredients.
+• Cursor always visible above the keyboard in long recipes.
