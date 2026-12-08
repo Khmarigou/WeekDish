@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.keyboardAwareContentWindowInsets
+import com.khmarigou.weekdish.core.web.destroyAndForget
 import com.khmarigou.weekdish.feature.recipes.messageRes
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -211,7 +212,7 @@ private fun RecipeWebView(
                 loadUrl(initialUrl)
             }
         },
-        onRelease = { it.destroy() }
+        onRelease = { it.destroyAndForget() }
     )
 }
 
