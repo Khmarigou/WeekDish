@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Shown in Settings > About > What's new, newest version first (see ReleaseNotes.kt). -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
+    <string-array name="release_notes_1_3">
+        <item>Importez une recette depuis un lien YouTube, TikTok ou Instagram public, quand elle est écrite dans la description ou la légende.</item>
+        <item>Nouvel écran Mes tags, dans les Réglages et le formulaire de recette : ajoutez, renommez, fusionnez ou supprimez vos tags.</item>
+        <item>WeekDish vous prévient quand une nouvelle version est disponible sur GitHub ; la vérification se désactive dans les Réglages.</item>
+        <item>Vie privée : les cookies et autres données laissés par les sites visités sont effacés après chaque recherche ou import.</item>
+        <item>Les boutons − et + des portions gardent leur taille dans le formulaire de recette, même avec un texte agrandi.</item>
+    </string-array>
+
     <string-array name="release_notes_1_2_1">
         <item>Importez une recette depuis un texte : collez-le avec « Depuis un texte » dans le menu +, ou partagez vers WeekDish un texte, un lien ou un fichier .txt.</item>
         <item>Recettes : nouvelle option « Envoyer en texte » dans le menu Partager, sans photo, avec les quantités pour le nombre de personnes affiché.</item>

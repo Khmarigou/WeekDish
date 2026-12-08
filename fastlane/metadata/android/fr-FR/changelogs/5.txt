@@ -1,0 +1,5 @@
+• Import d'une recette depuis un lien YouTube, TikTok ou Instagram public.
+• Mes tags : ajouter, renommer, fusionner ou supprimer vos tags.
+• Avertissement quand une nouvelle version est disponible sur GitHub (désactivable).
+• Données des sites visités effacées après chaque recherche ou import.
+• Boutons des portions lisibles même avec un texte agrandi.
