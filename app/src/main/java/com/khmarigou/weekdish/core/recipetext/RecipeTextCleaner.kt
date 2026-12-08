@@ -7,7 +7,8 @@ internal data class CleanedText(val lines: List<CleanLine>, val urls: List<Strin
 
 /**
  * Turns pasted text (social media captions, notes, messages) into plain lines: emojis, hashtags, mentions,
- * links, bullets and numbering go, and lists written on one line ("1. … 2. …", "a • b • c") are split.
+ * links, bullets and numbering go, and lists written on one line ("1. … 2. …", "a • b • c",
+ * "✨ 50 g a ✨ 2 b") are split.
  */
 internal object RecipeTextCleaner {
 
@@ -18,6 +19,8 @@ internal object RecipeTextCleaner {
     private val inlineSeparatorRegex = Regex("\\s*[•▪◦●|]\\s*")
     private val inlineNumberingRegex = Regex("(?<=\\S)\\s+(?=(?:\\d{1,2}[.)]|(?:étape|etape|step)\\s*\\d{1,2}\\s*[:.)-])\\s+\\p{L})", RegexOption.IGNORE_CASE)
     private val numberMarkerRegex = Regex("(?:^|\\s)(?:\\d{1,2}[.)]|(?:étape|etape|step)\\s*\\d{1,2}\\s*[:.)-])\\s+\\p{L}", RegexOption.IGNORE_CASE)
+    /** "190g oats" or "½ lemon", but not the "1. " of a numbered step. */
+    private val quantifiedPartRegex = Regex("^\\s*(?:\\d++(?![.)]\\s)|[½¼¾⅓⅔]).*\\p{L}{3}")
     private val bulletRegex = Regex("^[-–—*·►▶→➔>✓✔☞+~]+\\s*")
     private val numberingRegex = Regex(
         "^(?:(?:étape|etape|step)\\s*\\d{1,2}\\s*[:.)\\-–]?\\s*|\\d{1,2}\\s*[.)]\\s+|\\d{1,2}\\s*/\\s+|\\d{1,2}\\s*[-–]\\s+(?=\\p{L}))",
@@ -33,23 +36,27 @@ internal object RecipeTextCleaner {
             " "
         }
         val lines = withoutUrls.lineSequence()
-            .map(::removeDecoration)
+            .flatMap(::removeDecoration)
             .flatMap(::splitInlineLists)
             .mapNotNull(::cleanLine)
             .toList()
         return CleanedText(lines, urls)
     }
 
-    private fun removeDecoration(line: String): String {
+    /** The line without its emojis, or the parts between them when they are the bullets of a list of ingredients. */
+    private fun removeDecoration(line: String): Sequence<String> {
         val withoutTags = mentionRegex.replace(hashtagRegex.replace(line, " "), " ")
-        val builder = StringBuilder()
+        val parts = mutableListOf(StringBuilder())
         var index = 0
         while (index < withoutTags.length) {
             val codePoint = withoutTags.codePointAt(index)
-            if (!isDecoration(codePoint)) builder.appendCodePoint(codePoint)
+            if (isDecoration(codePoint)) parts += StringBuilder() else parts.last().appendCodePoint(codePoint)
             index += Character.charCount(codePoint)
         }
-        return builder.toString()
+        val written = parts.filter { it.isNotBlank() }
+        val quantified = written.count { quantifiedPartRegex.containsMatchIn(it) }
+        val isList = quantified >= 2 && quantified * 2 >= written.size
+        return if (isList) written.asSequence().map { it.toString() } else sequenceOf(parts.joinToString(""))
     }
 
     /** Emojis and pictographs; "°", "½" and the letters they sit next to stay. */
