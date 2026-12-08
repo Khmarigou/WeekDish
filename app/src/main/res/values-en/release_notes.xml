@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Shown in Settings > About > What's new, newest version first (see ReleaseNotes.kt). -->
 <resources>
+    <string-array name="release_notes_1_3">
+        <item>Import a recipe from a public YouTube, TikTok or Instagram link, when it is written in the description or caption.</item>
+        <item>New My tags screen, in Settings and the recipe form: add, rename, merge or delete your tags.</item>
+        <item>WeekDish tells you when a new version is available on GitHub; you can turn the check off in Settings.</item>
+        <item>Privacy: cookies and other data left by visited sites are erased after each search or import.</item>
+        <item>The − and + servings buttons keep their size in the recipe form, even with enlarged text.</item>
+    </string-array>
+
     <string-array name="release_notes_1_2_1">
         <item>Import a recipe from text: paste it with “From text” in the + menu, or share a text, a link or a .txt file to WeekDish.</item>
         <item>Recipes: new “Send as text” option in the Share menu, without the photo, with the quantities for the number of people shown.</item>

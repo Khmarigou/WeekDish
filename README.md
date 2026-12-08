@@ -32,9 +32,11 @@ Updates keep your data; you can also save everything from **Settings > Backup** 
 - Import a recipe from a web page (Marmiton and other sites using schema.org data), with an editable
   preview before saving.
 - Import a recipe from text (pasted, shared from another app or a .txt file).
+- Import a recipe from a public YouTube, TikTok or Instagram link, when it is in the description.
 - Search the web from the app, limited to the recipe sites you choose, and import the page in one tap.
 - Add a photo from the camera or the gallery.
 - Scale ingredients to any number of people, with readable rounding and unit conversion.
+- Manage your own tags: add, rename, merge or delete them.
 - Browse recipes as a photo grid or a compact list.
 - Send, save or print a recipe as a PDF.
 - Focus mode while cooking: one step at a time, screen kept on.
@@ -68,7 +70,7 @@ Updates keep your data; you can also save everything from **Settings > Backup** 
 
 All data (recipes, photos, plans, shopping lists and pantry) is stored on the device. WeekDish collects
 nothing: no account, no ads, no trackers, no analytics. The network is only used to import or search for
-recipes.
+recipes and, if the option is on, to check GitHub once a day for a new version.
 
 ## Tech stack
 

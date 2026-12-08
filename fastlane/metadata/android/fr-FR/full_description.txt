@@ -4,9 +4,11 @@ WeekDish vous aide à décider quoi cuisiner cette semaine, puis transforme ce p
 • Saisie rapide : une ligne par ingrédient (quantités et unités détectées automatiquement), une ligne par étape.
 • Import depuis une page web (Marmiton et autres sites compatibles schema.org), avec un aperçu modifiable avant d'enregistrer.
 • Import d'une recette depuis un texte (collé, partagé depuis une autre app ou fichier .txt).
+• Import depuis un lien YouTube, TikTok ou Instagram public, quand la recette est dans la description.
 • Recherche sur le web depuis l'app, limitée aux sites de recettes de votre choix.
 • Photo depuis l'appareil photo ou la galerie.
 • Quantités recalculées pour n'importe quel nombre de personnes, avec des arrondis lisibles et la conversion d'unités.
+• Tags personnalisables : ajout, renommage, fusion, suppression.
 • Envoi, enregistrement ou impression d'une recette en PDF.
 • Mode focus pour cuisiner : une étape à la fois, écran allumé.
 • Partage d'une recette sous forme de fichier .weekdish (Quick Share, messageries…).
@@ -33,6 +35,6 @@ WeekDish vous aide à décider quoi cuisiner cette semaine, puis transforme ce p
 • En français et en anglais.
 
 <b>Vie privée</b>
-WeekDish ne collecte rien : pas de compte, pas de publicité, pas de traceur. Le réseau sert uniquement à importer ou rechercher des recettes.
+WeekDish ne collecte rien : pas de compte, pas de publicité, pas de traceur. Le réseau sert uniquement à importer ou rechercher des recettes et, si l'option est activée, à vérifier une fois par jour sur GitHub si une nouvelle version existe.
 
 WeekDish est un logiciel libre sous licence GPL-3.0.

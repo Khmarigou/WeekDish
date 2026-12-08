@@ -1,0 +1,5 @@
+• Import a recipe from a public YouTube, TikTok or Instagram link.
+• My tags: add, rename, merge or delete your tags.
+• Notice when a new version is available on GitHub (can be turned off).
+• Data from visited sites erased after each search or import.
+• Servings buttons keep their size with enlarged text.
