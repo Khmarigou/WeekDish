@@ -255,4 +255,68 @@ class FreeTextRecipeParserTest {
         assertEquals(listOf("200 g de farine"), draft?.rawIngredientLines)
         assertEquals(listOf("Mélanger la farine et l'eau.", "La préparation doit reposer."), draft?.steps)
     }
+
+    @Test
+    fun `a recipe heading followed by ingredients announces the whole recipe`() {
+        val draft = requireFixture("tiktok_blondies_recipe_heading.txt")
+
+        assertEquals(
+            listOf(
+                "180g of unsalted butter, melted", "120g of brown sugar", "2 eggs", "1 tsp of vanilla extract",
+                "250g of plain flour", "100g of white chocolate, chopped", "150g of speculoos spread"
+            ),
+            draft.rawIngredientLines
+        )
+        assertEquals(
+            listOf(
+                "Add the butter and sugar to a bowl and whisk. Crack in the eggs, then whisk again.",
+                "Add the flour. Mix well.",
+                "Place in the oven at 160-180 °C (depends on the oven) for 20-25 mins."
+            ),
+            draft.steps
+        )
+    }
+
+    @Test
+    fun `a recipe heading after the ingredients still announces the steps`() {
+        val draft = FreeTextRecipeParser.parse("Vinaigrette\nHuile\nVinaigre\nLa recette :\nUn bol, un fouet, et c'est tout.")
+
+        assertEquals("Vinaigrette", draft?.title)
+        assertEquals(listOf("Huile", "Vinaigre"), draft?.rawIngredientLines)
+        assertEquals(listOf("Un bol, un fouet, et c'est tout."), draft?.steps)
+    }
+
+    @Test
+    fun `a recipe heading followed by prose gives steps`() {
+        val draft = FreeTextRecipeParser.parse("Couscous express\nLa recette :\nFaites gonfler 200 g de semoule.\nAjoutez le beurre.")
+
+        assertEquals("Couscous express", draft?.title)
+        assertEquals(listOf("Faites gonfler 200 g de semoule.", "Ajoutez le beurre."), draft?.steps)
+        assertEquals(listOf("200 g de semoule"), draft?.rawIngredientLines)
+    }
+
+    @Test
+    fun `ingredients separated by emojis on one line are split`() {
+        val draft = requireFixture("instagram_cookies_emoji_bullets.txt")
+
+        assertEquals(
+            listOf(
+                "180g ground oats", "60g rice flour (or plain flour)", "80g chocolate chips", "50ml almond milk",
+                "2g baking powder", "pinch of salt"
+            ),
+            draft.rawIngredientLines
+        )
+        assertEquals(5, draft.steps.size)
+        assertEquals("Set the oven to 180C fan.", draft.steps.first())
+        assertEquals(true, draft.description.startsWith("Honestly the best cookies"))
+    }
+
+    @Test
+    fun `a different emoji before each ingredient also separates them`() {
+        val draft = FreeTextRecipeParser.parse("Gâteau 🍰 au 🍫 chocolat\n🧈 100 g de beurre 🥚 3 œufs 🍫 200 g de chocolat\nMélanger 🥣 et cuire 🔥 20 min.")
+
+        assertEquals("Gâteau au chocolat", draft?.title)
+        assertEquals(listOf("100 g de beurre", "3 œufs", "200 g de chocolat"), draft?.rawIngredientLines)
+        assertEquals(listOf("Mélanger et cuire 20 min."), draft?.steps)
+    }
 }

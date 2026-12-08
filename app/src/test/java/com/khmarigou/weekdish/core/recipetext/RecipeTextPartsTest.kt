@@ -61,7 +61,7 @@ class RecipeTextPartsTest {
             RecipeTextLexicon.Section.INGREDIENTS to "200 g de farine",
             RecipeTextLexicon.sectionHeader("Il vous faut : 200 g de farine")
         )
-        assertEquals(RecipeTextLexicon.Section.STEPS to "", RecipeTextLexicon.sectionHeader("La recette"))
+        assertEquals(RecipeTextLexicon.Section.RECIPE to "", RecipeTextLexicon.sectionHeader("La recette"))
         assertNull(RecipeTextLexicon.sectionHeader("Il faut 200 g de farine"))
         assertNull(RecipeTextLexicon.sectionHeader("Recette de la tarte"))
     }

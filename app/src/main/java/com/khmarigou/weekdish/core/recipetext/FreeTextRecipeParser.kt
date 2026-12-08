@@ -61,7 +61,12 @@ object FreeTextRecipeParser {
             if (foundMetadata && rest.count { it.isLetter() } < 3) continue
             val header = RecipeTextLexicon.sectionHeader(rest)
             if (header != null) {
-                section = header.first
+                section = when {
+                    header.first != Section.RECIPE -> header.first
+                    hasListedIngredients(items, known) -> Section.STEPS
+                    // Same as an ingredients heading without a steps heading: the steps are found by their clues.
+                    else -> Section.INGREDIENTS
+                }
                 if (header.second.isNotBlank()) addContent(CleanLine(header.second))
                 continue
             }
@@ -92,6 +97,14 @@ object FreeTextRecipeParser {
             sourceUrl = cleaned.urls.firstOrNull()
         )
     }
+
+    private fun hasListedIngredients(items: List<Item>, known: Set<String>): Boolean =
+        items.withIndex().any { (index, item) ->
+            item.section == Section.INGREDIENTS ||
+                item.evidence.strongIngredient && item.evidence.quantified ||
+                // The first line may be a dish named after its ingredient ("Couscous").
+                index > 0 && RecipeTextLexicon.isExactlyKnownIngredient(item.line.text, known)
+        }
 
     /** The suggested title, or the first line when it reads like a name: short, no quantity, no verb. */
     private fun takeTitle(items: MutableList<Item>, suggestedTitle: String?, known: Set<String>): String {

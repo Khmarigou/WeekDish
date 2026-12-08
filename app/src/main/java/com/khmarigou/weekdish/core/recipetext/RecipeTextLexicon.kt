@@ -9,7 +9,14 @@ import com.khmarigou.weekdish.domain.model.normalizeIngredientName
  */
 internal object RecipeTextLexicon {
 
-    enum class Section { INGREDIENTS, STEPS, NOTES }
+    enum class Section {
+        INGREDIENTS,
+        STEPS,
+        NOTES,
+
+        /** "Recipe:" announces the steps after a list of ingredients, the whole recipe otherwise. */
+        RECIPE
+    }
 
     private val sectionHeaders: List<Pair<String, Section>> = listOf(
         "ingrédients" to Section.INGREDIENTS,
@@ -63,8 +70,8 @@ internal object RecipeTextLexicon {
     ).map { (word, section) -> normalize(word) to section }
         .sortedByDescending { it.first.length }
 
-    /** Only a whole line: "Recette de la tarte" is a title, but "La recette :" announces the steps. */
-    private val wholeLineStepHeaders = setOf("recette", "la recette", "recipe", "the recipe").map(::normalize).toSet()
+    /** Only a whole line: "Recette de la tarte" is a title, but "La recette :" is a heading. */
+    private val recipeHeaders = setOf("recette", "la recette", "recipe", "the recipe").map(::normalize).toSet()
 
     /** Regular French -er verbs: the infinitive, the "vous" and the "tu" imperatives are all recognised. */
     private val frenchErVerbs = listOf(
@@ -209,7 +216,7 @@ internal object RecipeTextLexicon {
         val inline = if (colon >= 0) line.substring(colon + 1).trim() else ""
         val normalizedHead = lettersOnly(head)
         if (normalizedHead.isEmpty()) return null
-        if (normalizedHead in wholeLineStepHeaders) return Section.STEPS to inline
+        if (normalizedHead in recipeHeaders) return Section.RECIPE to inline
         val allWords = normalizedHead.split(' ')
         val introduced = allWords.size > 1 && allWords.first() in headerDeterminers
         val words = if (introduced) allWords.drop(1) else allWords
