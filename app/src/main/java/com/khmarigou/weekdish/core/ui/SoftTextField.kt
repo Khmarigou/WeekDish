@@ -6,6 +6,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -43,15 +44,7 @@ fun SoftTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier,
-        placeholder = placeholder?.let {
-            {
-                Text(
-                    text = it,
-                    style = textStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                )
-            }
-        },
+        placeholder = placeholder?.let { { SoftTextFieldPlaceholder(it, textStyle) } },
         isError = isError,
         supportingText = supportingText,
         leadingIcon = leadingIcon,
@@ -63,17 +56,31 @@ fun SoftTextField(
         shape = shape,
         keyboardOptions = keyboardOptions.withSentenceCapitalization(),
         keyboardActions = keyboardActions,
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            unfocusedContainerColor = unfocusedContainerColor,
-            errorContainerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            disabledIndicatorColor = Color.Transparent,
-            errorIndicatorColor = Color.Transparent
-        )
+        colors = softTextFieldColors(unfocusedContainerColor)
     )
 }
+
+@Composable
+internal fun SoftTextFieldPlaceholder(text: String, textStyle: TextStyle) {
+    Text(
+        text = text,
+        style = textStyle,
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+    )
+}
+
+@Composable
+internal fun softTextFieldColors(
+    unfocusedContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow
+): TextFieldColors = TextFieldDefaults.colors(
+    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    unfocusedContainerColor = unfocusedContainerColor,
+    errorContainerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
+    focusedIndicatorColor = Color.Transparent,
+    unfocusedIndicatorColor = Color.Transparent,
+    disabledIndicatorColor = Color.Transparent,
+    errorIndicatorColor = Color.Transparent
+)
 
 /**
  * Free text starts with a capital letter, like a sentence: only the first letter, not every word.

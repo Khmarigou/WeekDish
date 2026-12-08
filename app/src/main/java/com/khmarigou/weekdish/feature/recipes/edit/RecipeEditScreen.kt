@@ -67,6 +67,7 @@ import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.ui.ContentWidth
 import com.khmarigou.weekdish.core.ui.centeredMaxWidth
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
+import com.khmarigou.weekdish.core.ui.SoftLongTextField
 import com.khmarigou.weekdish.core.ui.SoftTextField
 import com.khmarigou.weekdish.core.ui.TagNameDialog
 import org.koin.androidx.compose.koinViewModel
@@ -289,7 +290,7 @@ fun RecipeEditContent(
                         text = stringResource(R.string.recipe_edit_ingredients_section),
                         style = MaterialTheme.typography.titleMedium
                     )
-                    SoftTextField(
+                    SoftLongTextField(
                         value = uiState.ingredientsText,
                         onValueChange = onIngredientsTextChange,
                         placeholder = stringResource(R.string.recipe_edit_ingredients_hint, rememberRandomExample(R.array.examples_ingredient_lines)),
@@ -304,7 +305,7 @@ fun RecipeEditContent(
                         text = stringResource(R.string.recipe_edit_steps_section),
                         style = MaterialTheme.typography.titleMedium
                     )
-                    SoftTextField(
+                    SoftLongTextField(
                         value = uiState.stepsText,
                         onValueChange = onStepsTextChange,
                         placeholder = stringResource(R.string.recipe_edit_steps_hint),
