@@ -41,4 +41,13 @@ class RecipeLinksTest {
         assertNull(RecipeLinks.videoPlatform("https://www.instagram.com/reel/abc/"))
         assertNull(RecipeLinks.videoPlatform("https://notyoutube.com/watch"))
     }
+
+    @Test
+    fun `the code of an instagram post is read from every form of link`() {
+        assertEquals("DV1q_W-8E", RecipeLinks.instagramPostCode("https://www.instagram.com/reel/DV1q_W-8E/?igsh=abc"))
+        assertEquals("abc", RecipeLinks.instagramPostCode("instagram.com/p/abc"))
+        assertEquals("abc", RecipeLinks.instagramPostCode("https://www.instagram.com/chef/reel/abc/"))
+        assertNull(RecipeLinks.instagramPostCode("https://www.instagram.com/chef/"))
+        assertNull(RecipeLinks.instagramPostCode("https://example.com/?u=instagram.com/p/abc"))
+    }
 }

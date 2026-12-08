@@ -59,7 +59,7 @@ class VideoPageExtractor {
      * Drops what surrounds the recipe in a description: links to a shop or other networks, and the
      * "recipe,easy recipe,quick recipe" keywords written for the search engine.
      */
-    private fun withoutPromotion(description: String): String = description.lineSequence()
+    fun withoutPromotion(description: String): String = description.lineSequence()
         .filterNot { line -> linkRegex.containsMatchIn(line) || keywordRegex.findAll(line).count() >= MIN_KEYWORDS }
         .joinToString("\n")
 

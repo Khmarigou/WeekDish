@@ -5,6 +5,7 @@ import com.khmarigou.weekdish.domain.model.ImportFailureReason
 import com.khmarigou.weekdish.domain.model.RecipeImportResult
 import com.khmarigou.weekdish.domain.recipeimport.RecipeTextReader
 import com.khmarigou.weekdish.domain.recipeimport.VideoPlatform
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +31,8 @@ class OkHttpWebRecipeImporterTest {
         settingsRepository = FakeAppSettingsRepository()
     )
 
+    private val instagram = mockk<InstagramCaptionReader>()
+
     private fun importerAnswering(block: (Request) -> Response): OkHttpWebRecipeImporter {
         val client = mockk<OkHttpClient> {
             every { newCall(any()) } answers {
@@ -37,7 +40,7 @@ class OkHttpWebRecipeImporterTest {
                 mockk<Call> { every { execute() } answers { block(request) } }
             }
         }
-        return OkHttpWebRecipeImporter(client, RecipeHtmlExtractor(), VideoPageExtractor(), textReader, Dispatchers.Unconfined)
+        return OkHttpWebRecipeImporter(client, RecipeHtmlExtractor(), VideoPageExtractor(), textReader, instagram, Dispatchers.Unconfined)
     }
 
     private fun response(request: Request, code: Int, body: String = "") = Response.Builder()
@@ -61,7 +64,7 @@ class OkHttpWebRecipeImporterTest {
         val importer = importerAnswering { error("no request expected") }
         assertEquals(
             ImportFailureReason.SOCIAL_NETWORK,
-            failure(importer.importFromUrl("https://www.instagram.com/p/abc/"))
+            failure(importer.importFromUrl("https://www.facebook.com/reel/1"))
         )
     }
 
@@ -176,7 +179,7 @@ class OkHttpWebRecipeImporterTest {
         // Regression: the app shares vm.tiktok.com links, and a /photo/ page does not hold the caption.
         val captionPage = """
             <script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">{"__DEFAULT_SCOPE__":{"webapp.video-detail":{"itemInfo":{"itemStruct":
-            {"imagePost":{"title":"Pâtes au pesto"},"contents":[{"desc":"Cuisson : 12 min"},{"desc":"200 g de pâtes"},{"desc":"Cuire les pâtes."}]}}}}}</script>
+            {"imagePost":{"title":"Pâtes au pesto"},"contents":[{"desc":"Cuisson : 12 min"},{"desc":"200 g de pâtes"},{"desc":"50 g de pesto"},{"desc":"Cuire les pâtes."}]}}}}}</script>
         """.trimIndent()
         val importer = importerAnswering { request ->
             when (request.url.toString()) {
@@ -193,7 +196,57 @@ class OkHttpWebRecipeImporterTest {
         val draft = (importer.importFromUrl("https://vm.tiktok.com/abc/") as RecipeImportResult.Success).draft
 
         assertEquals("Pâtes au pesto", draft.title)
-        assertEquals(listOf("200 g de pâtes"), draft.rawIngredientLines)
+        assertEquals(listOf("200 g de pâtes", "50 g de pesto"), draft.rawIngredientLines)
         assertEquals("https://www.tiktok.com/@chef/photo/42", draft.sourceUrl)
+    }
+
+    @Test
+    fun `the caption of an instagram post is read as a recipe`() = runTest {
+        coEvery { instagram.readCaption("abc") } returns """
+            Crêpes 🥞
+            Ingrédients :
+            250 g de farine
+            4 œufs
+            Préparation :
+            Mélanger le tout.
+        """.trimIndent()
+        val importer = importerAnswering { error("no request expected") }
+
+        val draft = (importer.importFromUrl("https://www.instagram.com/reel/abc/?igsh=x") as RecipeImportResult.Success).draft
+
+        assertEquals("Crêpes", draft.title)
+        assertEquals(listOf("250 g de farine", "4 œufs"), draft.rawIngredientLines)
+        assertEquals(listOf("Mélanger le tout."), draft.steps)
+        assertEquals("https://www.instagram.com/p/abc/", draft.sourceUrl)
+    }
+
+    @Test
+    fun `instagram failures are told apart`() = runTest {
+        val importer = importerAnswering { error("no request expected") }
+
+        coEvery { instagram.readCaption("abc") } returns null
+        assertEquals(ImportFailureReason.SOCIAL_NETWORK, failure(importer.importFromUrl("https://www.instagram.com/p/abc/")))
+
+        coEvery { instagram.readCaption("abc") } returns "5 Cooking Tips from my aunt\nShe owned a bakery for 80 years."
+        assertEquals(ImportFailureReason.NO_RECIPE_IN_VIDEO, failure(importer.importFromUrl("https://www.instagram.com/p/abc/")))
+
+        coEvery { instagram.readCaption("abc") } throws IOException("offline")
+        assertEquals(ImportFailureReason.NETWORK_ERROR, failure(importer.importFromUrl("https://www.instagram.com/p/abc/")))
+    }
+
+    @Test
+    fun `the author and the comments link are removed from an instagram caption`() {
+        val block = InstagramCaptionBlock(
+            text = """
+                chef
+
+                Crêpes
+                4 œufs
+                Voir les 12 commentaires
+            """.trimIndent(),
+            author = "chef",
+            comments = "Voir les 12 commentaires"
+        )
+        assertEquals(listOf("Crêpes", "4 œufs"), block.caption().lines())
     }
 }

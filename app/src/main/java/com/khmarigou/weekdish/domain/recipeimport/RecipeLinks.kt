@@ -10,6 +10,8 @@ object RecipeLinks {
 
     private val urlRegex = Regex("https?://\\S+", RegexOption.IGNORE_CASE)
 
+    private val instagramPostRegex = Regex("instagram[.]com/(?:[^/?#]+/)?(?:p|reel|reels|tv)/([A-Za-z0-9_-]+)", RegexOption.IGNORE_CASE)
+
     private val photoPostRegex = Regex("/@([^/?#]*)/photo/([0-9]+)")
 
     /** A browser or an app sharing a page sends its link, at most with a short sentence around it. */
@@ -62,6 +64,13 @@ object RecipeLinks {
         if (videoPlatform(url) != VideoPlatform.TIKTOK) return null
         val (account, id) = photoPostRegex.find(url)?.destructured ?: return null
         return "https://www.tiktok.com/@$account/video/$id"
+    }
+
+    /** The code of the Instagram post or reel [url] points to, or null for any other address. */
+    fun instagramPostCode(url: String): String? {
+        val host = hostOf(url) ?: return null
+        if (!host.belongsTo("instagram.com")) return null
+        return instagramPostRegex.find(url)?.groupValues?.get(1)
     }
 
     private fun hostOf(url: String): String? {
