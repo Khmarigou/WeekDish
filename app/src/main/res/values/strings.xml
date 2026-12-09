@@ -42,6 +42,17 @@
         <item quantity="other">Partager %d recettes</item>
     </plurals>
     <string name="recipes_selection_share_error">Impossible de préparer le partage des recettes</string>
+    <plurals name="recipes_import_files_imported">
+        <item quantity="one">%d recette importée</item>
+        <item quantity="many">%d recettes importées</item>
+        <item quantity="other">%d recettes importées</item>
+    </plurals>
+    <plurals name="recipes_import_files_unreadable">
+        <item quantity="one">%d fichier illisible</item>
+        <item quantity="many">%d fichiers illisibles</item>
+        <item quantity="other">%d fichiers illisibles</item>
+    </plurals>
+    <string name="recipes_import_files_summary">%1$s, %2$s</string>
     <string name="recipes_selection_delete_error">Impossible de supprimer les recettes</string>
     <string name="recipes_clear_search">Effacer la recherche</string>
     <string name="recipes_add_cd">Ajouter une recette</string>

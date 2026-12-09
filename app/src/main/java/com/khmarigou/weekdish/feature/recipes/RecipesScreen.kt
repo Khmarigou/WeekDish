@@ -204,6 +204,7 @@ fun RecipesScreen(
         onDeleteSelectionErrorShown = viewModel::onDeleteSelectionErrorShown,
         onShareSelection = viewModel::onShareSelection,
         onSelectionShareErrorShown = viewModel::onSelectionShareErrorShown,
+        onFilesImportSummaryShown = viewModel::onFilesImportSummaryShown,
         modifier = modifier
     )
 }
@@ -242,7 +243,8 @@ fun RecipesScreenContent(
     onDeletedRecipesShown: (Set<Long>) -> Unit = {},
     onDeleteSelectionErrorShown: () -> Unit = {},
     onShareSelection: () -> Unit = {},
-    onSelectionShareErrorShown: () -> Unit = {}
+    onSelectionShareErrorShown: () -> Unit = {},
+    onFilesImportSummaryShown: () -> Unit = {}
 ) {
     var addMenuExpanded by remember { mutableStateOf(false) }
     var showWebSearchDialog by rememberSaveable { mutableStateOf(false) }
@@ -276,6 +278,14 @@ fun RecipesScreenContent(
         if (uiState.showSelectionShareError) {
             onSelectionShareErrorShown()
             snackbarHostState.showSnackbar(shareErrorText)
+        }
+    }
+    val filesSummary = uiState.filesImportSummary
+    val filesSummaryText = filesSummary?.let { filesImportSummaryText(it) }
+    LaunchedEffect(filesSummary) {
+        if (filesSummary != null && filesSummaryText != null) {
+            onFilesImportSummaryShown()
+            snackbarHostState.showSnackbar(filesSummaryText)
         }
     }
     BackHandler(enabled = uiState.isSelectionMode, onBack = onClearSelection)
@@ -808,6 +818,17 @@ private fun SelectionMark(checked: Boolean, modifier: Modifier = Modifier, onIma
 }
 
 const val RECIPES_SELECTION_COUNT_TAG = "recipes_selection_count"
+
+@Composable
+private fun filesImportSummaryText(summary: FilesImportSummary): String {
+    val imported = pluralStringResource(R.plurals.recipes_import_files_imported, summary.imported, summary.imported)
+    val unreadable = pluralStringResource(R.plurals.recipes_import_files_unreadable, summary.unreadable, summary.unreadable)
+    return when {
+        summary.imported == 0 -> stringResource(R.string.recipes_import_file_error)
+        summary.unreadable == 0 -> imported
+        else -> stringResource(R.string.recipes_import_files_summary, imported, unreadable)
+    }
+}
 
 /** One `.weekdish` file goes as a plain share, several as a multiple one; both grant read access. */
 private fun shareFilesIntent(uris: List<Uri>): Intent {

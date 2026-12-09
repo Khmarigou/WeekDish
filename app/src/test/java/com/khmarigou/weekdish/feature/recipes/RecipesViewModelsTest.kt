@@ -82,7 +82,7 @@ class RecipesViewModelsTest {
         val importer = mockk<WebRecipeImporter>()
         val importStore = PendingRecipeImportStore()
 
-        val viewModel = RecipesViewModel(repository, importer, importStore, FakeAppSettingsRepository(), mockk(), IncomingRecipeContent(), mockk(), mockk(relaxed = true))
+        val viewModel = RecipesViewModel(repository, importer, importStore, FakeAppSettingsRepository(), mockk(), IncomingRecipeContent(), mockk(), mockk(relaxed = true), mockk(relaxed = true))
         viewModel.uiState.test {
             skipItems(1)
             val initial = awaitItem()
@@ -112,7 +112,7 @@ class RecipesViewModelsTest {
             every { observeRecipes() } returns recipes
             every { observeAllTags() } returns tags
         }
-        val viewModel = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), FakeAppSettingsRepository(), mockk(), IncomingRecipeContent(), mockk(), mockk(relaxed = true))
+        val viewModel = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), FakeAppSettingsRepository(), mockk(), IncomingRecipeContent(), mockk(), mockk(relaxed = true), mockk(relaxed = true))
 
         viewModel.uiState.test {
             viewModel.onTagSelected("Dessert")
@@ -135,7 +135,7 @@ class RecipesViewModelsTest {
             every { observeRecipes() } returns flowOf(emptyList())
             every { observeAllTags() } returns flowOf(emptyList())
         }
-        val viewModel = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), FakeAppSettingsRepository(), mockk(), IncomingRecipeContent(), mockk(), mockk(relaxed = true))
+        val viewModel = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), FakeAppSettingsRepository(), mockk(), IncomingRecipeContent(), mockk(), mockk(relaxed = true), mockk(relaxed = true))
         assertTrue(viewModel.uiState.value.isLoading)
 
         viewModel.uiState.launchIn(backgroundScope)
@@ -151,7 +151,7 @@ class RecipesViewModelsTest {
             every { observeAllTags() } returns flowOf(emptyList())
         }
         val settings = FakeAppSettingsRepository()
-        val viewModel = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), settings, mockk(), IncomingRecipeContent(), mockk(), mockk(relaxed = true))
+        val viewModel = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), settings, mockk(), IncomingRecipeContent(), mockk(), mockk(relaxed = true), mockk(relaxed = true))
         viewModel.uiState.launchIn(backgroundScope)
         advanceUntilIdle()
         assertEquals(RecipeViewMode.GRID, viewModel.uiState.value.viewMode)
@@ -162,7 +162,7 @@ class RecipesViewModelsTest {
         assertEquals(RecipeViewMode.LIST, settings.settings.value.recipeViewMode)
 
         // A new screen instance starts from the remembered mode.
-        val reopened = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), settings, mockk(), IncomingRecipeContent(), mockk(), mockk(relaxed = true))
+        val reopened = RecipesViewModel(repository, mockk(), PendingRecipeImportStore(), settings, mockk(), IncomingRecipeContent(), mockk(), mockk(relaxed = true), mockk(relaxed = true))
         reopened.uiState.launchIn(backgroundScope)
         advanceUntilIdle()
         assertEquals(RecipeViewMode.LIST, reopened.uiState.value.viewMode)
@@ -190,7 +190,7 @@ class RecipesViewModelsTest {
         }
         val importStore = PendingRecipeImportStore()
 
-        val viewModel = RecipesViewModel(repository, importer, importStore, FakeAppSettingsRepository(), mockk(), IncomingRecipeContent(), mockk(), mockk(relaxed = true))
+        val viewModel = RecipesViewModel(repository, importer, importStore, FakeAppSettingsRepository(), mockk(), IncomingRecipeContent(), mockk(), mockk(relaxed = true), mockk(relaxed = true))
         viewModel.uiState.test {
             // Empty repository data combines into a state equal to the initial one, so StateFlow emits once.
             awaitItem()
@@ -232,7 +232,7 @@ class RecipesViewModelsTest {
         val importStore = PendingRecipeImportStore()
         val settings = FakeAppSettingsRepository(AppSettings(defaultServings = 3))
 
-        val viewModel = RecipesViewModel(repository, mockk(), importStore, settings, mockk(), IncomingRecipeContent(), mockk(), mockk(relaxed = true))
+        val viewModel = RecipesViewModel(repository, mockk(), importStore, settings, mockk(), IncomingRecipeContent(), mockk(), mockk(relaxed = true), mockk(relaxed = true))
         viewModel.uiState.test {
             awaitItem()
             viewModel.onOpenTextImport()

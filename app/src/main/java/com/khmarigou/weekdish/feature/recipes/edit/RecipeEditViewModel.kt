@@ -4,10 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.khmarigou.weekdish.core.units.IngredientParser
 import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
-import com.khmarigou.weekdish.domain.model.Ingredient
+import com.khmarigou.weekdish.domain.model.ImportedRecipeDraft
 import com.khmarigou.weekdish.domain.model.Recipe
-import com.khmarigou.weekdish.domain.model.RecipeIngredient
-import com.khmarigou.weekdish.domain.model.RecipeStep
+import com.khmarigou.weekdish.domain.recipeimport.toRecipe
 import com.khmarigou.weekdish.domain.repository.RecipeImageStore
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
 import com.khmarigou.weekdish.domain.repository.TagChange
@@ -282,42 +281,16 @@ class RecipeEditViewModel(
         _uiState.update { it.copy(showSaveError = false) }
     }
 
-    private fun buildRecipe(state: RecipeEditUiState): Recipe {
-        val domainIngredients = IngredientParser.parseLines(state.ingredientsText).map { parsed ->
-            RecipeIngredient(
-                ingredient = Ingredient(
-                    name = parsed.name,
-                    defaultUnit = parsed.unit
-                ),
-                quantity = parsed.quantity,
-                unit = parsed.unit,
-                note = parsed.note
-            )
-        }
-
-        val domainSteps = state.stepsText.lineSequence()
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .mapIndexed { index, instruction ->
-                RecipeStep(
-                    position = index + 1,
-                    instruction = instruction
-                )
-            }
-            .toList()
-
-        return Recipe(
-            id = recipeId,
-            title = state.title.trim(),
-            description = state.description.trim(),
-            baseServings = state.baseServings.coerceAtLeast(1),
-            prepTimeMinutes = state.prepTimeText.toIntOrNull() ?: 0,
-            cookTimeMinutes = state.cookTimeText.toIntOrNull() ?: 0,
-            tags = state.selectedTags,
-            ingredients = domainIngredients,
-            steps = domainSteps,
-            imageUri = state.imageUri,
-            sourceUrl = existingSourceUrl
-        )
-    }
+    private fun buildRecipe(state: RecipeEditUiState): Recipe = ImportedRecipeDraft(
+        title = state.title,
+        description = state.description,
+        baseServings = state.baseServings,
+        prepTimeMinutes = state.prepTimeText.toIntOrNull() ?: 0,
+        cookTimeMinutes = state.cookTimeText.toIntOrNull() ?: 0,
+        rawIngredientLines = state.ingredientsText.lines(),
+        steps = state.stepsText.lines(),
+        imageUri = state.imageUri,
+        sourceUrl = existingSourceUrl,
+        tags = state.selectedTags
+    ).toRecipe(id = recipeId)
 }

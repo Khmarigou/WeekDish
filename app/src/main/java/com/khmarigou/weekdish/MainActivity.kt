@@ -82,6 +82,15 @@ class MainActivity : AppCompatActivity() {
                     else -> null
                 }
             }
+            Intent.ACTION_SEND_MULTIPLE -> {
+                val streams = IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                    .orEmpty().map { it.toString() }
+                when (streams.size) {
+                    0 -> null
+                    1 -> IncomingRecipe.File(streams.single())
+                    else -> IncomingRecipe.Files(streams)
+                }
+            }
             else -> null
         }
         if (content != null) incomingRecipeContent.offer(content)

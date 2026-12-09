@@ -4,6 +4,9 @@ import com.khmarigou.weekdish.domain.model.ImportFailureReason
 import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.model.RecipeViewMode
 
+/** [imported] recipes saved from the received files, [unreadable] files that held no recipe. */
+data class FilesImportSummary(val imported: Int, val unreadable: Int)
+
 data class RecipesUiState(
     val isLoading: Boolean = false,
     val recipes: List<Recipe> = emptyList(),
@@ -34,7 +37,9 @@ data class RecipesUiState(
     val isPreparingSelectionShare: Boolean = false,
     /** `.weekdish` files of the selected recipes, ready to hand to the share sheet once. */
     val selectionShareUris: List<String>? = null,
-    val showSelectionShareError: Boolean = false
+    val showSelectionShareError: Boolean = false,
+    /** Outcome of several files received at once, reported once. */
+    val filesImportSummary: FilesImportSummary? = null
 ) {
     val isSelectionMode: Boolean get() = selectedRecipeIds.isNotEmpty()
 }

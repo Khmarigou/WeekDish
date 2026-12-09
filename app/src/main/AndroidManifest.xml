@@ -25,11 +25,12 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Recipe files sent by another WeekDish user. Messaging apps and file managers rarely keep
-                 the custom type, so generic binary files are accepted too and checked on import. -->
+            <!-- Recipe files sent by another WeekDish user, one or several at once. Messaging apps and file
+                 managers rarely keep the custom type, so generic binary files are accepted too and checked on import. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
 
                 <category android:name="android.intent.category.DEFAULT" />
 

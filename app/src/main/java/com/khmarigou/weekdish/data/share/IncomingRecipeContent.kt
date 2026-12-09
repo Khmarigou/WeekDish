@@ -8,6 +8,9 @@ import kotlinx.coroutines.flow.asStateFlow
 sealed interface IncomingRecipe {
     data class File(val uri: String) : IncomingRecipe
 
+    /** Several files shared at once, saved without a preview. */
+    data class Files(val uris: List<String>) : IncomingRecipe
+
     /** [subject] is the title some apps send along with the text, such as a note title. */
     data class Text(val text: String, val subject: String? = null) : IncomingRecipe
 }

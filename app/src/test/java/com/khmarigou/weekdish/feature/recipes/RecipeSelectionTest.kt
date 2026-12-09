@@ -2,6 +2,7 @@ package com.khmarigou.weekdish.feature.recipes
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -79,7 +80,7 @@ class RecipeSelectionTest {
         sharing: RecipeSharing = mockk()
     ) = RecipesViewModel(
         repository, mockk(), PendingRecipeImportStore(), FakeAppSettingsRepository(), sharing,
-        IncomingRecipeContent(), mockk(), imageStore
+        IncomingRecipeContent(), mockk(), imageStore, mockk(relaxed = true)
     )
 
     private fun repository(recipes: MutableStateFlow<List<Recipe>> = MutableStateFlow(sample)) =
@@ -236,8 +237,8 @@ class RecipeSelectionTest {
         var confirmed = false
         var shared = false
         composeRule.setContent {
-            var selected by mutableStateOf(emptySet<Long>())
-            var confirm by mutableStateOf(false)
+            var selected by remember { mutableStateOf(emptySet<Long>()) }
+            var confirm by remember { mutableStateOf(false) }
             WeekDishTheme {
                 RecipesScreenContent(
                     uiState = RecipesUiState(
