@@ -12,6 +12,9 @@ interface RecipeSharing {
     /** Writes [recipe] and its photo into a `.weekdish` file; returns a uri other apps can read. */
     suspend fun createShareFile(recipe: Recipe): String
 
+    /** Writes one `.weekdish` file per recipe, to send together; returns their uris in the same order. */
+    suspend fun createShareFiles(recipes: List<Recipe>): List<String>
+
     /** Reads a `.weekdish` file; its photo is copied into the app storage. */
     @Throws(InvalidSharedRecipeException::class)
     suspend fun readShareFile(uri: String): ImportedRecipeDraft

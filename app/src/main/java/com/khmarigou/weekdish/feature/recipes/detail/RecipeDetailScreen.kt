@@ -18,23 +18,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Fullscreen
-import androidx.compose.material.icons.outlined.PictureAsPdf
-import androidx.compose.material.icons.outlined.Print
-import androidx.compose.material.icons.outlined.RestaurantMenu
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -79,6 +71,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.print.PdfPrintAdapter
 import com.khmarigou.weekdish.core.print.RecipePlainText
+import com.khmarigou.weekdish.feature.recipes.RecipeShareMenuButton
+import com.khmarigou.weekdish.feature.recipes.ShareFormat
 import com.khmarigou.weekdish.core.ui.ContentWidth
 import com.khmarigou.weekdish.core.ui.centeredMaxWidth
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
@@ -260,7 +254,12 @@ fun RecipeDetailContent(
                 },
                 actions = {
                     if (recipe != null) {
-                        ShareMenuButton(enabled = !isPreparingShare, onShareClick = onShareClick)
+                        RecipeShareMenuButton(
+                            enabled = true,
+                            contentDescription = stringResource(R.string.recipe_detail_share_cd),
+                            onShareClick = onShareClick,
+                            isPreparing = isPreparingShare
+                        )
                         IconButton(onClick = onEditClick) {
                             Icon(
                                 imageVector = Icons.Outlined.Edit,
@@ -603,69 +602,6 @@ private fun RecipeHeader(recipeId: Long, recipe: Recipe?) {
 }
 
 private const val TEXT_MIME_TYPE = "text/plain"
-
-/** Share opens a choice: a file for another WeekDish, a PDF to send or save, plain text, or printing. */
-@Composable
-private fun ShareMenuButton(
-    enabled: Boolean,
-    onShareClick: (ShareFormat) -> Unit
-) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }, enabled = enabled) {
-            Icon(
-                imageVector = Icons.Outlined.Share,
-                contentDescription = stringResource(R.string.recipe_detail_share_cd)
-            )
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            shape = RoundedCornerShape(22.dp)
-        ) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.recipe_share_menu_weekdish_file)) },
-                leadingIcon = { Icon(imageVector = Icons.Outlined.RestaurantMenu, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    onShareClick(ShareFormat.WEEKDISH_FILE)
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.recipe_share_menu_pdf)) },
-                leadingIcon = { Icon(imageVector = Icons.Outlined.PictureAsPdf, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    onShareClick(ShareFormat.PDF)
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.recipe_share_menu_text)) },
-                leadingIcon = { Icon(imageVector = Icons.AutoMirrored.Outlined.Notes, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    onShareClick(ShareFormat.TEXT)
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.recipe_share_menu_save_pdf)) },
-                leadingIcon = { Icon(imageVector = Icons.Outlined.FileDownload, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    onShareClick(ShareFormat.SAVE_PDF)
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.recipe_share_menu_print)) },
-                leadingIcon = { Icon(imageVector = Icons.Outlined.Print, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    onShareClick(ShareFormat.PRINT)
-                }
-            )
-        }
-    }
-}
 
 @Preview(showBackground = true)
 @Composable

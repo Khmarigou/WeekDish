@@ -92,4 +92,16 @@ class RoomRecipeRepository(
     override suspend fun deleteRecipe(recipeId: Long) {
         recipeDao.deleteRecipeById(recipeId)
     }
+
+    override suspend fun deleteRecipes(recipeIds: Collection<Long>) {
+        if (recipeIds.isEmpty()) return
+        // Chunked to stay under SQLite's limit on query parameters on older devices.
+        database.withTransaction {
+            recipeIds.distinct().chunked(MAX_QUERY_PARAMETERS).forEach { recipeDao.deleteRecipesByIds(it) }
+        }
+    }
+
+    private companion object {
+        const val MAX_QUERY_PARAMETERS = 900
+    }
 }

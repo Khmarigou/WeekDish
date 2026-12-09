@@ -9,4 +9,7 @@ interface RecipeRepository {
     fun observeRecipe(recipeId: Long): Flow<Recipe?>
     suspend fun saveRecipe(recipe: Recipe): Long
     suspend fun deleteRecipe(recipeId: Long)
+
+    /** Deletes all [recipeIds] at once: either every recipe goes, or none does. */
+    suspend fun deleteRecipes(recipeIds: Collection<Long>)
 }

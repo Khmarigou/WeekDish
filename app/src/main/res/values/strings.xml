@@ -15,6 +15,52 @@
         <item quantity="one">Rechercher parmi %d recette</item>
         <item quantity="other">Rechercher parmi %d recettes</item>
     </plurals>
+    <plurals name="recipes_selection_count">
+        <item quantity="one">%d sélectionnée</item>
+        <item quantity="many">%d sélectionnées</item>
+        <item quantity="other">%d sélectionnées</item>
+    </plurals>
+    <string name="recipes_selection_close_cd">Quitter la sélection</string>
+    <string name="recipes_selection_select_all_cd">Tout sélectionner</string>
+    <string name="recipes_selection_delete_cd">Supprimer la sélection</string>
+    <string name="recipes_selection_long_click_label">Sélectionner</string>
+    <plurals name="recipes_selection_delete_title">
+        <item quantity="one">Supprimer %d recette ?</item>
+        <item quantity="many">Supprimer %d recettes ?</item>
+        <item quantity="other">Supprimer %d recettes ?</item>
+    </plurals>
+    <string name="recipes_selection_delete_message">Elles seront définitivement supprimées et retirées du planning.</string>
+    <plurals name="recipes_selection_deleted">
+        <item quantity="one">%d recette supprimée</item>
+        <item quantity="many">%d recettes supprimées</item>
+        <item quantity="other">%d recettes supprimées</item>
+    </plurals>
+    <string name="recipes_selection_share_cd">Partager la sélection</string>
+    <plurals name="recipes_selection_share_chooser">
+        <item quantity="one">Partager %d recette</item>
+        <item quantity="many">Partager %d recettes</item>
+        <item quantity="other">Partager %d recettes</item>
+    </plurals>
+    <string name="recipes_selection_share_error">Impossible de préparer le partage des recettes</string>
+    <string name="recipes_selection_print_error">Impossible de préparer l’impression des recettes.</string>
+    <string name="recipes_selection_save_pdf_error">Impossible d’enregistrer le PDF des recettes.</string>
+    <plurals name="recipes_pdf_title">
+        <item quantity="one">WeekDish - %d recette</item>
+        <item quantity="many">WeekDish - %d recettes</item>
+        <item quantity="other">WeekDish - %d recettes</item>
+    </plurals>
+    <plurals name="recipes_import_files_imported">
+        <item quantity="one">%d recette importée</item>
+        <item quantity="many">%d recettes importées</item>
+        <item quantity="other">%d recettes importées</item>
+    </plurals>
+    <plurals name="recipes_import_files_unreadable">
+        <item quantity="one">%d fichier illisible</item>
+        <item quantity="many">%d fichiers illisibles</item>
+        <item quantity="other">%d fichiers illisibles</item>
+    </plurals>
+    <string name="recipes_import_files_summary">%1$s, %2$s</string>
+    <string name="recipes_selection_delete_error">Impossible de supprimer les recettes</string>
     <string name="recipes_clear_search">Effacer la recherche</string>
     <string name="recipes_add_cd">Ajouter une recette</string>
     <string name="recipes_add_manual">Nouvelle recette</string>

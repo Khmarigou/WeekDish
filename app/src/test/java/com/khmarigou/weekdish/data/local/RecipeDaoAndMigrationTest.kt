@@ -195,4 +195,28 @@ class RecipeDaoAndMigrationTest {
         repository.deleteRecipe(id)
         assertNull(repository.observeRecipe(id).first())
     }
+
+    @Test
+    fun `deleting several recipes removes only those, with their children`() = runTest {
+        val ids = listOf("Crêpes", "Gaufres", "Tarte").map { title ->
+            repository.saveRecipe(
+                Recipe(
+                    title = title,
+                    tags = listOf("Dessert"),
+                    ingredients = listOf(
+                        RecipeIngredient(ingredient = Ingredient(name = "farine"), quantity = 250.0, unit = MeasurementUnit.GRAM)
+                    ),
+                    steps = listOf(RecipeStep(position = 1, instruction = "Mélanger"))
+                )
+            )
+        }
+
+        repository.deleteRecipes(listOf(ids[0], ids[2], ids[0]))
+
+        assertEquals(listOf("Gaufres"), repository.observeRecipes().first().map { it.title })
+        val kept = requireNotNull(repository.observeRecipe(ids[1]).first())
+        assertEquals(1, kept.ingredients.size)
+        assertEquals(1, kept.steps.size)
+        assertEquals(listOf("Dessert"), repository.observeAllTags().first())
+    }
 }

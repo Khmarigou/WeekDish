@@ -13,6 +13,45 @@
         <item quantity="one">Search %d recipe</item>
         <item quantity="other">Search %d recipes</item>
     </plurals>
+    <plurals name="recipes_selection_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <string name="recipes_selection_close_cd">Exit selection</string>
+    <string name="recipes_selection_select_all_cd">Select all</string>
+    <string name="recipes_selection_delete_cd">Delete selection</string>
+    <string name="recipes_selection_long_click_label">Select</string>
+    <plurals name="recipes_selection_delete_title">
+        <item quantity="one">Delete %d recipe?</item>
+        <item quantity="other">Delete %d recipes?</item>
+    </plurals>
+    <string name="recipes_selection_delete_message">They will be permanently deleted and removed from the meal plan.</string>
+    <plurals name="recipes_selection_deleted">
+        <item quantity="one">%d recipe deleted</item>
+        <item quantity="other">%d recipes deleted</item>
+    </plurals>
+    <string name="recipes_selection_share_cd">Share selection</string>
+    <plurals name="recipes_selection_share_chooser">
+        <item quantity="one">Share %d recipe</item>
+        <item quantity="other">Share %d recipes</item>
+    </plurals>
+    <string name="recipes_selection_share_error">Couldn’t prepare the recipes for sharing</string>
+    <string name="recipes_selection_print_error">Couldn’t prepare the recipes for printing.</string>
+    <string name="recipes_selection_save_pdf_error">Couldn’t save the recipes PDF.</string>
+    <plurals name="recipes_pdf_title">
+        <item quantity="one">WeekDish - %d recipe</item>
+        <item quantity="other">WeekDish - %d recipes</item>
+    </plurals>
+    <plurals name="recipes_import_files_imported">
+        <item quantity="one">%d recipe imported</item>
+        <item quantity="other">%d recipes imported</item>
+    </plurals>
+    <plurals name="recipes_import_files_unreadable">
+        <item quantity="one">%d unreadable file</item>
+        <item quantity="other">%d unreadable files</item>
+    </plurals>
+    <string name="recipes_import_files_summary">%1$s, %2$s</string>
+    <string name="recipes_selection_delete_error">The recipes could not be deleted</string>
     <string name="recipes_clear_search">Clear search</string>
     <string name="recipes_add_cd">Add a recipe</string>
     <string name="recipes_add_manual">New recipe</string>

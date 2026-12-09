@@ -104,6 +104,19 @@ class FileRecipeSharingTest {
     }
 
     @Test
+    fun `several recipes get one readable file each, with distinct names`() = runTest {
+        val files = sharing.writeShareFiles(
+            listOf(Recipe(title = "Crêpes"), Recipe(title = "Gratin"), Recipe(title = "crêpes", tags = listOf("Brunch")))
+        )
+
+        assertEquals(listOf("Crêpes.weekdish", "Gratin.weekdish", "crêpes (2).weekdish"), files.map { it.name })
+        assertEquals(3, requireNotNull(File(context.cacheDir, "shared").listFiles()).size)
+        val drafts = files.map { sharing.readShareFile(Uri.fromFile(it).toString()) }
+        assertEquals(listOf("Crêpes", "Gratin", "crêpes"), drafts.map { it.title })
+        assertEquals(listOf("Brunch"), drafts[2].tags)
+    }
+
+    @Test
     fun `a web image travels as a link`() = runTest {
         sharing.writeShareFile(Recipe(title = "Gratin", imageUri = "https://example.com/gratin.jpg"))
 
