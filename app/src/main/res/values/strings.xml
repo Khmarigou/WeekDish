@@ -15,6 +15,27 @@
         <item quantity="one">Rechercher parmi %d recette</item>
         <item quantity="other">Rechercher parmi %d recettes</item>
     </plurals>
+    <plurals name="recipes_selection_count">
+        <item quantity="one">%d sélectionnée</item>
+        <item quantity="many">%d sélectionnées</item>
+        <item quantity="other">%d sélectionnées</item>
+    </plurals>
+    <string name="recipes_selection_close_cd">Quitter la sélection</string>
+    <string name="recipes_selection_select_all_cd">Tout sélectionner</string>
+    <string name="recipes_selection_delete_cd">Supprimer la sélection</string>
+    <string name="recipes_selection_long_click_label">Sélectionner</string>
+    <plurals name="recipes_selection_delete_title">
+        <item quantity="one">Supprimer %d recette ?</item>
+        <item quantity="many">Supprimer %d recettes ?</item>
+        <item quantity="other">Supprimer %d recettes ?</item>
+    </plurals>
+    <string name="recipes_selection_delete_message">Elles seront définitivement supprimées et retirées du planning.</string>
+    <plurals name="recipes_selection_deleted">
+        <item quantity="one">%d recette supprimée</item>
+        <item quantity="many">%d recettes supprimées</item>
+        <item quantity="other">%d recettes supprimées</item>
+    </plurals>
+    <string name="recipes_selection_delete_error">Impossible de supprimer les recettes</string>
     <string name="recipes_clear_search">Effacer la recherche</string>
     <string name="recipes_add_cd">Ajouter une recette</string>
     <string name="recipes_add_manual">Nouvelle recette</string>

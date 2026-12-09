@@ -73,7 +73,7 @@ class RecipeShareViewModelsTest {
         textFiles: TextFileReader = mockk { coEvery { readText(any()) } returns null },
         importer: WebRecipeImporter = mockk(),
         screenResumed: Boolean = true
-    ) = RecipesViewModel(recipeRepository, importer, importStore, FakeAppSettingsRepository(), sharing, incoming, textFiles)
+    ) = RecipesViewModel(recipeRepository, importer, importStore, FakeAppSettingsRepository(), sharing, incoming, textFiles, mockk(relaxed = true))
         .apply { if (screenResumed) onScreenResumed() }
 
     @Test

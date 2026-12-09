@@ -14,6 +14,7 @@ import com.khmarigou.weekdish.domain.model.RecipeViewMode
 import com.khmarigou.weekdish.domain.recipeimport.RecipeLinks
 import com.khmarigou.weekdish.domain.recipeimport.RecipeTextReader
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
+import com.khmarigou.weekdish.domain.repository.RecipeImageStore
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
 import com.khmarigou.weekdish.domain.repository.TextFileReader
 import com.khmarigou.weekdish.domain.repository.WebRecipeImporter
@@ -36,7 +37,8 @@ class RecipesViewModel(
     private val settingsRepository: AppSettingsRepository,
     private val recipeSharing: RecipeSharing,
     private val incomingRecipeContent: IncomingRecipeContent,
-    private val textFileReader: TextFileReader
+    private val textFileReader: TextFileReader,
+    private val imageStore: RecipeImageStore
 ) : ViewModel() {
 
     private data class ImportDialogState(
@@ -53,18 +55,26 @@ class RecipesViewModel(
         val textNotRecognized: Boolean = false
     )
 
+    private data class SelectionState(
+        val ids: Set<Long> = emptySet(),
+        val confirmDelete: Boolean = false,
+        val deleted: Set<Long>? = null,
+        val deleteError: Boolean = false
+    )
+
     private val textReader = RecipeTextReader(recipeRepository, settingsRepository)
     private val searchQuery = MutableStateFlow("")
     private val selectedTag = MutableStateFlow<String?>(null)
     private val importState = MutableStateFlow(ImportDialogState())
+    private val selection = MutableStateFlow(SelectionState())
 
     val uiState: StateFlow<RecipesUiState> = combine(
         recipeRepository.observeRecipes(),
         recipeRepository.observeAllTags(),
         searchQuery,
         selectedTag,
-        combine(importState, settingsRepository.observeSettings().map { it.recipeViewMode }, ::Pair)
-    ) { allRecipes, tags, query, chosenTag, (import, viewMode) ->
+        combine(importState, settingsRepository.observeSettings().map { it.recipeViewMode }, selection, ::Triple)
+    ) { allRecipes, tags, query, chosenTag, (import, viewMode, picked) ->
         // A tag deleted, renamed or no longer used has no filter chip left: show every recipe again.
         val activeTag = chosenTag?.takeIf { TagList.contains(tags, it) }
         val normalizedQuery = query.trim().lowercase()
@@ -78,6 +88,10 @@ class RecipesViewModel(
                     it.ingredient.name.lowercase().contains(normalizedQuery)
                 }
         }
+
+        // A selected recipe deleted elsewhere (or hidden) simply leaves the selection.
+        val visibleIds = filtered.mapTo(HashSet()) { it.id }
+        val selectedIds = picked.ids.filterTo(LinkedHashSet()) { it in visibleIds }
 
         RecipesUiState(
             recipes = filtered,
@@ -97,7 +111,11 @@ class RecipesViewModel(
             showTextImportDialog = import.showTextDialog,
             importText = import.text,
             isAnalyzingText = import.isAnalyzingText,
-            textImportNotRecognized = import.textNotRecognized
+            textImportNotRecognized = import.textNotRecognized,
+            selectedRecipeIds = selectedIds,
+            showDeleteSelectionDialog = picked.confirmDelete && selectedIds.isNotEmpty(),
+            deletedRecipeIds = picked.deleted,
+            showDeleteSelectionError = picked.deleteError
         )
     }.stateIn(
         scope = viewModelScope,
@@ -267,5 +285,66 @@ class RecipesViewModel(
 
     fun onImportPreviewNavigated() {
         importState.update { it.copy(readyToPreview = false) }
+    }
+
+    /** A long press starts the selection, or adds to it, like in a photo gallery. */
+    fun onRecipeLongClick(recipeId: Long) {
+        // Ids left from an ended selection (recipe hidden or deleted since) must not come back.
+        val shownIds = uiState.value.recipes.mapTo(HashSet()) { it.id }
+        val startsSelection = selection.value.ids.none { it in shownIds }
+        selection.update { it.copy(ids = if (startsSelection) setOf(recipeId) else it.ids + recipeId) }
+    }
+
+    /** A tap while selecting checks or unchecks the recipe; unchecking the last one ends the selection. */
+    fun onToggleRecipeSelection(recipeId: Long) {
+        selection.update { it.copy(ids = if (recipeId in it.ids) it.ids - recipeId else it.ids + recipeId) }
+    }
+
+    /** Selects the recipes on screen, so the tag filter and the search still apply. */
+    fun onSelectAllRecipes() {
+        val shown = uiState.value.recipes.mapTo(LinkedHashSet()) { it.id }
+        selection.update { it.copy(ids = shown) }
+    }
+
+    fun onClearSelection() {
+        selection.update { it.copy(ids = emptySet(), confirmDelete = false) }
+    }
+
+    fun onRequestDeleteSelection() {
+        selection.update { it.copy(confirmDelete = it.ids.isNotEmpty()) }
+    }
+
+    fun onDismissDeleteSelection() {
+        selection.update { it.copy(confirmDelete = false) }
+    }
+
+    fun onConfirmDeleteSelection() {
+        val picked = selection.value.ids
+        val recipes = uiState.value.recipes.filter { it.id in picked }
+        if (recipes.isEmpty()) return
+        val ids = recipes.mapTo(LinkedHashSet()) { it.id }
+        val imageUris = recipes.map { it.imageUri }
+        selection.update { it.copy(confirmDelete = false) }
+        viewModelScope.launch {
+            try {
+                recipeRepository.deleteRecipes(ids)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                selection.update { it.copy(deleteError = true) }
+                return@launch
+            }
+            // Photos only go once their recipes are gone, as for a single deletion.
+            imageUris.forEach(imageStore::deleteIfOwned)
+            selection.value = SelectionState(deleted = ids)
+        }
+    }
+
+    fun onDeletedRecipesShown() {
+        selection.update { it.copy(deleted = null) }
+    }
+
+    fun onDeleteSelectionErrorShown() {
+        selection.update { it.copy(deleteError = false) }
     }
 }

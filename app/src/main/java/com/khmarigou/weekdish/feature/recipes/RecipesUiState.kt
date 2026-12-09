@@ -24,5 +24,13 @@ data class RecipesUiState(
     val showTextImportDialog: Boolean = false,
     val importText: String = "",
     val isAnalyzingText: Boolean = false,
-    val textImportNotRecognized: Boolean = false
-)
+    val textImportNotRecognized: Boolean = false,
+    /** Recipes picked with a long press, among those shown; not empty means the list is in selection mode. */
+    val selectedRecipeIds: Set<Long> = emptySet(),
+    val showDeleteSelectionDialog: Boolean = false,
+    /** Recipes just deleted from the selection, reported once to the screen. */
+    val deletedRecipeIds: Set<Long>? = null,
+    val showDeleteSelectionError: Boolean = false
+) {
+    val isSelectionMode: Boolean get() = selectedRecipeIds.isNotEmpty()
+}

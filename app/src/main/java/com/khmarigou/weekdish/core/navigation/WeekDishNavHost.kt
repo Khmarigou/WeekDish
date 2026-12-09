@@ -271,7 +271,10 @@ fun WeekDishNavHost(
                                     onSettingsClick = { navController.navigate(SettingsRoute) },
                                     onWebSearch = { query -> navController.navigate(RecipeWebSearchRoute(query)) },
                                     selectedRecipeId = selectedRecipeId.takeIf { isTwoPane },
-                                    showSettingsBadge = showSettingsBadge
+                                    showSettingsBadge = showSettingsBadge,
+                                    onRecipesDeleted = { ids ->
+                                        if (selectedRecipeId in ids) selectedRecipeId = null
+                                    }
                                 )
                             },
                             detailPane = { recipeId ->
