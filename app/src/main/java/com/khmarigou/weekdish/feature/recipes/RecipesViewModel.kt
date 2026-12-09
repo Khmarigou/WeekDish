@@ -16,6 +16,8 @@ import com.khmarigou.weekdish.domain.recipeimport.RecipeLinks
 import com.khmarigou.weekdish.domain.recipeimport.RecipeTextReader
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
 import com.khmarigou.weekdish.domain.repository.RecipeImageStore
+import com.khmarigou.weekdish.domain.repository.RecipePdfExporter
+import com.khmarigou.weekdish.domain.print.RecipePrintContent
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
 import com.khmarigou.weekdish.domain.repository.TagRepository
 import com.khmarigou.weekdish.domain.repository.TextFileReader
@@ -43,7 +45,8 @@ class RecipesViewModel(
     private val incomingRecipeContent: IncomingRecipeContent,
     private val textFileReader: TextFileReader,
     private val imageStore: RecipeImageStore,
-    private val tagRepository: TagRepository
+    private val tagRepository: TagRepository,
+    private val recipePdfExporter: RecipePdfExporter
 ) : ViewModel() {
 
     private data class ImportDialogState(
@@ -67,8 +70,9 @@ class RecipesViewModel(
         val deleted: Set<Long>? = null,
         val deleteError: Boolean = false,
         val isPreparingShare: Boolean = false,
-        val shareUris: List<String>? = null,
-        val shareError: Boolean = false
+        val share: SelectionShare? = null,
+        val shareError: ShareFormat? = null,
+        val pdfSaved: Boolean = false
     )
 
     private val textReader = RecipeTextReader(recipeRepository, settingsRepository)
@@ -127,8 +131,9 @@ class RecipesViewModel(
             deletedRecipeIds = picked.deleted,
             showDeleteSelectionError = picked.deleteError,
             isPreparingSelectionShare = picked.isPreparingShare,
-            selectionShareUris = picked.shareUris,
-            showSelectionShareError = picked.shareError
+            selectionShare = picked.share,
+            selectionShareError = picked.shareError,
+            showSelectionPdfSaved = picked.pdfSaved
         )
     }.stateIn(
         scope = viewModelScope,
@@ -414,34 +419,99 @@ class RecipesViewModel(
         }
     }
 
-    /** Writes one `.weekdish` file per selected recipe, in the order they are shown. */
-    fun onShareSelection() {
-        val current = selection.value
-        if (current.isPreparingShare) return
-        val recipes = uiState.value.recipes.filter { it.id in current.ids }
+    /** Selected recipes in the order they are shown. */
+    private fun selectedRecipes(): List<Recipe> {
+        val picked = selection.value.ids
+        return uiState.value.recipes.filter { it.id in picked }
+    }
+
+    /** Each selected recipe as printed, for its base servings. */
+    private fun selectedPrintContents(): List<RecipePrintContent> =
+        selectedRecipes().map { RecipePrintContent.from(it, it.baseServings) }
+
+    /**
+     * Prepares the selection as [format]: one `.weekdish` file per recipe, or one PDF holding them all.
+     * Saving needs a destination first (see [onSaveSelectionPdf]); text needs no file (see [selectionTextContents]).
+     */
+    fun onShareSelection(format: ShareFormat = ShareFormat.WEEKDISH_FILE) {
+        if (format == ShareFormat.SAVE_PDF || format == ShareFormat.TEXT) return
+        if (selection.value.isPreparingShare) return
+        val recipes = selectedRecipes()
         if (recipes.isEmpty()) return
-        selection.update { it.copy(isPreparingShare = true, shareError = false) }
+        selection.update { it.copy(isPreparingShare = true, shareError = null) }
         viewModelScope.launch {
             val uris = try {
-                recipeSharing.createShareFiles(recipes)
+                when (format) {
+                    ShareFormat.WEEKDISH_FILE -> recipeSharing.createShareFiles(recipes)
+                    ShareFormat.PDF, ShareFormat.PRINT, ShareFormat.SAVE_PDF, ShareFormat.TEXT -> listOf(
+                        recipePdfExporter.createRecipesPdf(recipes.map { RecipePrintContent.from(it, it.baseServings) })
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 null
             }
             selection.update {
-                it.copy(isPreparingShare = false, shareUris = uris, shareError = uris == null)
+                it.copy(
+                    isPreparingShare = false,
+                    share = uris?.let { files -> SelectionShare(format, files) },
+                    shareError = if (uris == null) format else null
+                )
             }
         }
     }
 
-    /** The files are handed to the share sheet: the selection is done, as in a photo gallery. */
+    /** What the text export holds, one entry per selected recipe; empty without selection. */
+    fun selectionTextContents(): List<RecipePrintContent> = selectedPrintContents()
+
+    /** Name offered by the save dialog for the selection's PDF; null without selection. */
+    fun selectionPdfFileName(): String? =
+        selectedPrintContents().takeIf { it.isNotEmpty() }?.let(recipePdfExporter::fileNameFor)
+
+    /** [destinationUri] is the document the user created in the save dialog; once saved, the selection is done. */
+    fun onSaveSelectionPdf(destinationUri: String) {
+        if (selection.value.isPreparingShare) return
+        val contents = selectedPrintContents()
+        if (contents.isEmpty()) return
+        selection.update { it.copy(isPreparingShare = true, shareError = null) }
+        viewModelScope.launch {
+            try {
+                recipePdfExporter.saveRecipesPdf(contents, destinationUri)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                selection.update { it.copy(isPreparingShare = false, shareError = ShareFormat.SAVE_PDF) }
+                return@launch
+            }
+            selection.value = SelectionState(pdfSaved = true)
+        }
+    }
+
+    /**
+     * The prepared files were handed over. The print screen ends the selection; the share sheet keeps it
+     * until an app is picked in it (see [onShareTargetChosen]), so closing the sheet changes nothing.
+     */
     fun onSelectionShareLaunched() {
-        selection.value = SelectionState()
+        val launched = selection.value.share ?: return
+        if (launched.format == ShareFormat.PRINT) {
+            selection.value = SelectionState()
+        } else {
+            selection.update { it.copy(share = null) }
+        }
+    }
+
+    /** An app was picked in the share sheet: the selection is done, as in a photo gallery. */
+    fun onShareTargetChosen() {
+        selection.update { SelectionState(deleted = it.deleted, pdfSaved = it.pdfSaved) }
     }
 
     fun onSelectionShareErrorShown() {
-        selection.update { it.copy(shareError = false) }
+        selection.update { it.copy(shareError = null) }
+    }
+
+    fun onSelectionPdfSavedShown() {
+        selection.update { it.copy(pdfSaved = false) }
     }
 
     fun onDeletedRecipesShown() {

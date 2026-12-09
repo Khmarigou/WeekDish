@@ -15,6 +15,7 @@ import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.toBitmap
+import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.data.image.FileRecipeImageStore
 import com.khmarigou.weekdish.data.share.safeFileName
 import com.khmarigou.weekdish.domain.print.RecipePrintContent
@@ -26,20 +27,20 @@ import java.io.File
 import java.io.IOException
 import java.util.Locale
 
-/** Writes a recipe laid out by [RecipePageLayout] into an A4 PDF file. */
+/** Writes recipes laid out by [RecipePageLayout] into an A4 PDF file. */
 class AndroidRecipePdfExporter(
     private val context: Context,
     private val imageFiles: FileRecipeImageStore,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : RecipePdfExporter {
 
-    override suspend fun createPdf(content: RecipePrintContent): String {
-        val file = writePdf(content)
+    override suspend fun createRecipesPdf(contents: List<RecipePrintContent>): String {
+        val file = writePdf(contents)
         return FileProvider.getUriForFile(context, "${context.packageName}$AUTHORITY_SUFFIX", file).toString()
     }
 
-    override suspend fun savePdf(content: RecipePrintContent, destinationUri: String) {
-        val file = writePdf(content)
+    override suspend fun saveRecipesPdf(contents: List<RecipePrintContent>, destinationUri: String) {
+        val file = writePdf(contents)
         withContext(ioDispatcher) {
             val output = context.contentResolver.openOutputStream(destinationUri.toUri(), "wt")
                 ?: throw IOException("Cannot write $destinationUri")
@@ -49,18 +50,29 @@ class AndroidRecipePdfExporter(
 
     override fun fileNameFor(title: String): String = safeFileName(title, EXTENSION)
 
-    /** Writes the PDF in the cache and returns it. */
-    internal suspend fun writePdf(content: RecipePrintContent): File = withContext(ioDispatcher) {
+    override fun fileNameFor(contents: List<RecipePrintContent>): String = fileNameFor(
+        contents.singleOrNull()?.title
+            ?: localizedResources().getQuantityString(R.plurals.recipes_pdf_title, contents.size, contents.size)
+    )
+
+    /** Writes every recipe of [contents] in one PDF in the cache, each from a new page, and returns it. */
+    internal suspend fun writePdf(contents: List<RecipePrintContent>): File = withContext(ioDispatcher) {
+        require(contents.isNotEmpty()) { "No recipe to print" }
         // Only the last PDF is kept: the receiving app or the print service has read it by the next one.
         val dir = File(context.cacheDir, PDF_DIR).apply {
             deleteRecursively()
             mkdirs()
         }
-        val file = File(dir, fileNameFor(content.title))
+        val file = File(dir, fileNameFor(contents))
         val document = PdfDocument()
-        val photo = loadPhoto(content.imageUri)?.let(::fitForPrint)
+        val resources = localizedResources()
         try {
-            RecipePageLayout.draw(content, localizedResources(), photo, PdfPageTarget(document))
+            var pagesDrawn = 0
+            contents.forEach { content ->
+                // One photo in memory at a time, however many recipes are printed.
+                val photo = loadPhoto(content.imageUri)?.let(::fitForPrint)
+                pagesDrawn += RecipePageLayout.draw(content, resources, photo, PdfPageTarget(document, pagesDrawn))
+            }
             file.outputStream().use { document.writeTo(it) }
         } finally {
             document.close()
@@ -117,11 +129,15 @@ class AndroidRecipePdfExporter(
         return (result as? SuccessResult)?.image?.toBitmap()
     }
 
-    private class PdfPageTarget(private val document: PdfDocument) : RecipePageLayout.PageTarget {
+    /** [firstPage] pages already hold the previous recipes: this one goes on after them. */
+    private class PdfPageTarget(
+        private val document: PdfDocument,
+        private val firstPage: Int
+    ) : RecipePageLayout.PageTarget {
         private var page: PdfDocument.Page? = null
 
         override fun startPage(number: Int, width: Int, height: Int) =
-            document.startPage(PdfDocument.PageInfo.Builder(width, height, number).create())
+            document.startPage(PdfDocument.PageInfo.Builder(width, height, firstPage + number).create())
                 .also { page = it }
                 .canvas
 

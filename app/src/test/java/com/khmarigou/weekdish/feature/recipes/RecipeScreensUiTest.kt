@@ -26,7 +26,6 @@ import com.khmarigou.weekdish.domain.model.RecipeViewMode
 import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailContent
 import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailUiState
 import com.khmarigou.weekdish.feature.recipes.detail.ScaledIngredientUi
-import com.khmarigou.weekdish.feature.recipes.detail.ShareFormat
 import com.khmarigou.weekdish.feature.recipes.edit.RECIPE_PHOTO_TAG
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditContent
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditUiState

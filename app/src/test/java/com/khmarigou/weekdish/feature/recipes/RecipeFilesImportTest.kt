@@ -74,7 +74,7 @@ class RecipeFilesImportTest {
 
     private fun viewModel(incoming: IncomingRecipeContent = IncomingRecipeContent()) = RecipesViewModel(
         repository, mockk(), PendingRecipeImportStore(), FakeAppSettingsRepository(), sharing,
-        incoming, textFiles, imageStore, tags
+        incoming, textFiles, imageStore, tags, mockk(relaxed = true)
     )
 
     @Test

@@ -42,6 +42,13 @@
         <item quantity="other">Partager %d recettes</item>
     </plurals>
     <string name="recipes_selection_share_error">Impossible de préparer le partage des recettes</string>
+    <string name="recipes_selection_print_error">Impossible de préparer l’impression des recettes.</string>
+    <string name="recipes_selection_save_pdf_error">Impossible d’enregistrer le PDF des recettes.</string>
+    <plurals name="recipes_pdf_title">
+        <item quantity="one">WeekDish - %d recette</item>
+        <item quantity="many">WeekDish - %d recettes</item>
+        <item quantity="other">WeekDish - %d recettes</item>
+    </plurals>
     <plurals name="recipes_import_files_imported">
         <item quantity="one">%d recette importée</item>
         <item quantity="many">%d recettes importées</item>

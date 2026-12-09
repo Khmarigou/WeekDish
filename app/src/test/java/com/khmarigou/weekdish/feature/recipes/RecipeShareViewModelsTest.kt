@@ -17,7 +17,6 @@ import com.khmarigou.weekdish.domain.repository.RecipeRepository
 import com.khmarigou.weekdish.domain.repository.RecipePdfExporter
 import com.khmarigou.weekdish.domain.repository.RecipeSharing
 import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailViewModel
-import com.khmarigou.weekdish.feature.recipes.detail.ShareFormat
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditViewModel
 import com.khmarigou.weekdish.feature.settings.FakeAppSettingsRepository
 import io.mockk.coEvery
@@ -73,7 +72,7 @@ class RecipeShareViewModelsTest {
         textFiles: TextFileReader = mockk { coEvery { readText(any()) } returns null },
         importer: WebRecipeImporter = mockk(),
         screenResumed: Boolean = true
-    ) = RecipesViewModel(recipeRepository, importer, importStore, FakeAppSettingsRepository(), sharing, incoming, textFiles, mockk(relaxed = true), mockk(relaxed = true))
+    ) = RecipesViewModel(recipeRepository, importer, importStore, FakeAppSettingsRepository(), sharing, incoming, textFiles, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true))
         .apply { if (screenResumed) onScreenResumed() }
 
     @Test

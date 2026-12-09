@@ -5,6 +5,11 @@ import androidx.compose.foundation.background
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.platform.LocalResources
+import com.khmarigou.weekdish.core.print.PdfPrintAdapter
+import com.khmarigou.weekdish.core.print.RecipePlainText
+import com.khmarigou.weekdish.core.ui.rememberShareChooser
+import com.khmarigou.weekdish.domain.repository.RecipePdfExporter
 import androidx.activity.compose.BackHandler
 import androidx.core.net.toUri
 import com.khmarigou.weekdish.domain.repository.RecipeSharing
@@ -44,7 +49,6 @@ import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.SelectAll
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.ContentPaste
@@ -153,13 +157,40 @@ fun RecipesScreen(
     }
 
     val context = LocalContext.current
-    val shareChooserTitle = uiState.selectionShareUris?.let {
-        pluralStringResource(R.plurals.recipes_selection_share_chooser, it.size, it.size)
+    val resources = LocalResources.current
+    // The selection stays until an app is picked: closing the share sheet keeps it for another try.
+    val openShareSheet = rememberShareChooser(onTargetChosen = viewModel::onShareTargetChosen)
+    val savePdfLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(RecipePdfExporter.MIME_TYPE)
+    ) { destination ->
+        destination?.let { viewModel.onSaveSelectionPdf(it.toString()) }
     }
-    LaunchedEffect(uiState.selectionShareUris) {
-        val uris = uiState.selectionShareUris?.map { it.toUri() } ?: return@LaunchedEffect
+    LaunchedEffect(uiState.selectionShare) {
+        val ready = uiState.selectionShare ?: return@LaunchedEffect
+        val recipeCount = uiState.selectedRecipeIds.size
+        val title = resources.getQuantityString(R.plurals.recipes_selection_share_chooser, recipeCount, recipeCount)
         viewModel.onSelectionShareLaunched()
-        context.startActivity(Intent.createChooser(shareFilesIntent(uris), shareChooserTitle))
+        val uris = ready.fileUris.map { it.toUri() }
+        when (ready.format) {
+            ShareFormat.PRINT -> PdfPrintAdapter.print(context, ready.fileUris.first(), jobName = uris.first().lastPathSegment ?: title)
+            ShareFormat.PDF -> openShareSheet(shareFilesIntent(uris, RecipePdfExporter.MIME_TYPE), title)
+            else -> openShareSheet(shareFilesIntent(uris, RecipeSharing.MIME_TYPE), title)
+        }
+    }
+    val onShareSelection: (ShareFormat) -> Unit = { format ->
+        when (format) {
+            ShareFormat.SAVE_PDF -> viewModel.selectionPdfFileName()?.let(savePdfLauncher::launch)
+            ShareFormat.TEXT -> viewModel.selectionTextContents().takeIf { it.isNotEmpty() }?.let { contents ->
+                val title = resources.getQuantityString(R.plurals.recipes_selection_share_chooser, contents.size, contents.size)
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = TEXT_MIME_TYPE
+                    putExtra(Intent.EXTRA_SUBJECT, contents.singleOrNull()?.title ?: title)
+                    putExtra(Intent.EXTRA_TEXT, RecipePlainText.formatAll(contents, resources))
+                }
+                openShareSheet(send, title)
+            }
+            else -> viewModel.onShareSelection(format)
+        }
     }
 
     LaunchedEffect(uiState.navigateToImportedPreview) {
@@ -202,8 +233,9 @@ fun RecipesScreen(
             onRecipesDeleted(ids)
         },
         onDeleteSelectionErrorShown = viewModel::onDeleteSelectionErrorShown,
-        onShareSelection = viewModel::onShareSelection,
+        onShareSelection = onShareSelection,
         onSelectionShareErrorShown = viewModel::onSelectionShareErrorShown,
+        onSelectionPdfSavedShown = viewModel::onSelectionPdfSavedShown,
         onFilesImportSummaryShown = viewModel::onFilesImportSummaryShown,
         modifier = modifier
     )
@@ -242,8 +274,9 @@ fun RecipesScreenContent(
     onConfirmDeleteSelection: () -> Unit = {},
     onDeletedRecipesShown: (Set<Long>) -> Unit = {},
     onDeleteSelectionErrorShown: () -> Unit = {},
-    onShareSelection: () -> Unit = {},
+    onShareSelection: (ShareFormat) -> Unit = {},
     onSelectionShareErrorShown: () -> Unit = {},
+    onSelectionPdfSavedShown: () -> Unit = {},
     onFilesImportSummaryShown: () -> Unit = {}
 ) {
     var addMenuExpanded by remember { mutableStateOf(false) }
@@ -273,11 +306,25 @@ fun RecipesScreenContent(
             snackbarHostState.showSnackbar(deleteErrorText)
         }
     }
-    val shareErrorText = stringResource(R.string.recipes_selection_share_error)
-    LaunchedEffect(uiState.showSelectionShareError) {
-        if (uiState.showSelectionShareError) {
+    val shareError = uiState.selectionShareError
+    val shareErrorText = stringResource(
+        when (shareError) {
+            ShareFormat.PRINT -> R.string.recipes_selection_print_error
+            ShareFormat.SAVE_PDF -> R.string.recipes_selection_save_pdf_error
+            else -> R.string.recipes_selection_share_error
+        }
+    )
+    LaunchedEffect(shareError) {
+        if (shareError != null) {
             onSelectionShareErrorShown()
             snackbarHostState.showSnackbar(shareErrorText)
+        }
+    }
+    val pdfSavedText = stringResource(R.string.recipe_pdf_saved)
+    LaunchedEffect(uiState.showSelectionPdfSaved) {
+        if (uiState.showSelectionPdfSaved) {
+            onSelectionPdfSavedShown()
+            snackbarHostState.showSnackbar(pdfSavedText)
         }
     }
     val filesSummary = uiState.filesImportSummary
@@ -748,7 +795,7 @@ private fun SelectionBar(
     onClose: () -> Unit,
     onSelectAll: () -> Unit,
     isPreparingShare: Boolean,
-    onShare: () -> Unit,
+    onShare: (ShareFormat) -> Unit,
     onDelete: () -> Unit
 ) {
     Row(
@@ -778,16 +825,12 @@ private fun SelectionBar(
                 contentDescription = stringResource(R.string.recipes_selection_select_all_cd)
             )
         }
-        IconButton(onClick = onShare, enabled = !isPreparingShare) {
-            if (isPreparingShare) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-            } else {
-                Icon(
-                    imageVector = Icons.Outlined.Share,
-                    contentDescription = stringResource(R.string.recipes_selection_share_cd)
-                )
-            }
-        }
+        RecipeShareMenuButton(
+            enabled = true,
+            contentDescription = stringResource(R.string.recipes_selection_share_cd),
+            onShareClick = onShare,
+            isPreparing = isPreparingShare
+        )
         IconButton(onClick = onDelete) {
             Icon(
                 imageVector = Icons.Outlined.Delete,
@@ -830,8 +873,10 @@ private fun filesImportSummaryText(summary: FilesImportSummary): String {
     }
 }
 
-/** One `.weekdish` file goes as a plain share, several as a multiple one; both grant read access. */
-private fun shareFilesIntent(uris: List<Uri>): Intent {
+private const val TEXT_MIME_TYPE = "text/plain"
+
+/** One file goes as a plain share, several as a multiple one; both grant read access. */
+private fun shareFilesIntent(uris: List<Uri>, mimeType: String): Intent {
     val clip = ClipData.newRawUri(null, uris.first())
     uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
     val intent = if (uris.size == 1) {
@@ -840,7 +885,7 @@ private fun shareFilesIntent(uris: List<Uri>): Intent {
         Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
     }
     return intent.apply {
-        type = RecipeSharing.MIME_TYPE
+        type = mimeType
         clipData = clip
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }

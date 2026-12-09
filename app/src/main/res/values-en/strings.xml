@@ -36,6 +36,12 @@
         <item quantity="other">Share %d recipes</item>
     </plurals>
     <string name="recipes_selection_share_error">Couldn’t prepare the recipes for sharing</string>
+    <string name="recipes_selection_print_error">Couldn’t prepare the recipes for printing.</string>
+    <string name="recipes_selection_save_pdf_error">Couldn’t save the recipes PDF.</string>
+    <plurals name="recipes_pdf_title">
+        <item quantity="one">WeekDish - %d recipe</item>
+        <item quantity="other">WeekDish - %d recipes</item>
+    </plurals>
     <plurals name="recipes_import_files_imported">
         <item quantity="one">%d recipe imported</item>
         <item quantity="other">%d recipes imported</item>

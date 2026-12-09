@@ -57,6 +57,17 @@ class RecipePlainTextTest {
     }
 
     @Test
+    fun `several recipes follow one another, set apart by a line`() {
+        val single = content(ingredients = emptyList(), steps = emptyList())
+        val one = RecipePlainText.format(single, context.resources)
+
+        val text = RecipePlainText.formatAll(listOf(single, single), context.resources)
+
+        assertEquals("$one\n\n————————\n\n$one", text)
+        assertEquals(one, RecipePlainText.formatAll(listOf(single), context.resources))
+    }
+
+    @Test
     fun `zero times are left out`() {
         val text = RecipePlainText.format(content(prepTimeMinutes = 0, cookTimeMinutes = 0), context.resources)
 

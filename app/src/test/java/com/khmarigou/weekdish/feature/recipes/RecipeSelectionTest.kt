@@ -19,6 +19,8 @@ import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
 import com.khmarigou.weekdish.data.share.IncomingRecipeContent
 import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.repository.RecipeImageStore
+import com.khmarigou.weekdish.domain.repository.RecipePdfExporter
+import com.khmarigou.weekdish.domain.print.RecipePrintContent
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
 import com.khmarigou.weekdish.domain.repository.RecipeSharing
 import com.khmarigou.weekdish.feature.settings.FakeAppSettingsRepository
@@ -77,10 +79,11 @@ class RecipeSelectionTest {
     private fun viewModel(
         repository: RecipeRepository,
         imageStore: RecipeImageStore = mockk(relaxed = true),
-        sharing: RecipeSharing = mockk()
+        sharing: RecipeSharing = mockk(),
+        pdfExporter: RecipePdfExporter = mockk()
     ) = RecipesViewModel(
         repository, mockk(), PendingRecipeImportStore(), FakeAppSettingsRepository(), sharing,
-        IncomingRecipeContent(), mockk(), imageStore, mockk(relaxed = true)
+        IncomingRecipeContent(), mockk(), imageStore, mockk(relaxed = true), pdfExporter
     )
 
     private fun repository(recipes: MutableStateFlow<List<Recipe>> = MutableStateFlow(sample)) =
@@ -192,7 +195,7 @@ class RecipeSelectionTest {
     }
 
     @Test
-    fun `sharing the selection prepares one file per recipe in list order, then ends the selection`() = runTest {
+    fun `sharing files keeps the selection until an app is picked in the share sheet`() = runTest {
         val sharing = mockk<RecipeSharing>()
         coEvery { sharing.createShareFiles(any()) } returns listOf("content://a", "content://c")
         val vm = viewModel(repository(), sharing = sharing)
@@ -200,17 +203,79 @@ class RecipeSelectionTest {
         advanceUntilIdle()
         vm.onRecipeLongClick(3L)
         vm.onToggleRecipeSelection(1L)
-        vm.onShareSelection()
+        vm.onShareSelection(ShareFormat.WEEKDISH_FILE)
         advanceUntilIdle()
 
         coVerify { sharing.createShareFiles(listOf(sample[0], sample[2])) }
-        assertEquals(listOf("content://a", "content://c"), vm.uiState.value.selectionShareUris)
-        assertTrue(vm.uiState.value.isSelectionMode)
+        assertEquals(
+            SelectionShare(ShareFormat.WEEKDISH_FILE, listOf("content://a", "content://c")),
+            vm.uiState.value.selectionShare
+        )
 
+        // The sheet opens, then is closed without choosing: the recipes stay selected.
         vm.onSelectionShareLaunched()
         advanceUntilIdle()
-        assertNull(vm.uiState.value.selectionShareUris)
+        assertNull(vm.uiState.value.selectionShare)
+        assertEquals(setOf(1L, 3L), vm.uiState.value.selectedRecipeIds)
+
+        vm.onShareTargetChosen()
+        advanceUntilIdle()
         assertFalse(vm.uiState.value.isSelectionMode)
+    }
+
+    @Test
+    fun `sending or printing the selection puts every recipe in one PDF`() = runTest {
+        val printed = mutableListOf<List<RecipePrintContent>>()
+        val exporter = mockk<RecipePdfExporter> {
+            coEvery { createRecipesPdf(capture(printed)) } returns "content://pdf/WeekDish - 2 recettes.pdf"
+        }
+        val vm = viewModel(repository(), pdfExporter = exporter)
+        vm.uiState.launchIn(backgroundScope)
+        advanceUntilIdle()
+        vm.onRecipeLongClick(3L)
+        vm.onToggleRecipeSelection(1L)
+
+        vm.onShareSelection(ShareFormat.PDF)
+        advanceUntilIdle()
+        assertEquals(listOf("Tarte", "Crumble"), printed.single().map { it.title })
+        assertEquals(ShareFormat.PDF, vm.uiState.value.selectionShare?.format)
+        vm.onSelectionShareLaunched()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.isSelectionMode)
+
+        // The print screen is where the recipes go: the selection ends when it opens.
+        vm.onShareSelection(ShareFormat.PRINT)
+        advanceUntilIdle()
+        vm.onSelectionShareLaunched()
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.isSelectionMode)
+    }
+
+    @Test
+    fun `saving the selection PDF ends the selection only once saved`() = runTest {
+        val exporter = mockk<RecipePdfExporter> {
+            every { fileNameFor(any<List<RecipePrintContent>>()) } returns "WeekDish - 2 recettes.pdf"
+            coEvery { saveRecipesPdf(any(), any()) } throws java.io.IOException("no space") andThen Unit
+        }
+        val vm = viewModel(repository(), pdfExporter = exporter)
+        vm.uiState.launchIn(backgroundScope)
+        advanceUntilIdle()
+        vm.onRecipeLongClick(1L)
+        vm.onToggleRecipeSelection(2L)
+        assertEquals("WeekDish - 2 recettes.pdf", vm.selectionPdfFileName())
+        assertEquals(listOf("Tarte", "Riz cantonais"), vm.selectionTextContents().map { it.title })
+
+        vm.onSaveSelectionPdf("content://downloads/recettes.pdf")
+        advanceUntilIdle()
+        assertEquals(ShareFormat.SAVE_PDF, vm.uiState.value.selectionShareError)
+        assertEquals(setOf(1L, 2L), vm.uiState.value.selectedRecipeIds)
+
+        vm.onSelectionShareErrorShown()
+        vm.onSaveSelectionPdf("content://downloads/recettes.pdf")
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.showSelectionPdfSaved)
+        assertFalse(vm.uiState.value.isSelectionMode)
+        coVerify(exactly = 2) { exporter.saveRecipesPdf(match { it.size == 2 }, "content://downloads/recettes.pdf") }
     }
 
     @Test
@@ -221,13 +286,13 @@ class RecipeSelectionTest {
         vm.uiState.launchIn(backgroundScope)
         advanceUntilIdle()
         vm.onRecipeLongClick(2L)
-        vm.onShareSelection()
+        vm.onShareSelection(ShareFormat.WEEKDISH_FILE)
         advanceUntilIdle()
 
         val state = vm.uiState.value
-        assertTrue(state.showSelectionShareError)
+        assertEquals(ShareFormat.WEEKDISH_FILE, state.selectionShareError)
         assertFalse(state.isPreparingSelectionShare)
-        assertNull(state.selectionShareUris)
+        assertNull(state.selectionShare)
         assertEquals(setOf(2L), state.selectedRecipeIds)
     }
 
@@ -235,7 +300,7 @@ class RecipeSelectionTest {
     fun `the screen selects with a long press and toggles with taps instead of opening`() {
         var opened: Long? = null
         var confirmed = false
-        var shared = false
+        var shared: ShareFormat? = null
         composeRule.setContent {
             var selected by remember { mutableStateOf(emptySet<Long>()) }
             var confirm by remember { mutableStateOf(false) }
@@ -254,7 +319,7 @@ class RecipeSelectionTest {
                     onRecipeLongClick = { selected = selected + it },
                     onToggleRecipeSelection = { selected = if (it in selected) selected - it else selected + it },
                     onRequestDeleteSelection = { confirm = true },
-                    onShareSelection = { shared = true },
+                    onShareSelection = { shared = it },
                     onConfirmDeleteSelection = { confirmed = true }
                 )
             }
@@ -268,7 +333,9 @@ class RecipeSelectionTest {
         assertNull(opened)
 
         composeRule.onNodeWithContentDescription("Partager la sélection").performClick()
-        assertTrue(shared)
+        composeRule.onNodeWithText("Envoyer en PDF").assertIsDisplayed()
+        composeRule.onNodeWithText("Imprimer").performClick()
+        assertEquals(ShareFormat.PRINT, shared)
 
         composeRule.onNodeWithContentDescription("Supprimer la sélection").performClick()
         composeRule.onNodeWithText("Supprimer 2 recettes ?").assertIsDisplayed()

@@ -2,6 +2,7 @@ package com.khmarigou.weekdish.feature.recipes.detail
 
 import com.khmarigou.weekdish.core.units.MeasurementUnit
 import com.khmarigou.weekdish.domain.model.Recipe
+import com.khmarigou.weekdish.feature.recipes.ShareFormat
 
 data class ScaledIngredientUi(
     val name: String,
@@ -18,24 +19,6 @@ data class RecipeDetailUiState(
     val showDeleteDialog: Boolean = false,
     val isDeleted: Boolean = false
 )
-
-/** How a recipe leaves the app from the share menu. */
-enum class ShareFormat {
-    /** A `.weekdish` file another WeekDish can import. */
-    WEEKDISH_FILE,
-
-    /** A printable PDF, readable by anyone. */
-    PDF,
-
-    /** The same PDF, handed to the system print screen instead of another app. */
-    PRINT,
-
-    /** The same PDF, written where the user picked on the device. */
-    SAVE_PDF,
-
-    /** The PDF's text without the photo, sent as plain text rather than a file. */
-    TEXT
-}
 
 /** Preparing a recipe file to send; [fileUri] is set once it can be handed to the share sheet. */
 data class ShareState(

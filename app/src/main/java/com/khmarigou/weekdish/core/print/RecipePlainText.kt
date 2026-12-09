@@ -27,6 +27,12 @@ object RecipePlainText {
             )
         }
     }
+
+    /** Several recipes one after the other, set apart by a line, for one message. */
+    fun formatAll(contents: List<RecipePrintContent>, res: Resources): String =
+        contents.joinToString(separator = "\n\n$RECIPE_SEPARATOR\n\n") { format(it, res) }
+
+    private const val RECIPE_SEPARATOR = "————————"
 }
 
 internal const val BULLET = "•"

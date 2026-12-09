@@ -7,6 +7,9 @@ import com.khmarigou.weekdish.domain.model.RecipeViewMode
 /** [imported] recipes saved from the received files, [unreadable] files that held no recipe. */
 data class FilesImportSummary(val imported: Int, val unreadable: Int)
 
+/** The selected recipes as [format]: one `.weekdish` file each, or a single PDF holding them all. */
+data class SelectionShare(val format: ShareFormat, val fileUris: List<String>)
+
 data class RecipesUiState(
     val isLoading: Boolean = false,
     val recipes: List<Recipe> = emptyList(),
@@ -35,9 +38,11 @@ data class RecipesUiState(
     val deletedRecipeIds: Set<Long>? = null,
     val showDeleteSelectionError: Boolean = false,
     val isPreparingSelectionShare: Boolean = false,
-    /** `.weekdish` files of the selected recipes, ready to hand to the share sheet once. */
-    val selectionShareUris: List<String>? = null,
-    val showSelectionShareError: Boolean = false,
+    /** Files made from the selected recipes, ready to hand to the share sheet or the print screen once. */
+    val selectionShare: SelectionShare? = null,
+    /** What the selection failed to be shared as, reported once. */
+    val selectionShareError: ShareFormat? = null,
+    val showSelectionPdfSaved: Boolean = false,
     /** Outcome of several files received at once, reported once. */
     val filesImportSummary: FilesImportSummary? = null
 ) {
