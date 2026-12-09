@@ -35,6 +35,13 @@
         <item quantity="many">%d recettes supprimées</item>
         <item quantity="other">%d recettes supprimées</item>
     </plurals>
+    <string name="recipes_selection_share_cd">Partager la sélection</string>
+    <plurals name="recipes_selection_share_chooser">
+        <item quantity="one">Partager %d recette</item>
+        <item quantity="many">Partager %d recettes</item>
+        <item quantity="other">Partager %d recettes</item>
+    </plurals>
+    <string name="recipes_selection_share_error">Impossible de préparer le partage des recettes</string>
     <string name="recipes_selection_delete_error">Impossible de supprimer les recettes</string>
     <string name="recipes_clear_search">Effacer la recherche</string>
     <string name="recipes_add_cd">Ajouter une recette</string>

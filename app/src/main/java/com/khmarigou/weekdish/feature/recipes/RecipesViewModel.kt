@@ -59,7 +59,10 @@ class RecipesViewModel(
         val ids: Set<Long> = emptySet(),
         val confirmDelete: Boolean = false,
         val deleted: Set<Long>? = null,
-        val deleteError: Boolean = false
+        val deleteError: Boolean = false,
+        val isPreparingShare: Boolean = false,
+        val shareUris: List<String>? = null,
+        val shareError: Boolean = false
     )
 
     private val textReader = RecipeTextReader(recipeRepository, settingsRepository)
@@ -115,7 +118,10 @@ class RecipesViewModel(
             selectedRecipeIds = selectedIds,
             showDeleteSelectionDialog = picked.confirmDelete && selectedIds.isNotEmpty(),
             deletedRecipeIds = picked.deleted,
-            showDeleteSelectionError = picked.deleteError
+            showDeleteSelectionError = picked.deleteError,
+            isPreparingSelectionShare = picked.isPreparingShare,
+            selectionShareUris = picked.shareUris,
+            showSelectionShareError = picked.shareError
         )
     }.stateIn(
         scope = viewModelScope,
@@ -338,6 +344,36 @@ class RecipesViewModel(
             imageUris.forEach(imageStore::deleteIfOwned)
             selection.value = SelectionState(deleted = ids)
         }
+    }
+
+    /** Writes one `.weekdish` file per selected recipe, in the order they are shown. */
+    fun onShareSelection() {
+        val current = selection.value
+        if (current.isPreparingShare) return
+        val recipes = uiState.value.recipes.filter { it.id in current.ids }
+        if (recipes.isEmpty()) return
+        selection.update { it.copy(isPreparingShare = true, shareError = false) }
+        viewModelScope.launch {
+            val uris = try {
+                recipeSharing.createShareFiles(recipes)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            selection.update {
+                it.copy(isPreparingShare = false, shareUris = uris, shareError = uris == null)
+            }
+        }
+    }
+
+    /** The files are handed to the share sheet: the selection is done, as in a photo gallery. */
+    fun onSelectionShareLaunched() {
+        selection.value = SelectionState()
+    }
+
+    fun onSelectionShareErrorShown() {
+        selection.update { it.copy(shareError = false) }
     }
 
     fun onDeletedRecipesShown() {

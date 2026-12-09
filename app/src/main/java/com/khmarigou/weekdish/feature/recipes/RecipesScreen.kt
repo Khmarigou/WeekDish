@@ -2,7 +2,12 @@ package com.khmarigou.weekdish.feature.recipes
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
+import android.content.ClipData
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.core.net.toUri
+import com.khmarigou.weekdish.domain.repository.RecipeSharing
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -39,6 +44,7 @@ import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.SelectAll
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.ContentPaste
@@ -146,6 +152,16 @@ fun RecipesScreen(
         onPauseOrDispose { viewModel.onScreenPaused() }
     }
 
+    val context = LocalContext.current
+    val shareChooserTitle = uiState.selectionShareUris?.let {
+        pluralStringResource(R.plurals.recipes_selection_share_chooser, it.size, it.size)
+    }
+    LaunchedEffect(uiState.selectionShareUris) {
+        val uris = uiState.selectionShareUris?.map { it.toUri() } ?: return@LaunchedEffect
+        viewModel.onSelectionShareLaunched()
+        context.startActivity(Intent.createChooser(shareFilesIntent(uris), shareChooserTitle))
+    }
+
     LaunchedEffect(uiState.navigateToImportedPreview) {
         if (uiState.navigateToImportedPreview) {
             viewModel.onImportPreviewNavigated()
@@ -186,6 +202,8 @@ fun RecipesScreen(
             onRecipesDeleted(ids)
         },
         onDeleteSelectionErrorShown = viewModel::onDeleteSelectionErrorShown,
+        onShareSelection = viewModel::onShareSelection,
+        onSelectionShareErrorShown = viewModel::onSelectionShareErrorShown,
         modifier = modifier
     )
 }
@@ -222,7 +240,9 @@ fun RecipesScreenContent(
     onDismissDeleteSelection: () -> Unit = {},
     onConfirmDeleteSelection: () -> Unit = {},
     onDeletedRecipesShown: (Set<Long>) -> Unit = {},
-    onDeleteSelectionErrorShown: () -> Unit = {}
+    onDeleteSelectionErrorShown: () -> Unit = {},
+    onShareSelection: () -> Unit = {},
+    onSelectionShareErrorShown: () -> Unit = {}
 ) {
     var addMenuExpanded by remember { mutableStateOf(false) }
     var showWebSearchDialog by rememberSaveable { mutableStateOf(false) }
@@ -251,6 +271,13 @@ fun RecipesScreenContent(
             snackbarHostState.showSnackbar(deleteErrorText)
         }
     }
+    val shareErrorText = stringResource(R.string.recipes_selection_share_error)
+    LaunchedEffect(uiState.showSelectionShareError) {
+        if (uiState.showSelectionShareError) {
+            onSelectionShareErrorShown()
+            snackbarHostState.showSnackbar(shareErrorText)
+        }
+    }
     BackHandler(enabled = uiState.isSelectionMode, onBack = onClearSelection)
     val haptics = LocalHapticFeedback.current
     val onCardClick: (Long) -> Unit = { recipeId ->
@@ -270,6 +297,8 @@ fun RecipesScreenContent(
                     allSelected = uiState.selectedRecipeIds.size == uiState.recipes.size,
                     onClose = onClearSelection,
                     onSelectAll = onSelectAllRecipes,
+                    isPreparingShare = uiState.isPreparingSelectionShare,
+                    onShare = onShareSelection,
                     onDelete = onRequestDeleteSelection
                 )
             } else {
@@ -708,6 +737,8 @@ private fun SelectionBar(
     allSelected: Boolean,
     onClose: () -> Unit,
     onSelectAll: () -> Unit,
+    isPreparingShare: Boolean,
+    onShare: () -> Unit,
     onDelete: () -> Unit
 ) {
     Row(
@@ -736,6 +767,16 @@ private fun SelectionBar(
                 imageVector = Icons.Outlined.SelectAll,
                 contentDescription = stringResource(R.string.recipes_selection_select_all_cd)
             )
+        }
+        IconButton(onClick = onShare, enabled = !isPreparingShare) {
+            if (isPreparingShare) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(
+                    imageVector = Icons.Outlined.Share,
+                    contentDescription = stringResource(R.string.recipes_selection_share_cd)
+                )
+            }
         }
         IconButton(onClick = onDelete) {
             Icon(
@@ -767,6 +808,22 @@ private fun SelectionMark(checked: Boolean, modifier: Modifier = Modifier, onIma
 }
 
 const val RECIPES_SELECTION_COUNT_TAG = "recipes_selection_count"
+
+/** One `.weekdish` file goes as a plain share, several as a multiple one; both grant read access. */
+private fun shareFilesIntent(uris: List<Uri>): Intent {
+    val clip = ClipData.newRawUri(null, uris.first())
+    uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
+    val intent = if (uris.size == 1) {
+        Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris.first())
+    } else {
+        Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+    }
+    return intent.apply {
+        type = RecipeSharing.MIME_TYPE
+        clipData = clip
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+}
 
 @Composable
 private fun WebSearchDialog(

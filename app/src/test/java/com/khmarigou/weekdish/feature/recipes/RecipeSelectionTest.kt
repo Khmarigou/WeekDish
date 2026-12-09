@@ -19,6 +19,7 @@ import com.khmarigou.weekdish.data.share.IncomingRecipeContent
 import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.repository.RecipeImageStore
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
+import com.khmarigou.weekdish.domain.repository.RecipeSharing
 import com.khmarigou.weekdish.feature.settings.FakeAppSettingsRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -74,9 +75,10 @@ class RecipeSelectionTest {
 
     private fun viewModel(
         repository: RecipeRepository,
-        imageStore: RecipeImageStore = mockk(relaxed = true)
+        imageStore: RecipeImageStore = mockk(relaxed = true),
+        sharing: RecipeSharing = mockk()
     ) = RecipesViewModel(
-        repository, mockk(), PendingRecipeImportStore(), FakeAppSettingsRepository(), mockk(),
+        repository, mockk(), PendingRecipeImportStore(), FakeAppSettingsRepository(), sharing,
         IncomingRecipeContent(), mockk(), imageStore
     )
 
@@ -189,9 +191,50 @@ class RecipeSelectionTest {
     }
 
     @Test
+    fun `sharing the selection prepares one file per recipe in list order, then ends the selection`() = runTest {
+        val sharing = mockk<RecipeSharing>()
+        coEvery { sharing.createShareFiles(any()) } returns listOf("content://a", "content://c")
+        val vm = viewModel(repository(), sharing = sharing)
+        vm.uiState.launchIn(backgroundScope)
+        advanceUntilIdle()
+        vm.onRecipeLongClick(3L)
+        vm.onToggleRecipeSelection(1L)
+        vm.onShareSelection()
+        advanceUntilIdle()
+
+        coVerify { sharing.createShareFiles(listOf(sample[0], sample[2])) }
+        assertEquals(listOf("content://a", "content://c"), vm.uiState.value.selectionShareUris)
+        assertTrue(vm.uiState.value.isSelectionMode)
+
+        vm.onSelectionShareLaunched()
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.selectionShareUris)
+        assertFalse(vm.uiState.value.isSelectionMode)
+    }
+
+    @Test
+    fun `a failed share keeps the selection and shows an error`() = runTest {
+        val sharing = mockk<RecipeSharing>()
+        coEvery { sharing.createShareFiles(any()) } throws java.io.IOException("full")
+        val vm = viewModel(repository(), sharing = sharing)
+        vm.uiState.launchIn(backgroundScope)
+        advanceUntilIdle()
+        vm.onRecipeLongClick(2L)
+        vm.onShareSelection()
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertTrue(state.showSelectionShareError)
+        assertFalse(state.isPreparingSelectionShare)
+        assertNull(state.selectionShareUris)
+        assertEquals(setOf(2L), state.selectedRecipeIds)
+    }
+
+    @Test
     fun `the screen selects with a long press and toggles with taps instead of opening`() {
         var opened: Long? = null
         var confirmed = false
+        var shared = false
         composeRule.setContent {
             var selected by mutableStateOf(emptySet<Long>())
             var confirm by mutableStateOf(false)
@@ -210,6 +253,7 @@ class RecipeSelectionTest {
                     onRecipeLongClick = { selected = selected + it },
                     onToggleRecipeSelection = { selected = if (it in selected) selected - it else selected + it },
                     onRequestDeleteSelection = { confirm = true },
+                    onShareSelection = { shared = true },
                     onConfirmDeleteSelection = { confirmed = true }
                 )
             }
@@ -221,6 +265,9 @@ class RecipeSelectionTest {
         composeRule.onNodeWithText("Crumble").performClick()
         composeRule.onNodeWithTag(RECIPES_SELECTION_COUNT_TAG).assertTextEquals("2 sélectionnées")
         assertNull(opened)
+
+        composeRule.onNodeWithContentDescription("Partager la sélection").performClick()
+        assertTrue(shared)
 
         composeRule.onNodeWithContentDescription("Supprimer la sélection").performClick()
         composeRule.onNodeWithText("Supprimer 2 recettes ?").assertIsDisplayed()

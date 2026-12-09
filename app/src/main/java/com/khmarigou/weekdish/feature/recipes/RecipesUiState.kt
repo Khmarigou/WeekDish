@@ -30,7 +30,11 @@ data class RecipesUiState(
     val showDeleteSelectionDialog: Boolean = false,
     /** Recipes just deleted from the selection, reported once to the screen. */
     val deletedRecipeIds: Set<Long>? = null,
-    val showDeleteSelectionError: Boolean = false
+    val showDeleteSelectionError: Boolean = false,
+    val isPreparingSelectionShare: Boolean = false,
+    /** `.weekdish` files of the selected recipes, ready to hand to the share sheet once. */
+    val selectionShareUris: List<String>? = null,
+    val showSelectionShareError: Boolean = false
 ) {
     val isSelectionMode: Boolean get() = selectedRecipeIds.isNotEmpty()
 }

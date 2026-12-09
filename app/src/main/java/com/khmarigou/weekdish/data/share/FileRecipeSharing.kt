@@ -41,13 +41,34 @@ class FileRecipeSharing(
         encodeDefaults = true
     }
 
-    override suspend fun createShareFile(recipe: Recipe): String {
-        val file = writeShareFile(recipe)
-        return FileProvider.getUriForFile(context, "${context.packageName}$AUTHORITY_SUFFIX", file).toString()
-    }
+    override suspend fun createShareFile(recipe: Recipe): String = createShareFiles(listOf(recipe)).single()
+
+    override suspend fun createShareFiles(recipes: List<Recipe>): List<String> =
+        writeShareFiles(recipes).map { file ->
+            FileProvider.getUriForFile(context, "${context.packageName}$AUTHORITY_SUFFIX", file).toString()
+        }
 
     /** Writes the `.weekdish` archive in the cache and returns it. */
-    internal suspend fun writeShareFile(recipe: Recipe): File = withContext(ioDispatcher) {
+    internal suspend fun writeShareFile(recipe: Recipe): File = writeShareFiles(listOf(recipe)).single()
+
+    /** Writes one archive per recipe in the cache; two recipes with the same title get `Title (2)`. */
+    internal suspend fun writeShareFiles(recipes: List<Recipe>): List<File> = withContext(ioDispatcher) {
+        // Only the last shared files are kept: the receiving app has read them by the next share.
+        val dir = File(context.cacheDir, SHARE_DIR).apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        val usedNames = HashSet<String>()
+        recipes.map { recipe ->
+            val baseName = safeFileName(recipe.title, extension = "")
+            val name = generateSequence(1) { it + 1 }
+                .map { index -> if (index == 1) "$baseName$EXTENSION" else "$baseName ($index)$EXTENSION" }
+                .first { usedNames.add(it.lowercase()) }
+            File(dir, name).also { writeArchive(recipe, it) }
+        }
+    }
+
+    private fun writeArchive(recipe: Recipe, file: File) {
         val photo = imageFiles.ownedFile(recipe.imageUri)
         val content = SharedRecipeFile(
             title = recipe.title,
@@ -69,12 +90,6 @@ class FileRecipeSharing(
             imageUrl = recipe.imageUri?.takeIf { photo == null && it.startsWith("http") },
             photo = photo?.let { PHOTO_ENTRY }
         )
-        // Only the last shared file is kept: the receiving app has read it by the next share.
-        val dir = File(context.cacheDir, SHARE_DIR).apply {
-            deleteRecursively()
-            mkdirs()
-        }
-        val file = File(dir, safeFileName(recipe.title, EXTENSION))
         ZipOutputStream(file.outputStream()).use { zip ->
             zip.putNextEntry(ZipEntry(JSON_ENTRY))
             zip.write(json.encodeToString(SharedRecipeFile.serializer(), content).toByteArray(Charsets.UTF_8))
@@ -85,7 +100,6 @@ class FileRecipeSharing(
                 zip.closeEntry()
             }
         }
-        file
     }
 
     override suspend fun readShareFile(uri: String): ImportedRecipeDraft {
