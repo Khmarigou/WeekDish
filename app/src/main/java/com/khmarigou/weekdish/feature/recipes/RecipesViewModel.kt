@@ -68,16 +68,15 @@ class RecipesViewModel(
         // A tag deleted, renamed or no longer used has no filter chip left: show every recipe again.
         val activeTag = chosenTag?.takeIf { TagList.contains(tags, it) }
         val normalizedQuery = query.trim().lowercase()
-        val filtered = allRecipes.filter { recipe ->
-            val matchesTag = activeTag == null || recipe.tags.any {
-                it.equals(activeTag, ignoreCase = true)
-            }
-            val matchesQuery = normalizedQuery.isEmpty() ||
+        val withTag = allRecipes.filter { recipe ->
+            activeTag == null || recipe.tags.any { it.equals(activeTag, ignoreCase = true) }
+        }
+        val filtered = withTag.filter { recipe ->
+            normalizedQuery.isEmpty() ||
                 recipe.title.lowercase().contains(normalizedQuery) ||
                 recipe.ingredients.any {
                     it.ingredient.name.lowercase().contains(normalizedQuery)
                 }
-            matchesTag && matchesQuery
         }
 
         RecipesUiState(
@@ -85,6 +84,7 @@ class RecipesViewModel(
             availableTags = tags,
             searchQuery = query,
             selectedTag = activeTag,
+            searchableCount = withTag.size,
             hasAnyRecipes = allRecipes.isNotEmpty(),
             viewMode = viewMode,
             showImportDialog = import.showDialog,

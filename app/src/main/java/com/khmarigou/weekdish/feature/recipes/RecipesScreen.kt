@@ -75,6 +75,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -211,7 +212,15 @@ fun RecipesScreenContent(
                     SoftTextField(
                         value = uiState.searchQuery,
                         onValueChange = onSearchQueryChange,
-                        placeholder = stringResource(R.string.recipes_search_placeholder),
+                        placeholder = if (uiState.searchableCount > 0) {
+                            pluralStringResource(
+                                R.plurals.recipes_search_placeholder_count,
+                                uiState.searchableCount,
+                                uiState.searchableCount
+                            )
+                        } else {
+                            stringResource(R.string.recipes_search_placeholder)
+                        },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Outlined.Search,

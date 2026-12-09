@@ -9,6 +9,10 @@
     <string name="recipes_empty_filtered_title">No results</string>
     <string name="recipes_empty_filtered_subtitle">Try changing your search or filters.</string>
     <string name="recipes_search_placeholder">Search…</string>
+    <plurals name="recipes_search_placeholder_count">
+        <item quantity="one">Search %d recipe</item>
+        <item quantity="other">Search %d recipes</item>
+    </plurals>
     <string name="recipes_clear_search">Clear search</string>
     <string name="recipes_add_cd">Add a recipe</string>
     <string name="recipes_add_manual">New recipe</string>

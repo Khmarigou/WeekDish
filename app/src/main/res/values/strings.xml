@@ -11,6 +11,10 @@
     <string name="recipes_empty_filtered_title">Aucun résultat</string>
     <string name="recipes_empty_filtered_subtitle">Essayez de modifier votre recherche ou vos filtres.</string>
     <string name="recipes_search_placeholder">Rechercher…</string>
+    <plurals name="recipes_search_placeholder_count">
+        <item quantity="one">Rechercher parmi %d recette</item>
+        <item quantity="other">Rechercher parmi %d recettes</item>
+    </plurals>
     <string name="recipes_clear_search">Effacer la recherche</string>
     <string name="recipes_add_cd">Ajouter une recette</string>
     <string name="recipes_add_manual">Nouvelle recette</string>
