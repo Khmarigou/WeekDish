@@ -10,6 +10,8 @@ data class RecipesUiState(
     val availableTags: List<String> = emptyList(),
     val searchQuery: String = "",
     val selectedTag: String? = null,
+    /** Recipes the search runs through: those of the selected tag, or all of them. */
+    val searchableCount: Int = 0,
     val hasAnyRecipes: Boolean = false,
     val viewMode: RecipeViewMode = RecipeViewMode.GRID,
     val showImportDialog: Boolean = false,

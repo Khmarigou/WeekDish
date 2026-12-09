@@ -87,10 +87,12 @@ class RecipesViewModelsTest {
             skipItems(1)
             val initial = awaitItem()
             assertEquals(2, initial.recipes.size)
+            assertEquals(2, initial.searchableCount)
 
             viewModel.onSearchQueryChange("pommes")
             val byIngredient = awaitItem()
             assertEquals(listOf("Gratin dauphinois"), byIngredient.recipes.map { it.title })
+            assertEquals(2, byIngredient.searchableCount)
 
             viewModel.onSearchQueryChange("")
             awaitItem()
@@ -98,6 +100,7 @@ class RecipesViewModelsTest {
             viewModel.onTagSelected("Healthy")
             val byTag = awaitItem()
             assertEquals(listOf("Salade César"), byTag.recipes.map { it.title })
+            assertEquals(1, byTag.searchableCount)
         }
     }
 

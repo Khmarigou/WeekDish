@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
@@ -44,7 +45,7 @@ fun SoftTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier,
-        placeholder = placeholder?.let { { SoftTextFieldPlaceholder(it, textStyle) } },
+        placeholder = placeholder?.let { { SoftTextFieldPlaceholder(it, textStyle, maxLines = if (singleLine) 1 else Int.MAX_VALUE) } },
         isError = isError,
         supportingText = supportingText,
         leadingIcon = leadingIcon,
@@ -61,10 +62,12 @@ fun SoftTextField(
 }
 
 @Composable
-internal fun SoftTextFieldPlaceholder(text: String, textStyle: TextStyle) {
+internal fun SoftTextFieldPlaceholder(text: String, textStyle: TextStyle, maxLines: Int = Int.MAX_VALUE) {
     Text(
         text = text,
         style = textStyle,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
     )
 }

@@ -1,6 +1,7 @@
 package com.khmarigou.weekdish.feature.recipes
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
@@ -73,6 +74,31 @@ class RecipeScreensUiTest {
 
         composeRule.onNodeWithContentDescription("Afficher les recettes en grille").performClick()
         assertTrue(toggled)
+    }
+
+    @Test
+    fun `RecipesScreenContent search bar tells how many recipes it searches`() {
+        var count by mutableIntStateOf(42)
+        composeRule.setContent {
+            WeekDishTheme {
+                RecipesScreenContent(
+                    uiState = RecipesUiState(
+                        hasAnyRecipes = true,
+                        searchableCount = count,
+                        recipes = listOf(Recipe(id = 1L, title = "Quiche lorraine"))
+                    ),
+                    onSearchQueryChange = {},
+                    onTagSelected = {},
+                    onRecipeClick = {},
+                    onAddRecipeClick = {},
+                    onToggleViewMode = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Rechercher parmi 42 recettes").assertIsDisplayed()
+        count = 1
+        composeRule.onNodeWithText("Rechercher parmi 1 recette").assertIsDisplayed()
     }
 
     @Test
