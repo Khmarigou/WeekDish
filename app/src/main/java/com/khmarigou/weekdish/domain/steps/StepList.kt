@@ -69,6 +69,15 @@ object StepList {
         return StepEdit(steps + card, StepFocus(card.key, 0))
     }
 
+    /** Moves the card [key] to [toIndex], the others closing up behind it. */
+    fun move(steps: List<StepDraft>, key: Long, toIndex: Int): List<StepDraft> {
+        val index = steps.indexOfFirst { it.key == key }
+        if (index < 0) return steps
+        val target = toIndex.coerceIn(0, steps.lastIndex)
+        if (target == index) return steps
+        return steps.toMutableList().apply { add(target, removeAt(index)) }
+    }
+
     private fun nextKey(steps: List<StepDraft>): Long = (steps.maxOfOrNull { it.key } ?: 0L) + 1L
 
     private data class Piece(val text: String, val start: Int, val end: Int)

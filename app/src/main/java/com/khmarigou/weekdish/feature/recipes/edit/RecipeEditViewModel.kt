@@ -123,6 +123,10 @@ class RecipeEditViewModel(
 
     fun onAddStep() = applyStepEdit(StepList::add)
 
+    fun onMoveStep(key: Long, toIndex: Int) {
+        _uiState.update { it.copy(steps = StepList.move(it.steps, key, toIndex)) }
+    }
+
     fun onStepFocusHandled() {
         _uiState.update { it.copy(stepFocus = null) }
     }

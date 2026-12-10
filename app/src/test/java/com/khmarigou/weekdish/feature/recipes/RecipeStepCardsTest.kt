@@ -3,6 +3,7 @@ package com.khmarigou.weekdish.feature.recipes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -11,7 +12,10 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.performScrollTo
@@ -96,6 +100,40 @@ class RecipeStepCardsTest {
         stepField(0).assertIsFocused()
     }
 
+    @Test
+    fun `dragging a card by its number moves the step`() {
+        showForm(listOf("Couper.", "Cuire.", "Servir."))
+        stepField(2).performScrollTo()
+        val cardHeight = stepField(1).fetchSemanticsNode().boundsInRoot.top -
+            stepField(0).fetchSemanticsNode().boundsInRoot.top
+        // The number itself: in the merged tree, its description belongs to the whole text field.
+        composeRule.onAllNodesWithContentDescription("Déplacer l'étape", useUnmergedTree = true)[0]
+            .performTouchInput {
+                down(center)
+                // Small steps, like a finger: the cards are reordered as the card passes them.
+                repeat(20) { moveBy(Offset(0f, cardHeight * 1.6f / 20)) }
+                up()
+            }
+        composeRule.waitForIdle()
+
+        assertEquals(listOf("Cuire.", "Couper.", "Servir."), steps.map { it.text })
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `screen readers move a step up or down`() {
+        showForm(listOf("Couper.", "Cuire."))
+        composeRule.onAllNodesWithContentDescription("Déplacer l'étape")[0]
+            .performCustomAccessibilityActionWithLabel("Descendre l'étape")
+        composeRule.waitForIdle()
+        assertEquals(listOf("Cuire.", "Couper."), steps.map { it.text })
+
+        composeRule.onAllNodesWithContentDescription("Déplacer l'étape")[0]
+            .performCustomAccessibilityActionWithLabel("Descendre l'étape")
+        composeRule.waitForIdle()
+        assertEquals(listOf("Couper.", "Cuire."), steps.map { it.text })
+    }
+
     private fun showForm(lines: List<String> = emptyList()) {
         steps = StepList.fromLines(lines)
         fun apply(edit: StepEdit) {
@@ -120,6 +158,7 @@ class RecipeStepCardsTest {
                         onTextChange = { key, text, cursor -> apply(StepList.changeText(steps, key, text, cursor)) },
                         onBackspaceAtStart = { apply(StepList.mergeIntoPrevious(steps, it)) },
                         onAdd = { apply(StepList.add(steps)) },
+                        onMove = { key, toIndex -> steps = StepList.move(steps, key, toIndex) },
                         onFocusHandled = { focus = null }
                     )
                 )

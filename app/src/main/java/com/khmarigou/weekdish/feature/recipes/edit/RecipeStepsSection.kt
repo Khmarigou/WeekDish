@@ -11,6 +11,26 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.positionChange
+import kotlin.math.abs
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
@@ -73,12 +93,15 @@ data class RecipeStepActions(
     val onTextChange: (key: Long, text: String, cursor: Int) -> Unit = { _, _, _ -> },
     val onBackspaceAtStart: (key: Long) -> Unit = {},
     val onAdd: () -> Unit = {},
+    /** Moves a card to another place, while it is being dragged. */
+    val onMove: (key: Long, toIndex: Int) -> Unit = { _, _ -> },
     val onFocusHandled: () -> Unit = {}
 )
 
 /**
  * One numbered card per step: Enter starts the next step, erasing at the start joins the previous one.
  * Cards unfold when they appear and fold away when they leave, and their numbers roll to follow.
+ * The number of a card is its handle: dragging it moves the step to another place.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -91,6 +114,16 @@ fun RecipeStepsSection(
     val cards = remember { CardsOnScreen(steps) }
     var departures by remember { mutableIntStateOf(0) }
     val shown = cards.update(steps, departures)
+
+    val scope = rememberCoroutineScope()
+    val drag = remember(scope) { StepDragState(scope) }
+    drag.placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+    val haptics = LocalHapticFeedback.current
+    val currentSteps by rememberUpdatedState(steps)
+    val currentActions by rememberUpdatedState(actions)
+    val moveLabel = stringResource(R.string.recipe_edit_move_step_cd)
+    val moveUpLabel = stringResource(R.string.recipe_edit_move_step_up)
+    val moveDownLabel = stringResource(R.string.recipe_edit_move_step_down)
 
     // No spacing between children: a leaving card would leave its gap behind once it has shrunk.
     Column(modifier = modifier) {
@@ -111,19 +144,67 @@ fun RecipeStepsSection(
                         departures++
                     }
                 }
+                val isDragged = drag.draggedKey == step.key
+                val index = steps.indexOfFirst { it.key == step.key }
+                val handle = if (steps.size > 1 && isStaying) {
+                    Modifier
+                        .dragHandle(
+                            key = step.key,
+                            onStart = {
+                                drag.start(step.key)
+                                haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                            },
+                            onDrag = { delta ->
+                                val target = drag.dragBy(delta, currentSteps.map { it.key })
+                                if (target != null) {
+                                    currentActions.onMove(step.key, target)
+                                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                }
+                            },
+                            onEnd = drag::end
+                        )
+                        .semantics {
+                            contentDescription = moveLabel
+                            customActions = listOfNotNull(
+                                CustomAccessibilityAction(moveUpLabel) {
+                                    currentActions.onMove(step.key, index - 1)
+                                    true
+                                }.takeIf { index > 0 },
+                                CustomAccessibilityAction(moveDownLabel) {
+                                    currentActions.onMove(step.key, index + 1)
+                                    true
+                                }.takeIf { index < steps.lastIndex }
+                            )
+                        }
+                } else {
+                    null
+                }
+                val lift by animateDpAsState(if (isDragged) 8.dp else 0.dp, label = "stepLift")
                 AnimatedVisibility(
                     visibleState = visibleState,
+                    modifier = Modifier
+                        .zIndex(if (isDragged) 1f else 0f)
+                        .onPlaced { drag.onPlaced(step.key, it.positionInParent().y, it.size.height) }
+                        .graphicsLayer { translationY = drag.translationOf(step.key) },
                     enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec(), Alignment.Top) +
                         fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
                     exit = shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec(), Alignment.Top) +
                         fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
                 ) {
                     StepCard(
-                        number = number,
                         step = step,
                         focus = focus?.takeIf { it.key == step.key },
                         actions = actions,
-                        modifier = Modifier.padding(top = 8.dp)
+                        number = { StepNumber(number, isDragged, handle ?: Modifier) },
+                        modifier = Modifier
+                            .padding(top = 8.dp)
+                            .graphicsLayer {
+                                shadowElevation = lift.toPx()
+                                shape = CardShape
+                                val scale = 1f + lift.value / 400f
+                                scaleX = scale
+                                scaleY = scale
+                            }
                     )
                 }
             }
@@ -142,10 +223,11 @@ fun RecipeStepsSection(
 // text itself stays in the ViewModel (same bookkeeping as SoftLongTextField).
 @Composable
 private fun StepCard(
-    number: Int,
     step: StepDraft,
     focus: StepFocus?,
     actions: RecipeStepActions,
+    /** Number of the step, at the start of the card. */
+    number: @Composable () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var fieldState by remember { mutableStateOf(TextFieldValue(step.text)) }
@@ -207,8 +289,8 @@ private fun StepCard(
                     placeholder = {
                         SoftTextFieldPlaceholder(stringResource(R.string.recipe_edit_steps_hint), textStyle, maxLines = 1)
                     },
-                    leadingIcon = { StepNumber(number) },
-                    shape = RoundedCornerShape(24.dp),
+                    leadingIcon = number,
+                    shape = CardShape,
                     colors = colors,
                     contentPadding = TextFieldDefaults.contentPaddingWithoutLabel()
                 )
@@ -253,30 +335,79 @@ private class CardsOnScreen(initial: List<StepDraft>) {
     }
 }
 
+private val CardShape = RoundedCornerShape(24.dp)
+
+/**
+ * Vertical drag of a card. The handle sits inside the text field, whose own gestures would cancel a
+ * drag: it takes the pointer first, which also keeps a touch on it from focusing the field or scrolling.
+ */
+private fun Modifier.dragHandle(
+    key: Long,
+    onStart: () -> Unit,
+    onDrag: (delta: Float) -> Unit,
+    onEnd: () -> Unit
+): Modifier = pointerInput(key) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        down.consume()
+        var started = false
+        var pending = 0f
+        while (true) {
+            val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
+            if (change == null || !change.pressed) break
+            val delta = change.positionChange().y
+            change.consume()
+            if (started) {
+                onDrag(delta)
+            } else {
+                pending += delta
+                if (abs(pending) > viewConfiguration.touchSlop) {
+                    started = true
+                    onStart()
+                    onDrag(pending)
+                }
+            }
+        }
+        if (started) onEnd()
+    }
+}
+
+/** Number of a step in a circle, which fills while the card is dragged by it. */
 @Composable
-private fun StepNumber(number: Int) {
-    Box(
-        modifier = Modifier
-            .size(28.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer),
-        contentAlignment = Alignment.Center
-    ) {
-        // The number rolls up or down when a card is added or removed above.
-        AnimatedContent(
-            targetState = number,
-            transitionSpec = {
-                val direction = if (targetState > initialState) 1 else -1
-                (slideInVertically { it * direction } + fadeIn()) togetherWith
-                    (slideOutVertically { -it * direction } + fadeOut())
-            },
-            label = "stepNumber"
-        ) { shownNumber ->
-            Text(
-                text = shownNumber.toString(),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
+private fun StepNumber(number: Int, isDragged: Boolean, modifier: Modifier = Modifier) {
+    val circleColor by animateColorAsState(
+        if (isDragged) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
+        label = "stepNumberColor"
+    )
+    val numberColor by animateColorAsState(
+        if (isDragged) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
+        label = "stepNumberTextColor"
+    )
+    // Larger than the circle: the finger needs room to grab it.
+    Box(modifier = modifier.size(44.dp), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(circleColor),
+            contentAlignment = Alignment.Center
+        ) {
+            // The number rolls up or down when a card is added or removed above.
+            AnimatedContent(
+                targetState = number,
+                transitionSpec = {
+                    val direction = if (targetState > initialState) 1 else -1
+                    (slideInVertically { it * direction } + fadeIn()) togetherWith
+                        (slideOutVertically { -it * direction } + fadeOut())
+                },
+                label = "stepNumber"
+            ) { shownNumber ->
+                Text(
+                    text = shownNumber.toString(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = numberColor
+                )
+            }
         }
     }
 }

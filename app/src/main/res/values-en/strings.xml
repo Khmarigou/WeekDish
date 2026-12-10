@@ -153,6 +153,9 @@
     <string name="recipe_edit_steps_section">Steps</string>
     <string name="recipe_edit_steps_hint">Describe the step…</string>
     <string name="recipe_edit_add_step">Add a step</string>
+    <string name="recipe_edit_move_step_cd">Move step</string>
+    <string name="recipe_edit_move_step_up">Move step up</string>
+    <string name="recipe_edit_move_step_down">Move step down</string>
     <string name="recipe_edit_details_section">More details</string>
     <string name="recipe_edit_description_placeholder">Description (optional)</string>
     <string name="recipe_edit_servings_label">Servings</string>

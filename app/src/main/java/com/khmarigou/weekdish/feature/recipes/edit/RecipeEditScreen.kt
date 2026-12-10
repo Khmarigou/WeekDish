@@ -137,6 +137,7 @@ fun RecipeEditScreen(
                 onTextChange = viewModel::onStepTextChange,
                 onBackspaceAtStart = viewModel::onStepBackspaceAtStart,
                 onAdd = viewModel::onAddStep,
+                onMove = viewModel::onMoveStep,
                 onFocusHandled = viewModel::onStepFocusHandled
             )
         },

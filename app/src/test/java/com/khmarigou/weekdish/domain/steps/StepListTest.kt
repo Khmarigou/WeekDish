@@ -96,4 +96,14 @@ class StepListTest {
         assertEquals(added.steps, again.steps)
         assertEquals(StepFocus(3, 0), again.focus)
     }
+
+    @Test
+    fun `moving a card puts it at the new place, the others close up`() {
+        val three = steps + StepDraft(3, "Cuire.")
+        assertEquals(listOf(three[1], three[2], three[0]), StepList.move(three, key = 1, toIndex = 2))
+        assertEquals(listOf(three[2], three[0], three[1]), StepList.move(three, key = 3, toIndex = 0))
+        assertEquals(three, StepList.move(three, key = 2, toIndex = 1))
+        assertEquals(listOf(three[0], three[2], three[1]), StepList.move(three, key = 2, toIndex = 9))
+        assertEquals(three, StepList.move(three, key = 7, toIndex = 0))
+    }
 }
