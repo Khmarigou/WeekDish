@@ -11,6 +11,9 @@ import com.khmarigou.weekdish.domain.repository.RecipeImageStore
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
 import com.khmarigou.weekdish.domain.repository.TagChange
 import com.khmarigou.weekdish.domain.repository.TagRepository
+import com.khmarigou.weekdish.domain.steps.StepDraft
+import com.khmarigou.weekdish.domain.steps.StepEdit
+import com.khmarigou.weekdish.domain.steps.StepList
 import com.khmarigou.weekdish.domain.tags.TagList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,7 +72,7 @@ class RecipeEditViewModel(
                                     note = item.note
                                 )
                             },
-                            stepsText = recipe.steps.joinToString("\n") { it.instruction },
+                            steps = StepList.fromLines(recipe.steps.map { it.instruction }),
                             description = recipe.description,
                             baseServings = recipe.baseServings,
                             prepTimeText = recipe.prepTimeMinutes.takeIf { it > 0 }?.toString().orEmpty(),
@@ -94,7 +97,7 @@ class RecipeEditViewModel(
                         firstTags = draft.tags,
                         title = draft.title,
                         ingredientsText = draft.rawIngredientLines.joinToString("\n"),
-                        stepsText = draft.steps.joinToString("\n"),
+                        steps = StepList.fromLines(draft.steps),
                         description = draft.description,
                         baseServings = draft.baseServings,
                         prepTimeText = draft.prepTimeMinutes.takeIf { it > 0 }?.toString().orEmpty(),
@@ -113,8 +116,22 @@ class RecipeEditViewModel(
         _uiState.update { it.copy(ingredientsText = value) }
     }
 
-    fun onStepsTextChange(value: String) {
-        _uiState.update { it.copy(stepsText = value) }
+    fun onStepTextChange(key: Long, text: String, cursor: Int) =
+        applyStepEdit { StepList.changeText(it, key, text, cursor) }
+
+    fun onStepBackspaceAtStart(key: Long) = applyStepEdit { StepList.mergeIntoPrevious(it, key) }
+
+    fun onAddStep() = applyStepEdit(StepList::add)
+
+    fun onStepFocusHandled() {
+        _uiState.update { it.copy(stepFocus = null) }
+    }
+
+    private fun applyStepEdit(edit: (List<StepDraft>) -> StepEdit) {
+        _uiState.update { state ->
+            val result = edit(state.steps)
+            state.copy(steps = result.steps, stepFocus = result.focus ?: state.stepFocus)
+        }
     }
 
     fun onDescriptionChange(value: String) {
@@ -288,7 +305,7 @@ class RecipeEditViewModel(
         prepTimeMinutes = state.prepTimeText.toIntOrNull() ?: 0,
         cookTimeMinutes = state.cookTimeText.toIntOrNull() ?: 0,
         rawIngredientLines = state.ingredientsText.lines(),
-        steps = state.stepsText.lines(),
+        steps = state.steps.map { it.text },
         imageUri = state.imageUri,
         sourceUrl = existingSourceUrl,
         tags = state.selectedTags

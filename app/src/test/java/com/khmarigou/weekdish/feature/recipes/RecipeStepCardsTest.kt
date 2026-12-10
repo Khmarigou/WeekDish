@@ -1,0 +1,132 @@
+package com.khmarigou.weekdish.feature.recipes
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.text.TextRange
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.khmarigou.weekdish.core.theme.WeekDishTheme
+import com.khmarigou.weekdish.domain.steps.StepDraft
+import com.khmarigou.weekdish.domain.steps.StepEdit
+import com.khmarigou.weekdish.domain.steps.StepFocus
+import com.khmarigou.weekdish.domain.steps.StepList
+import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditContent
+import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditUiState
+import com.khmarigou.weekdish.feature.recipes.edit.RecipeStepActions
+import com.khmarigou.weekdish.feature.recipes.edit.RecipeTagActions
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
+class RecipeStepCardsTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private var steps by mutableStateOf(StepList.fromLines(emptyList()))
+    private var focus by mutableStateOf<StepFocus?>(null)
+
+    @Test
+    fun `enter starts a new card that takes the cursor`() {
+        showForm()
+        stepField(0).performTextInput("Couper les carottes.")
+        stepField(0).performTextInput("\n")
+        composeRule.waitForIdle()
+
+        assertEquals(listOf("Couper les carottes.", ""), steps.map { it.text })
+        stepField(1).assertIsFocused()
+
+        stepField(1).performTextInput("Cuire.")
+        composeRule.waitForIdle()
+        assertEquals(listOf("Couper les carottes.", "Cuire."), steps.map { it.text })
+    }
+
+    @Test
+    fun `enter in the middle moves the end of the text to the new card`() {
+        showForm(listOf("Couper puis cuire."))
+        stepField(0).performTextInputSelection(TextRange(7))
+        stepField(0).performTextInput("\n")
+        composeRule.waitForIdle()
+
+        assertEquals(listOf("Couper ", "puis cuire."), steps.map { it.text })
+        stepField(1).assertIsFocused()
+        assertEquals(TextRange(0), stepField(1).fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+    }
+
+    @Test
+    fun `the add button focuses a new empty card`() {
+        showForm(listOf("Couper."))
+        composeRule.onNodeWithText("Ajouter une étape").performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf("Couper.", ""), steps.map { it.text })
+        stepField(1).assertIsFocused()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `erasing at the start folds the card away into the previous one`() {
+        showForm(listOf("Couper.", "Cuire."))
+        val fieldsBefore = composeRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size
+        stepField(1).performTextInputSelection(TextRange(0))
+        stepField(1).performKeyInput { pressKey(Key.Backspace) }
+        composeRule.waitForIdle()
+
+        assertEquals(listOf("Couper.Cuire."), steps.map { it.text })
+        // Once its animation is over, the leaving card is no longer drawn.
+        composeRule.onAllNodes(hasSetTextAction()).assertCountEquals(fieldsBefore - 1)
+        stepField(0).assertIsFocused()
+    }
+
+    private fun showForm(lines: List<String> = emptyList()) {
+        steps = StepList.fromLines(lines)
+        fun apply(edit: StepEdit) {
+            steps = edit.steps
+            focus = edit.focus ?: focus
+        }
+        composeRule.setContent {
+            WeekDishTheme {
+                RecipeEditContent(
+                    uiState = RecipeEditUiState(isLoading = false, steps = steps, stepFocus = focus),
+                    onBackClick = {},
+                    onSaveClick = {},
+                    onTitleChange = {},
+                    onIngredientsTextChange = {},
+                    onDescriptionChange = {},
+                    onIncrementServings = {},
+                    onDecrementServings = {},
+                    onPrepTimeChange = {},
+                    onCookTimeChange = {},
+                    tagActions = RecipeTagActions(),
+                    stepActions = RecipeStepActions(
+                        onTextChange = { key, text, cursor -> apply(StepList.changeText(steps, key, text, cursor)) },
+                        onBackspaceAtStart = { apply(StepList.mergeIntoPrevious(steps, it)) },
+                        onAdd = { apply(StepList.add(steps)) },
+                        onFocusHandled = { focus = null }
+                    )
+                )
+            }
+        }
+    }
+
+    /** Title and ingredients come first. */
+    private fun stepField(index: Int) = composeRule.onAllNodes(hasSetTextAction())[2 + index]
+}

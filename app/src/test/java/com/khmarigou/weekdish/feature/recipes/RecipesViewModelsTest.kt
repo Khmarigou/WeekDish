@@ -418,7 +418,9 @@ class RecipesViewModelsTest {
 
         viewModel.onTitleChange("Soupe maison")
         viewModel.onIngredientsTextChange("500 g de carottes\nPoivre du moulin")
-        viewModel.onStepsTextChange("Couper les carottes.\nFaire cuire 20 minutes.")
+        val firstStep = viewModel.uiState.value.steps.single().key
+        viewModel.onStepTextChange(firstStep, "Couper les carottes.\nFaire cuire 20 minutes.", cursor = 21)
+        assertEquals(2, viewModel.uiState.value.steps.size)
         viewModel.onNewTagClick()
         viewModel.onNewTagInputChange("Hiver")
         viewModel.onAddNewTag()

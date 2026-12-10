@@ -1,5 +1,8 @@
 package com.khmarigou.weekdish.feature.recipes.edit
 
+import com.khmarigou.weekdish.domain.steps.StepDraft
+import com.khmarigou.weekdish.domain.steps.StepFocus
+import com.khmarigou.weekdish.domain.steps.StepList
 import com.khmarigou.weekdish.domain.tags.TagList
 
 data class RecipeEditUiState(
@@ -13,7 +16,9 @@ data class RecipeEditUiState(
     val title: String = "",
     val showTitleError: Boolean = false,
     val ingredientsText: String = "",
-    val stepsText: String = "",
+    val steps: List<StepDraft> = StepList.fromLines(emptyList()),
+    /** Card to focus after a split, a merge or an added step; cleared once focused. */
+    val stepFocus: StepFocus? = null,
     val description: String = "",
     val baseServings: Int = 4,
     val prepTimeText: String = "",

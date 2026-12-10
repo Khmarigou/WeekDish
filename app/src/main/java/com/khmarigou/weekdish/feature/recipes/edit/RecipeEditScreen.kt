@@ -64,6 +64,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.R
+import com.khmarigou.weekdish.domain.steps.StepList
 import com.khmarigou.weekdish.core.ui.ContentWidth
 import com.khmarigou.weekdish.core.ui.centeredMaxWidth
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
@@ -116,7 +117,6 @@ fun RecipeEditScreen(
         onSaveClick = viewModel::onSave,
         onTitleChange = viewModel::onTitleChange,
         onIngredientsTextChange = viewModel::onIngredientsTextChange,
-        onStepsTextChange = viewModel::onStepsTextChange,
         onDescriptionChange = viewModel::onDescriptionChange,
         onIncrementServings = viewModel::onIncrementServings,
         onDecrementServings = viewModel::onDecrementServings,
@@ -130,6 +130,14 @@ fun RecipeEditScreen(
                 onAddNew = viewModel::onAddNewTag,
                 onDismissNew = viewModel::onDismissNewTag,
                 onManage = onManageTagsClick
+            )
+        },
+        stepActions = remember(viewModel) {
+            RecipeStepActions(
+                onTextChange = viewModel::onStepTextChange,
+                onBackspaceAtStart = viewModel::onStepBackspaceAtStart,
+                onAdd = viewModel::onAddStep,
+                onFocusHandled = viewModel::onStepFocusHandled
             )
         },
         modifier = modifier,
@@ -151,7 +159,6 @@ fun RecipeEditContent(
     onSaveClick: () -> Unit,
     onTitleChange: (String) -> Unit,
     onIngredientsTextChange: (String) -> Unit,
-    onStepsTextChange: (String) -> Unit,
     onDescriptionChange: (String) -> Unit,
     onIncrementServings: () -> Unit,
     onDecrementServings: () -> Unit,
@@ -159,6 +166,7 @@ fun RecipeEditContent(
     onCookTimeChange: (String) -> Unit,
     tagActions: RecipeTagActions,
     modifier: Modifier = Modifier,
+    stepActions: RecipeStepActions = RecipeStepActions(),
     onSaveErrorShown: () -> Unit = {},
     onTakePhoto: () -> Unit = {},
     onPickFromGallery: () -> Unit = {},
@@ -300,20 +308,11 @@ fun RecipeEditContent(
                     )
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.recipe_edit_steps_section),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    SoftLongTextField(
-                        value = uiState.stepsText,
-                        onValueChange = onStepsTextChange,
-                        placeholder = stringResource(R.string.recipe_edit_steps_hint),
-                        minLines = 5,
-                        shape = RoundedCornerShape(24.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                RecipeStepsSection(
+                    steps = uiState.steps,
+                    focus = uiState.stepFocus,
+                    actions = stepActions
+                )
 
                 HorizontalDivider(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
@@ -511,7 +510,9 @@ private fun RecipeEditPreview() {
             uiState = RecipeEditUiState(
                 title = "Crêpes maison",
                 ingredientsText = "250 g de farine\n4 œufs\n50 cl de lait\n1 pincée de sel",
-                stepsText = "Mélanger la farine et les œufs.\nIncorporer le lait progressivement.\nCuire à la poêle.",
+                steps = StepList.fromLines(
+                    listOf("Mélanger la farine et les œufs.", "Incorporer le lait progressivement.", "Cuire à la poêle.")
+                ),
                 selectedTags = listOf("Rapide"),
                 availableTags = listOf("Dessert", "Fête", "Rapide")
             ),
@@ -519,7 +520,6 @@ private fun RecipeEditPreview() {
             onSaveClick = {},
             onTitleChange = {},
             onIngredientsTextChange = {},
-            onStepsTextChange = {},
             onDescriptionChange = {},
             onIncrementServings = {},
             onDecrementServings = {},
