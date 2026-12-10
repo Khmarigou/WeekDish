@@ -51,7 +51,7 @@ class RecipeEditKeyboardTest {
     val composeRule = createComposeRule()
 
     private lateinit var view: View
-    private var stepsText by mutableStateOf("")
+    private var ingredientsText by mutableStateOf("")
 
     @Test
     fun `the description field scrolls above the open keyboard`() {
@@ -71,9 +71,9 @@ class RecipeEditKeyboardTest {
     }
 
     @Test
-    fun `the cursor of long steps stays above the keyboard when it opens`() {
-        showForm(steps = longSteps)
-        tapLowInTheSteps()
+    fun `the cursor of long ingredients stays above the keyboard when it opens`() {
+        showForm(ingredients = longIngredients)
+        tapLowInTheIngredients()
         val screenBottom = form().getBoundsInRoot().bottom
         assertTrue(
             "The tapped line should stay on screen, where the keyboard opens: ${cursorBounds()}",
@@ -86,61 +86,61 @@ class RecipeEditKeyboardTest {
     }
 
     @Test
-    fun `the cursor of long steps stays above the keyboard when it moves`() {
-        showForm(steps = longSteps)
-        tapLowInTheSteps()
+    fun `the cursor of long ingredients stays above the keyboard when it moves`() {
+        showForm(ingredients = longIngredients)
+        tapLowInTheIngredients()
         setKeyboardHeight(KEYBOARD_HEIGHT)
 
-        steps().performTextInputSelection(TextRange(longSteps.length))
+        ingredients().performTextInputSelection(TextRange(longIngredients.length))
         composeRule.waitForIdle()
         assertCursorVisible()
 
-        steps().performTextInputSelection(TextRange(0))
+        ingredients().performTextInputSelection(TextRange(0))
         composeRule.waitForIdle()
         assertCursorVisible()
     }
 
     @Test
-    fun `typing in long steps keeps the text, the cursor and its visibility`() {
-        showForm(steps = longSteps)
-        tapLowInTheSteps()
+    fun `typing in long ingredients keeps the text, the cursor and its visibility`() {
+        showForm(ingredients = longIngredients)
+        tapLowInTheIngredients()
         setKeyboardHeight(KEYBOARD_HEIGHT)
         val cursor = selection().end
 
-        steps().performTextInput("abc\n")
+        ingredients().performTextInput("abc\n")
         composeRule.waitForIdle()
 
-        assertEquals(longSteps.replaceRange(cursor, cursor, "abc\n"), stepsText)
+        assertEquals(longIngredients.replaceRange(cursor, cursor, "abc\n"), ingredientsText)
         assertEquals(TextRange(cursor + 4), selection())
         assertCursorVisible()
     }
 
     @Test
     fun `scrolling by hand and closing the keyboard do not bring the cursor back`() {
-        showForm(steps = longSteps)
-        tapLowInTheSteps()
+        showForm(ingredients = longIngredients)
+        tapLowInTheIngredients()
         setKeyboardHeight(KEYBOARD_HEIGHT)
 
         form().performTouchInput {
             swipe(Offset(centerX, 100.dp.toPx()), Offset(centerX, 220.dp.toPx()), durationMillis = 1_000)
         }
         composeRule.waitForIdle()
-        val scrolledTop = steps().getUnclippedBoundsInRoot().top
+        val scrolledTop = ingredients().getUnclippedBoundsInRoot().top
         assertTrue("The cursor should be scrolled out of view", cursorBottom() > keyboardTop())
 
         setKeyboardHeight(0.dp)
 
-        assertEquals(scrolledTop, steps().getUnclippedBoundsInRoot().top)
+        assertEquals(scrolledTop, ingredients().getUnclippedBoundsInRoot().top)
     }
 
     @Test
-    fun `the page stops scrolling once the cursor at the end of the steps is visible`() {
-        showForm(steps = longSteps)
-        // Puts the last line of the steps at the very bottom of the screen.
+    fun `the page stops scrolling once the cursor at the end of the ingredients is visible`() {
+        showForm(ingredients = longIngredients)
+        // Puts the last line of the ingredients at the very bottom of the screen.
         val screenBottom = form().getBoundsInRoot().bottom
-        steps().performScrollTo()
+        ingredients().performScrollTo()
         repeat(20) {
-            val hidden = steps().getUnclippedBoundsInRoot().bottom - FIELD_PADDING - screenBottom
+            val hidden = ingredients().getUnclippedBoundsInRoot().bottom - FIELD_PADDING - screenBottom
             if (hidden > 1.dp) {
                 form().performTouchInput {
                     val distance = minOf(hidden, 300.dp).toPx() + viewConfiguration.touchSlop
@@ -152,7 +152,7 @@ class RecipeEditKeyboardTest {
         }
         form().performTouchInput { click(Offset(right - 40.dp.toPx(), bottom - 8.dp.toPx())) }
         composeRule.waitForIdle()
-        assertEquals(TextRange(longSteps.length), selection())
+        assertEquals(TextRange(longIngredients.length), selection())
 
         // Frame by frame, like the real keyboard: the scroll starts before it is fully open.
         composeRule.mainClock.autoAdvance = false
@@ -169,18 +169,17 @@ class RecipeEditKeyboardTest {
         )
     }
 
-    private fun showForm(steps: String = "") {
-        stepsText = steps
+    private fun showForm(ingredients: String = "") {
+        ingredientsText = ingredients
         composeRule.setContent {
             view = LocalView.current
             WeekDishTheme {
                 RecipeEditContent(
-                    uiState = RecipeEditUiState(isLoading = false, stepsText = stepsText),
+                    uiState = RecipeEditUiState(isLoading = false, ingredientsText = ingredientsText),
                     onBackClick = {},
                     onSaveClick = {},
                     onTitleChange = {},
-                    onIngredientsTextChange = {},
-                    onStepsTextChange = { stepsText = it },
+                    onIngredientsTextChange = { ingredientsText = it },
                     onDescriptionChange = {},
                     onIncrementServings = {},
                     onDecrementServings = {},
@@ -204,8 +203,8 @@ class RecipeEditKeyboardTest {
         composeRule.waitForIdle()
     }
 
-    /** Fills the screen with the steps, then puts the cursor on a line the keyboard will cover. */
-    private fun tapLowInTheSteps() {
+    /** Fills the screen with the ingredients, then puts the cursor on a line the keyboard will cover. */
+    private fun tapLowInTheIngredients() {
         repeat(3) {
             form().performTouchInput {
                 swipe(Offset(centerX, bottom - 20.dp.toPx()), Offset(centerX, 90.dp.toPx()), durationMillis = 1_000)
@@ -218,17 +217,17 @@ class RecipeEditKeyboardTest {
     /** The first root: the cursor handle opens a window of its own. */
     private fun form() = composeRule.onAllNodes(isRoot()).onFirst()
 
-    /** Title, ingredients, then steps. */
-    private fun steps() = composeRule.onAllNodes(hasSetTextAction())[2]
+    /** Title, then ingredients. */
+    private fun ingredients() = composeRule.onAllNodes(hasSetTextAction())[1]
 
     private fun selection(): TextRange =
-        steps().fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange]
+        ingredients().fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange]
 
     private fun cursorBounds(): ClosedRange<Dp> {
         val layouts = mutableListOf<TextLayoutResult>()
-        steps().performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        ingredients().performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
         val cursor = layouts.single().getCursorRect(selection().end)
-        val textTop = steps().getUnclippedBoundsInRoot().top + FIELD_PADDING
+        val textTop = ingredients().getUnclippedBoundsInRoot().top + FIELD_PADDING
         return with(composeRule.density) { textTop + cursor.top.toDp()..textTop + cursor.bottom.toDp() }
     }
 
@@ -248,6 +247,6 @@ class RecipeEditKeyboardTest {
         val KEYBOARD_HEIGHT = 200.dp
         val TOP_BAR_HEIGHT = 64.dp
         val FIELD_PADDING = 16.dp
-        val longSteps = (1..60).joinToString("\n") { "Étape $it" }
+        val longIngredients = (1..60).joinToString("\n") { "$it g de farine" }
     }
 }

@@ -3,7 +3,10 @@ package com.khmarigou.weekdish.feature.recipes.detail
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -203,7 +206,8 @@ fun RecipeDetailContent(
 ) {
     val recipe = uiState.recipe
     val snackbarHostState = remember { SnackbarHostState() }
-    var showFocusMode by rememberSaveable { mutableStateOf(false) }
+    /** Step the focus mode is open on, or null while it is closed. */
+    var focusStep by rememberSaveable { mutableStateOf<Int?>(null) }
     val shareErrorText = stringResource(
         when (shareErrorFormat) {
             ShareFormat.PRINT -> R.string.recipe_print_error
@@ -451,7 +455,7 @@ fun RecipeDetailContent(
                             modifier = Modifier.weight(1f)
                         )
                         if (recipe.steps.isNotEmpty()) {
-                            IconButton(onClick = { showFocusMode = true }) {
+                            IconButton(onClick = { focusStep = 0 }) {
                                 Icon(
                                     imageVector = Icons.Outlined.Fullscreen,
                                     contentDescription = stringResource(R.string.recipe_focus_open_cd)
@@ -470,22 +474,22 @@ fun RecipeDetailContent(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.padding(horizontal = 4.dp)
                         ) {
-                            recipe.steps.forEach { step ->
+                            recipe.steps.forEachIndexed { index, step ->
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     verticalAlignment = Alignment.Top
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .padding(top = 9.dp)
-                                            .size(7.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.primary)
-                                    )
+                                    StepNumber(index + 1)
                                     Text(
                                         text = step.instruction,
-                                        style = MaterialTheme.typography.bodyLarge
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(top = 1.dp)
                                     )
+                                    step.imageUri?.let { imageUri ->
+                                        StepPhoto(imageUri = imageUri, onClick = { focusStep = index })
+                                    }
                                 }
                             }
                         }
@@ -512,12 +516,14 @@ fun RecipeDetailContent(
         }
     }
 
-    if (showFocusMode && recipe != null && recipe.steps.isNotEmpty()) {
+    val openStep = focusStep
+    if (openStep != null && recipe != null && recipe.steps.isNotEmpty()) {
         PreparationFocusDialog(
             steps = recipe.steps,
             ingredients = uiState.scaledIngredients,
             servings = uiState.desiredServings,
-            onClose = { showFocusMode = false }
+            onClose = { focusStep = null },
+            initialStep = openStep
         )
     }
 
@@ -602,6 +608,38 @@ private fun RecipeHeader(recipeId: Long, recipe: Recipe?) {
 }
 
 private const val TEXT_MIME_TYPE = "text/plain"
+
+/** Number of a step, in the same circle as in the recipe form. */
+@Composable
+private fun StepNumber(number: Int) {
+    Box(
+        modifier = Modifier
+            .size(26.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = number.toString(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onPrimaryContainer
+        )
+    }
+}
+
+/** Small square photo at the end of a step, as in the form: tapping it opens the step in large. */
+@Composable
+private fun StepPhoto(imageUri: String, onClick: () -> Unit) {
+    AsyncImage(
+        model = imageUri,
+        contentDescription = stringResource(R.string.recipe_edit_step_photo_cd),
+        contentScale = ContentScale.Crop,
+        modifier = Modifier
+            .size(44.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClickLabel = stringResource(R.string.recipe_focus_open_cd), onClick = onClick)
+    )
+}
 
 @Preview(showBackground = true)
 @Composable

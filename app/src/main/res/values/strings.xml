@@ -162,7 +162,13 @@
     <string name="recipe_edit_ingredients_section">Ingrédients</string>
     <string name="recipe_edit_ingredients_hint">Un ingrédient par ligne (ex. %1$s)</string>
     <string name="recipe_edit_steps_section">Étapes</string>
-    <string name="recipe_edit_steps_hint">Une étape par ligne…</string>
+    <string name="recipe_edit_steps_hint">Décris l\'étape…</string>
+    <string name="recipe_edit_add_step">Ajouter une étape</string>
+    <string name="recipe_edit_move_step_cd">Déplacer l\'étape</string>
+    <string name="recipe_edit_move_step_up">Monter l\'étape</string>
+    <string name="recipe_edit_move_step_down">Descendre l\'étape</string>
+    <string name="recipe_edit_step_photo_add_cd">Ajouter une photo à l\'étape</string>
+    <string name="recipe_edit_step_photo_cd">Photo de l\'étape</string>
     <string name="recipe_edit_details_section">Infos complémentaires</string>
     <string name="recipe_edit_description_placeholder">Description (optionnelle)</string>
     <string name="recipe_edit_servings_label">Portions</string>

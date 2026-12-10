@@ -9,6 +9,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.isDialog
@@ -100,6 +101,22 @@ class PreparationFocusUiTest {
         composeRule.onNodeWithText("Pour 6 personnes").assertIsDisplayed()
         // Once in the recipe behind, once in the sheet.
         composeRule.onAllNodesWithText("300 g · Farine").assertCountEquals(2)
+    }
+
+    @Test
+    fun `a step photo opens the focus mode on its step, with the photo in large`() {
+        setDetail(
+            listOf(
+                RecipeStep(1L, 1, "Couper les pommes."),
+                RecipeStep(2L, 2, "", imageUri = "file:///plated.jpg"),
+                RecipeStep(3L, 3, "Servir.")
+            )
+        )
+
+        composeRule.onNodeWithContentDescription("Photo de l'étape").performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Étape 2 / 3").assertIsDisplayed()
+        composeRule.onNode(hasContentDescription("Photo de l'étape") and hasAnyAncestor(isDialog())).assertExists()
     }
 
     @Test

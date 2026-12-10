@@ -37,7 +37,7 @@ import com.khmarigou.weekdish.data.local.entity.ShoppingRemovedEntity
         ShoppingManualItemEntity::class,
         ShoppingRemovedEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 @TypeConverters(RoomTypeConverters::class)
@@ -320,6 +320,13 @@ abstract class WeekDishDatabase : RoomDatabase() {
             }
         }
 
+        /** Each step can have its own photo. */
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `recipe_steps` ADD COLUMN `imageUri` TEXT")
+            }
+        }
+
         val ALL_MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_1_2,
             MIGRATION_2_3,
@@ -328,7 +335,8 @@ abstract class WeekDishDatabase : RoomDatabase() {
             MIGRATION_5_6,
             MIGRATION_6_7,
             MIGRATION_7_8,
-            MIGRATION_8_9
+            MIGRATION_8_9,
+            MIGRATION_9_10
         )
     }
 }

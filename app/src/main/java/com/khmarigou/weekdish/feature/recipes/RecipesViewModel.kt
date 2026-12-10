@@ -227,8 +227,8 @@ class RecipesViewModel(
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
-        // The photo copied from the received file belongs to no recipe.
-        imageStore.deleteIfOwned(recipe.imageUri)
+        // The photos copied from the received file belong to no recipe.
+        recipe.imageUris.forEach(imageStore::deleteIfOwned)
         false
     }
 
@@ -402,7 +402,7 @@ class RecipesViewModel(
         val recipes = uiState.value.recipes.filter { it.id in picked }
         if (recipes.isEmpty()) return
         val ids = recipes.mapTo(LinkedHashSet()) { it.id }
-        val imageUris = recipes.map { it.imageUri }
+        val imageUris = recipes.flatMap { it.imageUris }
         selection.update { it.copy(confirmDelete = false) }
         viewModelScope.launch {
             try {

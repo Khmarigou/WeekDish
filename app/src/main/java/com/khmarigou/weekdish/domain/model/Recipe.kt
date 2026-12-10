@@ -13,7 +13,8 @@ data class RecipeIngredient(
 data class RecipeStep(
     val id: Long = 0L,
     val position: Int,
-    val instruction: String
+    val instruction: String,
+    val imageUri: String? = null
 )
 
 data class Recipe(
@@ -31,4 +32,8 @@ data class Recipe(
 ) {
     val totalTimeMinutes: Int
         get() = prepTimeMinutes + cookTimeMinutes
+
+    /** Every image of the recipe: its own photo, then those of its steps. */
+    val imageUris: List<String>
+        get() = listOfNotNull(imageUri) + steps.mapNotNull { it.imageUri }
 }

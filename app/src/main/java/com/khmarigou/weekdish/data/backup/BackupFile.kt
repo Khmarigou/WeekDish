@@ -73,7 +73,13 @@ data class RecipeIngredientDto(
 )
 
 @Serializable
-data class RecipeStepDto(val id: Long, val recipeId: Long, val position: Int, val instruction: String)
+data class RecipeStepDto(
+    val id: Long,
+    val recipeId: Long,
+    val position: Int,
+    val instruction: String,
+    val imageUri: String? = null
+)
 
 @Serializable
 data class RecipeTagDto(val recipeId: Long, val tag: String)
@@ -133,8 +139,8 @@ fun RecipeIngredientEntity.toDto() =
 fun RecipeIngredientDto.toEntity() =
     RecipeIngredientEntity(id, recipeId, ingredientId, quantity, unitOf(unit), note, position)
 
-fun RecipeStepEntity.toDto() = RecipeStepDto(id, recipeId, position, instruction)
-fun RecipeStepDto.toEntity() = RecipeStepEntity(id, recipeId, position, instruction)
+fun RecipeStepEntity.toDto() = RecipeStepDto(id, recipeId, position, instruction, imageUri)
+fun RecipeStepDto.toEntity() = RecipeStepEntity(id, recipeId, position, instruction, imageUri)
 
 fun RecipeTagEntity.toDto() = RecipeTagDto(recipeId, tag)
 fun RecipeTagDto.toEntity() = RecipeTagEntity(recipeId, tag)

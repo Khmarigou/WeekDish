@@ -104,6 +104,27 @@ class FileRecipeSharingTest {
     }
 
     @Test
+    fun `step photos travel with the recipe and come back as copies on their steps`() = runTest {
+        val photo = storedPhoto()
+        val recipe = Recipe(
+            title = "Gratin",
+            steps = listOf(
+                RecipeStep(position = 1, instruction = "Couper."),
+                RecipeStep(position = 2, instruction = "Cuire.", imageUri = photo),
+                RecipeStep(position = 3, instruction = "", imageUri = "https://example.com/web.jpg")
+            )
+        )
+
+        val file = sharing.writeShareFile(recipe)
+        val draft = sharing.readShareFile(Uri.fromFile(file).toString())
+
+        assertEquals(listOf("Couper.", "Cuire.", ""), draft.steps)
+        assertEquals(setOf(1), draft.stepImageUris.keys)
+        val copy = requireNotNull(imageFiles.ownedFile(draft.stepImageUris.getValue(1)))
+        assertNotEquals(imageFiles.ownedFile(photo), copy)
+    }
+
+    @Test
     fun `several recipes get one readable file each, with distinct names`() = runTest {
         val files = sharing.writeShareFiles(
             listOf(Recipe(title = "Crêpes"), Recipe(title = "Gratin"), Recipe(title = "crêpes", tags = listOf("Brunch")))

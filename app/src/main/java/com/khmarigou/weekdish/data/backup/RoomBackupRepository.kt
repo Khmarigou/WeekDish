@@ -29,7 +29,7 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /**
- * Backups are zip archives holding `backup.json` and the recipe photos under `photos/`. In the archive's
+ * Backups are zip archives holding `backup.json` and the recipe and step photos under `photos/`. In the archive's
  * JSON, a photo stored by the app is referenced as `photos/<file name>`; web images keep their url.
  * Plain JSON backups from older versions of the app can still be restored.
  */
@@ -62,7 +62,12 @@ class RoomBackupRepository(
             photos[file.name] = file
             recipe.copy(imageUri = PHOTOS_PREFIX + file.name)
         }
-        val content = json.encodeToString(BackupFile.serializer(), backup.copy(recipes = recipes))
+        val steps = backup.recipeSteps.map { step ->
+            val file = imageFiles.ownedFile(step.imageUri) ?: return@map step
+            photos[file.name] = file
+            step.copy(imageUri = PHOTOS_PREFIX + file.name)
+        }
+        val content = json.encodeToString(BackupFile.serializer(), backup.copy(recipes = recipes, recipeSteps = steps))
         withContext(ioDispatcher) {
             ZipOutputStream(output).use { zip ->
                 zip.putNextEntry(ZipEntry(JSON_ENTRY))
@@ -162,13 +167,15 @@ class RoomBackupRepository(
 
     private suspend fun restore(backup: BackupFile, stagingDir: File?) {
         val stagedNames = stagingDir?.list()?.toSet().orEmpty()
-        val recipes = backup.recipes.map { recipe ->
-            val uri = recipe.imageUri
-            if (uri == null || !uri.startsWith(PHOTOS_PREFIX)) return@map recipe
+        fun restoredUri(uri: String?): String? {
+            if (uri == null || !uri.startsWith(PHOTOS_PREFIX)) return uri
             val name = uri.removePrefix(PHOTOS_PREFIX)
-            recipe.copy(imageUri = if (name in stagedNames) imageFiles.uriForName(name) else null)
+            return if (name in stagedNames) imageFiles.uriForName(name) else null
         }
-        val restored = backup.copy(recipes = recipes)
+        val restored = backup.copy(
+            recipes = backup.recipes.map { it.copy(imageUri = restoredUri(it.imageUri)) },
+            recipeSteps = backup.recipeSteps.map { it.copy(imageUri = restoredUri(it.imageUri)) }
+        )
 
         try {
             database.withTransaction { replaceAll(restored) }
@@ -182,7 +189,8 @@ class RoomBackupRepository(
         tagLibrary.set(restored.tagLibrary)
 
         // Photos are only replaced once the data is in: a failed restore keeps the current ones.
-        val keepNames = restored.recipes.mapNotNullTo(mutableSetOf()) { imageFiles.ownedName(it.imageUri) }
+        val keepNames = (restored.recipes.map { it.imageUri } + restored.recipeSteps.map { it.imageUri })
+            .mapNotNullTo(mutableSetOf()) { imageFiles.ownedName(it) }
         withContext(ioDispatcher) { imageFiles.commitStaged(stagingDir, keepNames) }
     }
 

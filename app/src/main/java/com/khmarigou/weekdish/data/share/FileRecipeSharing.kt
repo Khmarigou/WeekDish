@@ -27,7 +27,7 @@ import java.util.zip.ZipOutputStream
 
 /**
  * A shared recipe is a zip archive named `<title>.weekdish` holding `recipe.json` and, when the recipe
- * has a photo taken or picked in the app, `photo.jpg`. Ingredients travel as text lines, re-parsed on
+ * has a photo taken or picked in the app, `photo.jpg`, and `step-<n>.jpg` for the steps that have one. Ingredients travel as text lines, re-parsed on
  * import like a manual entry, so the file does not depend on the database schema.
  */
 class FileRecipeSharing(
@@ -70,6 +70,10 @@ class FileRecipeSharing(
 
     private fun writeArchive(recipe: Recipe, file: File) {
         val photo = imageFiles.ownedFile(recipe.imageUri)
+        val steps = recipe.steps.sortedBy { it.position }
+        val stepPhotos = steps.withIndex().mapNotNull { (index, step) ->
+            imageFiles.ownedFile(step.imageUri)?.let { index to it }
+        }.toMap()
         val content = SharedRecipeFile(
             title = recipe.title,
             description = recipe.description,
@@ -85,10 +89,11 @@ class FileRecipeSharing(
                     note = item.note
                 )
             },
-            steps = recipe.steps.sortedBy { it.position }.map { it.instruction },
+            steps = steps.map { it.instruction },
             sourceUrl = recipe.sourceUrl,
             imageUrl = recipe.imageUri?.takeIf { photo == null && it.startsWith("http") },
-            photo = photo?.let { PHOTO_ENTRY }
+            photo = photo?.let { PHOTO_ENTRY },
+            stepPhotos = stepPhotos.mapValues { (index, _) -> stepPhotoEntry(index) }
         )
         ZipOutputStream(file.outputStream()).use { zip ->
             zip.putNextEntry(ZipEntry(JSON_ENTRY))
@@ -97,6 +102,11 @@ class FileRecipeSharing(
             if (photo != null) {
                 zip.putNextEntry(ZipEntry(PHOTO_ENTRY))
                 photo.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
+            stepPhotos.forEach { (index, file) ->
+                zip.putNextEntry(ZipEntry(stepPhotoEntry(index)))
+                file.inputStream().use { it.copyTo(zip) }
                 zip.closeEntry()
             }
         }
@@ -121,6 +131,13 @@ class FileRecipeSharing(
             } else {
                 null
             }
+            val storedStepPhotos = shared.stepPhotos
+                .filterKeys { it in shared.steps.indices }
+                .mapNotNull { (index, entry) ->
+                    val file = File(received, entry).takeIf { entry == stepPhotoEntry(index) && it.isFile }
+                    file?.let { imageFiles.importImage(Uri.fromFile(it).toString()) }?.let { index to it }
+                }
+                .toMap()
             return ImportedRecipeDraft(
                 title = shared.title,
                 description = shared.description,
@@ -129,6 +146,7 @@ class FileRecipeSharing(
                 cookTimeMinutes = shared.cookTimeMinutes.coerceAtLeast(0),
                 rawIngredientLines = shared.ingredients,
                 steps = shared.steps,
+                stepImageUris = storedStepPhotos,
                 imageUri = storedPhoto ?: shared.imageUrl?.takeIf { it.startsWith("http") },
                 sourceUrl = shared.sourceUrl,
                 tags = shared.tags
@@ -150,18 +168,25 @@ class FileRecipeSharing(
     private fun unzip(input: InputStream, dir: File): String {
         var content: String? = null
         var sawEntry = false
+        var stepPhotoCount = 0
         ZipInputStream(input.buffered()).use { zip ->
             generateSequence { zip.nextEntry }.forEach { entry ->
                 sawEntry = true
                 when (entry.name) {
                     JSON_ENTRY -> content = zip.readLimited(MAX_JSON_BYTES).toString(Charsets.UTF_8)
                     PHOTO_ENTRY -> File(dir, PHOTO_ENTRY).writeBytes(zip.readLimited(MAX_PHOTO_BYTES))
+                    else -> if (STEP_PHOTO_ENTRY.matches(entry.name) && stepPhotoCount < MAX_STEP_PHOTOS) {
+                        stepPhotoCount++
+                        File(dir, entry.name).writeBytes(zip.readLimited(MAX_PHOTO_BYTES))
+                    }
                 }
             }
         }
         if (!sawEntry) throw InvalidSharedRecipeException("Not a zip file")
         return content ?: throw InvalidSharedRecipeException("No $JSON_ENTRY in the file")
     }
+
+    private fun stepPhotoEntry(index: Int) = "step-${index + 1}.jpg"
 
     /** Reads the current entry, refusing oversized ones: a tiny file can unpack into gigabytes. */
     private fun ZipInputStream.readLimited(maxBytes: Int): ByteArray {
@@ -200,6 +225,8 @@ class FileRecipeSharing(
         private const val RECEIVED_DIR = "received"
         private const val JSON_ENTRY = "recipe.json"
         private const val PHOTO_ENTRY = "photo.jpg"
+        private val STEP_PHOTO_ENTRY = Regex("step-[0-9]{1,3}\\.jpg")
+        private const val MAX_STEP_PHOTOS = 60
         private const val AUTHORITY_SUFFIX = ".fileprovider"
         private const val MAX_SERVINGS = 50
         private const val MAX_JSON_BYTES = 1_000_000

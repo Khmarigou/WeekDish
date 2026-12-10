@@ -87,6 +87,55 @@ class RecipeDaoAndMigrationTest {
     }
 
     @Test
+    fun `migration 9 to 10 keeps the steps and gives them an empty photo`() = runTest {
+        val dbName = "migration_9_to_10_test.db"
+        context.deleteDatabase(dbName)
+
+        val v9Config = SupportSQLiteOpenHelper.Configuration.builder(context)
+            .name(dbName)
+            .callback(object : SupportSQLiteOpenHelper.Callback(9) {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `app_meta` (`key` TEXT NOT NULL, `value` TEXT NOT NULL, PRIMARY KEY(`key`))"
+                    )
+                    WeekDishDatabase.ALL_MIGRATIONS.filter { it.endVersion <= 9 }.forEach { it.migrate(db) }
+                    db.execSQL(
+                        "INSERT INTO recipes (id, title, description, baseServings, prepTimeMinutes, cookTimeMinutes) " +
+                            "VALUES (1, 'Gratin', '', 4, 0, 0)"
+                    )
+                    db.execSQL("INSERT INTO recipe_steps (recipeId, position, instruction) VALUES (1, 1, 'Couper.')")
+                }
+
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+            })
+            .build()
+        FrameworkSQLiteOpenHelperFactory().create(v9Config).use { helper ->
+            helper.writableDatabase.close()
+        }
+
+        val migratedDb = Room.databaseBuilder(context, WeekDishDatabase::class.java, dbName)
+            .addMigrations(*WeekDishDatabase.ALL_MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val repo = RoomRecipeRepository(migratedDb, migratedDb.recipeDao(), migratedDb.ingredientDao())
+            val gratin = requireNotNull(repo.observeRecipe(1L).first())
+            assertEquals(listOf(RecipeStep(gratin.steps.single().id, 1, "Couper.", null)), gratin.steps)
+
+            repo.saveRecipe(
+                gratin.copy(steps = gratin.steps + RecipeStep(position = 2, instruction = "", imageUri = "file:///p.jpg"))
+            )
+            assertEquals(
+                listOf(null, "file:///p.jpg"),
+                requireNotNull(repo.observeRecipe(1L).first()).steps.map { it.imageUri }
+            )
+        } finally {
+            migratedDb.close()
+            context.deleteDatabase(dbName)
+        }
+    }
+
+    @Test
     fun `migration 2 to 3 drops ingredient category column while keeping recipe data`() = runTest {
         val dbName = "migration_2_to_3_test.db"
         context.deleteDatabase(dbName)

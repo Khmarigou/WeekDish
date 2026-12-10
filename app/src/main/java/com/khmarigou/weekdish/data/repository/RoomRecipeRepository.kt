@@ -62,12 +62,13 @@ class RoomRecipeRepository(
             }
 
             val stepEntities = recipe.steps
-                .filter { it.instruction.isNotBlank() }
+                .filter { it.instruction.isNotBlank() || it.imageUri != null }
                 .mapIndexed { index, step ->
                     RecipeStepEntity(
                         recipeId = recipeId,
                         position = index + 1,
-                        instruction = step.instruction.trim()
+                        instruction = step.instruction.trim(),
+                        imageUri = step.imageUri
                     )
                 }
             if (stepEntities.isNotEmpty()) {

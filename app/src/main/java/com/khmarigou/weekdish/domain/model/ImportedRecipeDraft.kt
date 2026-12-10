@@ -8,6 +8,8 @@ data class ImportedRecipeDraft(
     val cookTimeMinutes: Int = 0,
     val rawIngredientLines: List<String> = emptyList(),
     val steps: List<String> = emptyList(),
+    /** Photos of the steps, by index in [steps]: only recipes received from another WeekDish user have some. */
+    val stepImageUris: Map<Int, String> = emptyMap(),
     val imageUri: String? = null,
     val sourceUrl: String? = null,
     /** Only filled for recipes received from another WeekDish user: web imports leave tagging to the user. */

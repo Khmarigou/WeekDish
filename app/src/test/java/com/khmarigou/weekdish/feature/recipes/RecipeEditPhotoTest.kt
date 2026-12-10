@@ -2,6 +2,7 @@ package com.khmarigou.weekdish.feature.recipes
 
 import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
 import com.khmarigou.weekdish.domain.model.Recipe
+import com.khmarigou.weekdish.domain.model.RecipeStep
 import com.khmarigou.weekdish.domain.repository.RecipeRepository
 import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailViewModel
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditViewModel
@@ -154,14 +155,120 @@ class RecipeEditPhotoTest {
     }
 
     @Test
-    fun `deleting a recipe deletes its photo`() = runTest {
-        val repository = repository(existing = Recipe(id = 8L, title = "Tarte", imageUri = "stored://tarte"))
+    fun `deleting a recipe deletes its photo and those of its steps`() = runTest {
+        val repository = repository(
+            existing = Recipe(
+                id = 8L,
+                title = "Tarte",
+                imageUri = "stored://tarte",
+                steps = listOf(RecipeStep(position = 1, instruction = "Cuire.", imageUri = "stored://cuire"))
+            )
+        )
         val viewModel = RecipeDetailViewModel(8L, 0, repository, imageStore, mockk(), mockk())
 
         viewModel.onConfirmDelete()
         advanceUntilIdle()
 
         coVerify { repository.deleteRecipe(8L) }
-        assertEquals(listOf("stored://tarte"), imageStore.deleted)
+        assertEquals(listOf("stored://tarte", "stored://cuire"), imageStore.deleted)
+    }
+
+    @Test
+    fun `a step photo goes to its card and is saved with the step`() = runTest {
+        val repository = repository()
+        val viewModel = editViewModel(repository)
+        val step = viewModel.uiState.value.steps.single().key
+        viewModel.onStepTextChange(step, "Cuire.", cursor = 6)
+
+        viewModel.onGalleryOpened(step)
+        viewModel.onImagePicked("content://media/picker/7")
+        assertEquals(setOf(step), viewModel.uiState.value.importingStepKeys)
+        advanceUntilIdle()
+
+        assertEquals("stored://1", viewModel.uiState.value.steps.single().imageUri)
+        assertNull(viewModel.uiState.value.imageUri)
+        assertTrue(viewModel.uiState.value.importingStepKeys.isEmpty())
+
+        viewModel.onTitleChange("Soupe")
+        viewModel.onSave()
+        advanceUntilIdle()
+        coVerify {
+            repository.saveRecipe(
+                match {
+                    it.imageUri == null &&
+                        it.steps == listOf(RecipeStep(position = 1, instruction = "Cuire.", imageUri = "stored://1"))
+                }
+            )
+        }
+    }
+
+    @Test
+    fun `the camera can take the photo of a step, then of the recipe`() = runTest {
+        val viewModel = editViewModel(repository())
+        val step = viewModel.uiState.value.steps.single().key
+
+        viewModel.onTakePhoto(step)
+        viewModel.onCameraLaunched()
+        viewModel.onCameraResult(success = true)
+        advanceUntilIdle()
+        viewModel.onTakePhoto()
+        viewModel.onCameraLaunched()
+        viewModel.onCameraResult(success = true)
+        advanceUntilIdle()
+
+        assertEquals("stored://1", viewModel.uiState.value.steps.single().imageUri)
+        assertEquals("stored://2", viewModel.uiState.value.imageUri)
+    }
+
+    @Test
+    fun `replacing, removing or joining away an unsaved step photo deletes its copy`() = runTest {
+        val viewModel = editViewModel(repository())
+        val first = viewModel.uiState.value.steps.single().key
+        viewModel.onStepTextChange(first, "A\nB", cursor = 2)
+        val second = viewModel.uiState.value.steps[1].key
+
+        viewModel.onGalleryOpened(first)
+        viewModel.onImagePicked("content://a")
+        advanceUntilIdle()
+        viewModel.onGalleryOpened(first)
+        viewModel.onImagePicked("content://b")
+        advanceUntilIdle()
+        assertEquals(listOf("stored://1"), imageStore.deleted)
+
+        viewModel.onGalleryOpened(second)
+        viewModel.onImagePicked("content://c")
+        advanceUntilIdle()
+        viewModel.onStepBackspaceAtStart(second)
+        assertEquals(listOf("stored://1", "stored://3"), imageStore.deleted)
+        assertEquals("stored://2", viewModel.uiState.value.steps.single().imageUri)
+
+        viewModel.onRemoveStepImage(first)
+        assertEquals(listOf("stored://1", "stored://3", "stored://2"), imageStore.deleted)
+        assertNull(viewModel.uiState.value.steps.single().imageUri)
+    }
+
+    @Test
+    fun `a saved step photo is only deleted once its replacement is saved`() = runTest {
+        val existing = Recipe(
+            id = 3L,
+            title = "Gratin",
+            steps = listOf(
+                RecipeStep(position = 1, instruction = "Couper."),
+                RecipeStep(position = 2, instruction = "", imageUri = "stored://old")
+            )
+        )
+        val repository = repository(existing = existing)
+        val viewModel = editViewModel(repository, recipeId = 3L)
+        advanceUntilIdle()
+        val photoStep = viewModel.uiState.value.steps[1]
+        assertEquals("stored://old", photoStep.imageUri)
+
+        viewModel.onRemoveStepImage(photoStep.key)
+        assertTrue(imageStore.deleted.isEmpty())
+
+        viewModel.onSave()
+        advanceUntilIdle()
+        coVerify { repository.saveRecipe(match { it.steps.map(RecipeStep::instruction) == listOf("Couper.") }) }
+        assertEquals(listOf("stored://old"), imageStore.deleted)
     }
 }
