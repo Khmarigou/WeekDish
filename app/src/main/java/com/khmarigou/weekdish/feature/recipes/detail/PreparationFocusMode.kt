@@ -1,7 +1,11 @@
 package com.khmarigou.weekdish.feature.recipes.detail
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -66,7 +70,8 @@ fun PreparationFocusDialog(
     steps: List<RecipeStep>,
     ingredients: List<ScaledIngredientUi>,
     servings: Int,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    initialStep: Int = 0
 ) {
     Dialog(
         onDismissRequest = onClose,
@@ -77,7 +82,8 @@ fun PreparationFocusDialog(
             steps = steps,
             ingredients = ingredients,
             servings = servings,
-            onClose = onClose
+            onClose = onClose,
+            initialStep = initialStep
         )
     }
 }
@@ -90,9 +96,12 @@ fun PreparationFocusContent(
     ingredients: List<ScaledIngredientUi>,
     servings: Int,
     onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    initialStep: Int = 0
 ) {
-    val pagerState = rememberPagerState { steps.size }
+    val pagerState = rememberPagerState(initialPage = initialStep.coerceIn(0, (steps.size - 1).coerceAtLeast(0))) {
+        steps.size
+    }
     val scope = rememberCoroutineScope()
     var showIngredients by rememberSaveable { mutableStateOf(false) }
     val current = pagerState.currentPage
@@ -149,16 +158,33 @@ fun PreparationFocusContent(
                     .weight(1f)
                     .fillMaxWidth()
             ) { page ->
-                Box(
+                val step = steps[page]
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp, vertical = 32.dp)
+                        .padding(horizontal = 24.dp, vertical = 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
-                    Text(
-                        text = steps[page].instruction,
-                        style = MaterialTheme.typography.headlineMedium
-                    )
+                    if (step.instruction.isNotBlank()) {
+                        Text(
+                            text = step.instruction,
+                            style = MaterialTheme.typography.headlineMedium
+                        )
+                    }
+                    step.imageUri?.let { imageUri ->
+                        // Large, but short enough to leave the text and the buttons in view.
+                        AsyncImage(
+                            model = imageUri,
+                            contentDescription = stringResource(R.string.recipe_edit_step_photo_cd),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(4f / 3f)
+                                .heightIn(max = 360.dp)
+                                .clip(RoundedCornerShape(24.dp))
+                        )
+                    }
                 }
             }
             Row(
@@ -239,7 +265,7 @@ private fun PreparationFocusPreview() {
         PreparationFocusContent(
             steps = listOf(
                 RecipeStep(1L, 1, "Préchauffer le four à 180 °C."),
-                RecipeStep(2L, 2, "Mélanger les œufs et la crème, puis verser sur la pâte.")
+                RecipeStep(2L, 2, "Mélanger les œufs et la crème, puis verser sur la pâte.", "file:///step.jpg")
             ),
             ingredients = listOf(ScaledIngredientUi("Farine", 300.0, MeasurementUnit.GRAM, null)),
             servings = 4,
