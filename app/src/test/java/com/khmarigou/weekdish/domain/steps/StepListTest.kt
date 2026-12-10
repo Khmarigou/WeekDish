@@ -1,5 +1,6 @@
 package com.khmarigou.weekdish.domain.steps
 
+import com.khmarigou.weekdish.domain.model.RecipeStep
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -105,5 +106,51 @@ class StepListTest {
         assertEquals(three, StepList.move(three, key = 2, toIndex = 1))
         assertEquals(listOf(three[0], three[2], three[1]), StepList.move(three, key = 2, toIndex = 9))
         assertEquals(three, StepList.move(three, key = 7, toIndex = 0))
+    }
+
+    @Test
+    fun `photos follow their line, a line of several steps gives it to the first one`() {
+        assertEquals(
+            listOf(StepDraft(1, "Couper.", "p1"), StepDraft(2, "Cuire."), StepDraft(3, "", "p3")),
+            StepList.fromLines(listOf("Couper.\nCuire.", "", " "), images = mapOf(0 to "p1", 2 to "p3"))
+        )
+    }
+
+    @Test
+    fun `saved steps are trimmed and keep a photo without text, not an empty card`() {
+        val saved = StepList.toRecipeSteps(
+            listOf(StepDraft(1, " Couper. "), StepDraft(2, " "), StepDraft(3, "", "p3"), StepDraft(4, "Servir.", "p4"))
+        )
+        assertEquals(
+            listOf(
+                RecipeStep(position = 1, instruction = "Couper."),
+                RecipeStep(position = 2, instruction = "", imageUri = "p3"),
+                RecipeStep(position = 3, instruction = "Servir.", imageUri = "p4")
+            ),
+            saved
+        )
+    }
+
+    @Test
+    fun `a split card keeps its photo, the new card starts without`() {
+        val edit = StepList.changeText(listOf(StepDraft(1, "Couper", "p1")), key = 1, text = "Cou\nper", cursor = 4)
+        assertEquals(listOf(StepDraft(1, "Cou", "p1"), StepDraft(2, "per")), edit.steps)
+    }
+
+    @Test
+    fun `joining cards keeps the photo of the first one, or takes the other's`() {
+        val both = listOf(StepDraft(1, "A", "p1"), StepDraft(2, "B", "p2"))
+        assertEquals(listOf(StepDraft(1, "AB", "p1")), StepList.mergeIntoPrevious(both, key = 2).steps)
+
+        val second = listOf(StepDraft(1, "A"), StepDraft(2, "B", "p2"))
+        assertEquals(listOf(StepDraft(1, "AB", "p2")), StepList.mergeIntoPrevious(second, key = 2).steps)
+    }
+
+    @Test
+    fun `a card with only a photo is not empty, adding a step adds a card after it`() {
+        val steps = listOf(StepDraft(1, "", "p1"))
+        assertEquals(steps + StepDraft(2, ""), StepList.add(steps).steps)
+        assertEquals(listOf(StepDraft(1, "", "p9")), StepList.setImage(steps, key = 1, imageUri = "p9"))
+        assertEquals(listOf(StepDraft(1, "")), StepList.setImage(steps, key = 1, imageUri = null))
     }
 }

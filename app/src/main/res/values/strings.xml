@@ -167,6 +167,8 @@
     <string name="recipe_edit_move_step_cd">Déplacer l\'étape</string>
     <string name="recipe_edit_move_step_up">Monter l\'étape</string>
     <string name="recipe_edit_move_step_down">Descendre l\'étape</string>
+    <string name="recipe_edit_step_photo_add_cd">Ajouter une photo à l\'étape</string>
+    <string name="recipe_edit_step_photo_cd">Photo de l\'étape</string>
     <string name="recipe_edit_details_section">Infos complémentaires</string>
     <string name="recipe_edit_description_placeholder">Description (optionnelle)</string>
     <string name="recipe_edit_servings_label">Portions</string>

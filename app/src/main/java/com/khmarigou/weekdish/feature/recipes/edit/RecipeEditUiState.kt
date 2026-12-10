@@ -19,6 +19,8 @@ data class RecipeEditUiState(
     val steps: List<StepDraft> = StepList.fromLines(emptyList()),
     /** Card to focus after a split, a merge or an added step; cleared once focused. */
     val stepFocus: StepFocus? = null,
+    /** Cards whose photo is being copied into the app. */
+    val importingStepKeys: Set<Long> = emptySet(),
     val description: String = "",
     val baseServings: Int = 4,
     val prepTimeText: String = "",

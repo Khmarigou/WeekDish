@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performTouchInput
@@ -47,6 +48,7 @@ class RecipeStepCardsTest {
 
     private var steps by mutableStateOf(StepList.fromLines(emptyList()))
     private var focus by mutableStateOf<StepFocus?>(null)
+    private val galleryRequests = mutableListOf<Long>()
 
     @Test
     fun `enter starts a new card that takes the cursor`() {
@@ -134,6 +136,30 @@ class RecipeStepCardsTest {
         assertEquals(listOf("Couper.", "Cuire."), steps.map { it.text })
     }
 
+    @Test
+    fun `the photo button of a card offers the camera and the gallery for that step`() {
+        showForm(listOf("Couper.", "Cuire."))
+        stepField(1).performScrollTo()
+        composeRule.onAllNodesWithContentDescription("Ajouter une photo à l'étape", useUnmergedTree = true)[1]
+            .performClick()
+        composeRule.onNodeWithText("Choisir dans la galerie").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf(steps[1].key), galleryRequests)
+    }
+
+    @Test
+    fun `a card with a photo shows it and offers to remove it`() {
+        showForm(listOf("Couper."))
+        steps = listOf(steps.single().copy(imageUri = "file:///step.jpg"))
+        stepField(0).performScrollTo()
+        composeRule.onNodeWithContentDescription("Photo de l'étape", useUnmergedTree = true).performClick()
+        composeRule.onNodeWithText("Retirer la photo").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf<String?>(null), steps.map { it.imageUri })
+    }
+
     private fun showForm(lines: List<String> = emptyList()) {
         steps = StepList.fromLines(lines)
         fun apply(edit: StepEdit) {
@@ -159,6 +185,8 @@ class RecipeStepCardsTest {
                         onBackspaceAtStart = { apply(StepList.mergeIntoPrevious(steps, it)) },
                         onAdd = { apply(StepList.add(steps)) },
                         onMove = { key, toIndex -> steps = StepList.move(steps, key, toIndex) },
+                        onPickFromGallery = { galleryRequests += it },
+                        onRemovePhoto = { steps = StepList.setImage(steps, it, null) },
                         onFocusHandled = { focus = null }
                     )
                 )

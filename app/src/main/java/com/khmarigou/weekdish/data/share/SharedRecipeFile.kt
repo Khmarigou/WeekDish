@@ -20,7 +20,9 @@ data class SharedRecipeFile(
     /** Web image of an imported recipe, kept as a link. */
     val imageUrl: String? = null,
     /** Name of the photo entry in the archive, when the recipe has its own photo. */
-    val photo: String? = null
+    val photo: String? = null,
+    /** Names of the step photo entries in the archive, by index in [steps]. Older apps ignore them. */
+    val stepPhotos: Map<Int, String> = emptyMap()
 ) {
     companion object {
         const val FORMAT = "weekdish-recipe"

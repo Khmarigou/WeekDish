@@ -152,9 +152,9 @@ class RecipeDetailViewModel(
     fun onConfirmDelete() {
         showDeleteDialog.value = false
         viewModelScope.launch {
-            val imageUri = recipeRepository.observeRecipe(recipeId).first()?.imageUri
+            val imageUris = recipeRepository.observeRecipe(recipeId).first()?.imageUris.orEmpty()
             recipeRepository.deleteRecipe(recipeId)
-            imageStore.deleteIfOwned(imageUri)
+            imageUris.forEach(imageStore::deleteIfOwned)
             isDeleted.value = true
         }
     }

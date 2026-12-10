@@ -132,19 +132,26 @@ fun RecipeEditScreen(
                 onManage = onManageTagsClick
             )
         },
-        stepActions = remember(viewModel) {
+        stepActions = remember(viewModel, galleryLauncher) {
             RecipeStepActions(
                 onTextChange = viewModel::onStepTextChange,
                 onBackspaceAtStart = viewModel::onStepBackspaceAtStart,
                 onAdd = viewModel::onAddStep,
                 onMove = viewModel::onMoveStep,
+                onTakePhoto = { key -> viewModel.onTakePhoto(key) },
+                onPickFromGallery = { key ->
+                    viewModel.onGalleryOpened(key)
+                    galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                onRemovePhoto = viewModel::onRemoveStepImage,
                 onFocusHandled = viewModel::onStepFocusHandled
             )
         },
         modifier = modifier,
         onSaveErrorShown = viewModel::onSaveErrorShown,
-        onTakePhoto = viewModel::onTakePhoto,
+        onTakePhoto = { viewModel.onTakePhoto() },
         onPickFromGallery = {
+            viewModel.onGalleryOpened()
             galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         },
         onRemoveImage = viewModel::onRemoveImage,
@@ -312,6 +319,7 @@ fun RecipeEditContent(
                 RecipeStepsSection(
                     steps = uiState.steps,
                     focus = uiState.stepFocus,
+                    importingKeys = uiState.importingStepKeys,
                     actions = stepActions
                 )
 
@@ -466,7 +474,7 @@ private fun RecipePhotoHeader(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PhotoSourceSheet(
+internal fun PhotoSourceSheet(
     hasImage: Boolean,
     onDismiss: () -> Unit,
     onTakePhoto: () -> Unit,

@@ -156,6 +156,8 @@
     <string name="recipe_edit_move_step_cd">Move step</string>
     <string name="recipe_edit_move_step_up">Move step up</string>
     <string name="recipe_edit_move_step_down">Move step down</string>
+    <string name="recipe_edit_step_photo_add_cd">Add a photo to the step</string>
+    <string name="recipe_edit_step_photo_cd">Step photo</string>
     <string name="recipe_edit_details_section">More details</string>
     <string name="recipe_edit_description_placeholder">Description (optional)</string>
     <string name="recipe_edit_servings_label">Servings</string>

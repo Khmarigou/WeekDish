@@ -28,7 +28,8 @@ fun RecipeIngredientWithIngredient.toDomain(): RecipeIngredient = RecipeIngredie
 fun RecipeStepEntity.toDomain(): RecipeStep = RecipeStep(
     id = id,
     position = position,
-    instruction = instruction
+    instruction = instruction,
+    imageUri = imageUri
 )
 
 fun RecipeWithDetails.toDomain(): Recipe = Recipe(

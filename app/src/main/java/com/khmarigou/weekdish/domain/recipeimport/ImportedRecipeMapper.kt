@@ -9,7 +9,8 @@ import com.khmarigou.weekdish.domain.model.RecipeStep
 
 /**
  * Turns a draft into a recipe to save, the way the recipe form does: ingredient lines are parsed, blank
- * steps dropped. Used by the form and by imports saved without a preview (several files received at once).
+ * steps without a photo dropped. Used by the form and by imports saved without a preview (several files
+ * received at once).
  */
 fun ImportedRecipeDraft.toRecipe(id: Long = 0L): Recipe = Recipe(
     id = id,
@@ -28,10 +29,14 @@ fun ImportedRecipeDraft.toRecipe(id: Long = 0L): Recipe = Recipe(
         )
     },
     steps = steps.asSequence()
-        .flatMap { it.lineSequence() }
-        .map { it.trim() }
-        .filter { it.isNotEmpty() }
-        .mapIndexed { index, instruction -> RecipeStep(position = index + 1, instruction = instruction) }
+        .withIndex()
+        .flatMap { (index, step) ->
+            // A step written on several lines makes several steps: its photo goes with the first one.
+            val lines = step.lines().map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf("") }
+            lines.mapIndexed { line, text -> text to stepImageUris[index]?.takeIf { line == 0 } }
+        }
+        .filter { (text, image) -> text.isNotEmpty() || image != null }
+        .mapIndexed { index, (text, image) -> RecipeStep(position = index + 1, instruction = text, imageUri = image) }
         .toList(),
     imageUri = imageUri,
     sourceUrl = sourceUrl

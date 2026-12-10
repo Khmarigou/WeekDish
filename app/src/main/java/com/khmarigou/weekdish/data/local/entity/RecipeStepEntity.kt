@@ -22,5 +22,7 @@ data class RecipeStepEntity(
     val id: Long = 0L,
     val recipeId: Long,
     val position: Int,
-    val instruction: String
+    val instruction: String,
+    /** Optional photo of the step, stored like the recipe photo. */
+    val imageUri: String? = null
 )

@@ -10,6 +10,7 @@ import com.khmarigou.weekdish.data.preferences.DataStoreTagLibrary
 import com.khmarigou.weekdish.data.preferences.InMemoryPreferencesDataStore
 import com.khmarigou.weekdish.data.repository.RoomRecipeRepository
 import com.khmarigou.weekdish.domain.model.Recipe
+import com.khmarigou.weekdish.domain.model.RecipeStep
 import com.khmarigou.weekdish.domain.repository.InvalidBackupException
 import com.khmarigou.weekdish.feature.planner.FakePlannerPreferencesRepository
 import kotlinx.coroutines.flow.first
@@ -129,6 +130,31 @@ class BackupArchiveTest {
         val photo = requireNotNull(imageFiles.ownedFile(restored.imageUri))
         assertArrayEquals(photoBytes, photo.readBytes())
         assertFalse(File(context.filesDir, "recipe_images/quiche.jpg").exists())
+    }
+
+    @Test
+    fun `step photos are saved in the archive and restored with their steps`() = runTest {
+        recipes.saveRecipe(
+            Recipe(
+                title = "Gratin",
+                steps = listOf(
+                    RecipeStep(position = 1, instruction = "Couper."),
+                    RecipeStep(position = 2, instruction = "", imageUri = storePhoto("step.jpg"))
+                )
+            )
+        )
+        val archive = exportArchive()
+        val entries = entries(archive)
+        assertEquals(setOf("backup.json", "photos/step.jpg"), entries.keys)
+        assertTrue(entries.getValue("backup.json").toString(Charsets.UTF_8).contains("\"imageUri\":\"photos/step.jpg\""))
+
+        File(context.filesDir, "recipe_images/step.jpg").delete()
+        backup.importArchive(ByteArrayInputStream(archive))
+
+        val steps = recipes.observeRecipes().first().single().steps
+        assertEquals(listOf("Couper.", ""), steps.map { it.instruction })
+        assertNull(steps[0].imageUri)
+        assertArrayEquals(photoBytes, requireNotNull(imageFiles.ownedFile(steps[1].imageUri)).readBytes())
     }
 
     @Test

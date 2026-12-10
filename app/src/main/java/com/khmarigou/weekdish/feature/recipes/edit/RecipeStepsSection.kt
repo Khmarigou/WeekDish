@@ -11,6 +11,13 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -95,13 +102,17 @@ data class RecipeStepActions(
     val onAdd: () -> Unit = {},
     /** Moves a card to another place, while it is being dragged. */
     val onMove: (key: Long, toIndex: Int) -> Unit = { _, _ -> },
+    val onTakePhoto: (key: Long) -> Unit = {},
+    val onPickFromGallery: (key: Long) -> Unit = {},
+    val onRemovePhoto: (key: Long) -> Unit = {},
     val onFocusHandled: () -> Unit = {}
 )
 
 /**
  * One numbered card per step: Enter starts the next step, erasing at the start joins the previous one.
  * Cards unfold when they appear and fold away when they leave, and their numbers roll to follow.
- * The number of a card is its handle: dragging it moves the step to another place.
+ * The number of a card is its handle: dragging it moves the step to another place. The photo button at
+ * the end of each card adds an optional photo, then shows it.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -109,8 +120,24 @@ fun RecipeStepsSection(
     steps: List<StepDraft>,
     focus: StepFocus?,
     actions: RecipeStepActions,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    importingKeys: Set<Long> = emptySet()
 ) {
+    var photoSheetStep by rememberSaveable { mutableStateOf<Long?>(null) }
+    photoSheetStep?.let { key ->
+        fun choose(action: (Long) -> Unit) {
+            photoSheetStep = null
+            action(key)
+        }
+        PhotoSourceSheet(
+            hasImage = steps.any { it.key == key && it.imageUri != null },
+            onDismiss = { photoSheetStep = null },
+            onTakePhoto = { choose(actions.onTakePhoto) },
+            onPickFromGallery = { choose(actions.onPickFromGallery) },
+            onRemoveImage = { choose(actions.onRemovePhoto) }
+        )
+    }
+
     val cards = remember { CardsOnScreen(steps) }
     var departures by remember { mutableIntStateOf(0) }
     val shown = cards.update(steps, departures)
@@ -196,6 +223,13 @@ fun RecipeStepsSection(
                         focus = focus?.takeIf { it.key == step.key },
                         actions = actions,
                         number = { StepNumber(number, isDragged, handle ?: Modifier) },
+                        photo = {
+                            StepPhoto(
+                                imageUri = step.imageUri,
+                                isImporting = step.key in importingKeys,
+                                onClick = { photoSheetStep = step.key }
+                            )
+                        },
                         modifier = Modifier
                             .padding(top = 8.dp)
                             .graphicsLayer {
@@ -228,6 +262,8 @@ private fun StepCard(
     actions: RecipeStepActions,
     /** Number of the step, at the start of the card. */
     number: @Composable () -> Unit,
+    /** Photo of the step, or the button to add one, at the end of the card. */
+    photo: @Composable () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var fieldState by remember { mutableStateOf(TextFieldValue(step.text)) }
@@ -290,6 +326,7 @@ private fun StepCard(
                         SoftTextFieldPlaceholder(stringResource(R.string.recipe_edit_steps_hint), textStyle, maxLines = 1)
                     },
                     leadingIcon = number,
+                    trailingIcon = photo,
                     shape = CardShape,
                     colors = colors,
                     contentPadding = TextFieldDefaults.contentPaddingWithoutLabel()
@@ -369,6 +406,34 @@ private fun Modifier.dragHandle(
             }
         }
         if (started) onEnd()
+    }
+}
+
+/** Thumbnail of the step photo, or a quiet button to add one. */
+@Composable
+private fun StepPhoto(imageUri: String?, isImporting: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .padding(end = 6.dp)
+            .size(40.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(enabled = !isImporting, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        when {
+            isImporting -> CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            imageUri != null -> AsyncImage(
+                model = imageUri,
+                contentDescription = stringResource(R.string.recipe_edit_step_photo_cd),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            else -> Icon(
+                imageVector = Icons.Outlined.AddPhotoAlternate,
+                contentDescription = stringResource(R.string.recipe_edit_step_photo_add_cd),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+            )
+        }
     }
 }
 

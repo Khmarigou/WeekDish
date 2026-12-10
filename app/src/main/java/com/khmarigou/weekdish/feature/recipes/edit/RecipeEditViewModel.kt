@@ -40,8 +40,11 @@ class RecipeEditViewModel(
     )
     val uiState: StateFlow<RecipeEditUiState> = _uiState.asStateFlow()
 
-    /** Image of the recipe as saved (or imported): only deleted once the replacement is saved. */
-    private var savedImageUri: String? = null
+    /** Images of the recipe and its steps as saved (or imported): only deleted once their replacement is saved. */
+    private var savedImages: Set<String> = emptySet()
+
+    /** Step whose photo the camera or the gallery is choosing, or null for the photo of the recipe. */
+    private var photoStep: Long? = null
     private var existingSourceUrl: String? = null
     private var cameraUri: String? = null
     private var isSaved = false
@@ -57,7 +60,7 @@ class RecipeEditViewModel(
             viewModelScope.launch {
                 val recipe = recipeRepository.observeRecipe(recipeId).first()
                 if (recipe != null) {
-                    savedImageUri = recipe.imageUri
+                    savedImages = recipe.imageUris.toSet()
                     existingSourceUrl = recipe.sourceUrl
                     _uiState.update { state ->
                         state.copy(
@@ -72,7 +75,12 @@ class RecipeEditViewModel(
                                     note = item.note
                                 )
                             },
-                            steps = StepList.fromLines(recipe.steps.map { it.instruction }),
+                            steps = StepList.fromLines(
+                                lines = recipe.steps.map { it.instruction },
+                                images = recipe.steps.withIndex()
+                                    .mapNotNull { (index, step) -> step.imageUri?.let { index to it } }
+                                    .toMap()
+                            ),
                             description = recipe.description,
                             baseServings = recipe.baseServings,
                             prepTimeText = recipe.prepTimeMinutes.takeIf { it > 0 }?.toString().orEmpty(),
@@ -87,8 +95,8 @@ class RecipeEditViewModel(
             }
         } else if (fromImport) {
             pendingImportStore.consume()?.let { draft ->
-                // A received photo was copied for this preview: it is dropped if the recipe is not saved.
-                savedImageUri = draft.imageUri.takeUnless { it?.startsWith("file:") == true }
+                // Received photos were copied for this preview: they are dropped if the recipe is not saved.
+                savedImages = setOfNotNull(draft.imageUri.takeUnless { it?.startsWith("file:") == true })
                 existingSourceUrl = draft.sourceUrl
                 _uiState.update { state ->
                     state.copy(
@@ -97,7 +105,7 @@ class RecipeEditViewModel(
                         firstTags = draft.tags,
                         title = draft.title,
                         ingredientsText = draft.rawIngredientLines.joinToString("\n"),
-                        steps = StepList.fromLines(draft.steps),
+                        steps = StepList.fromLines(draft.steps, draft.stepImageUris),
                         description = draft.description,
                         baseServings = draft.baseServings,
                         prepTimeText = draft.prepTimeMinutes.takeIf { it > 0 }?.toString().orEmpty(),
@@ -132,10 +140,14 @@ class RecipeEditViewModel(
     }
 
     private fun applyStepEdit(edit: (List<StepDraft>) -> StepEdit) {
+        val before = _uiState.value.steps
         _uiState.update { state ->
             val result = edit(state.steps)
             state.copy(steps = result.steps, stepFocus = result.focus ?: state.stepFocus)
         }
+        // Joining two cards with a photo each keeps only the first one.
+        val kept = _uiState.value.steps.mapNotNullTo(mutableSetOf()) { it.imageUri }
+        before.mapNotNull { it.imageUri }.filterNot { it in kept }.forEach(::discardIfUnsaved)
     }
 
     fun onDescriptionChange(value: String) {
@@ -204,7 +216,9 @@ class RecipeEditViewModel(
         }
     }
 
-    fun onTakePhoto() {
+    /** Opens the camera for the photo of the step [stepKey], or of the recipe when null. */
+    fun onTakePhoto(stepKey: Long? = null) {
+        photoStep = stepKey
         val target = imageStore.createCameraTarget()
         cameraUri = target
         _uiState.update { it.copy(cameraTargetUri = target) }
@@ -225,13 +239,23 @@ class RecipeEditViewModel(
         _uiState.update { it.copy(showImageError = true) }
     }
 
+    /** The gallery opens to pick the photo of the step [stepKey], or of the recipe when null. */
+    fun onGalleryOpened(stepKey: Long? = null) {
+        photoStep = stepKey
+    }
+
     fun onImagePicked(uri: String?) {
         if (uri != null) importImage(uri)
     }
 
     fun onRemoveImage() {
-        discardUnsavedImage()
+        discardIfUnsaved(_uiState.value.imageUri)
         _uiState.update { it.copy(imageUri = null) }
+    }
+
+    fun onRemoveStepImage(stepKey: Long) {
+        discardIfUnsaved(_uiState.value.steps.firstOrNull { it.key == stepKey }?.imageUri)
+        _uiState.update { it.copy(steps = StepList.setImage(it.steps, stepKey, null)) }
     }
 
     fun onImageErrorShown() {
@@ -239,26 +263,50 @@ class RecipeEditViewModel(
     }
 
     private fun importImage(sourceUri: String) {
+        val stepKey = photoStep
+        if (stepKey == null) importRecipeImage(sourceUri) else importStepImage(sourceUri, stepKey)
+    }
+
+    private fun importRecipeImage(sourceUri: String) {
         _uiState.update { it.copy(isImportingImage = true) }
         viewModelScope.launch {
             val stored = imageStore.importImage(sourceUri)
             if (stored == null) {
                 _uiState.update { it.copy(isImportingImage = false, showImageError = true) }
             } else {
-                discardUnsavedImage()
+                discardIfUnsaved(_uiState.value.imageUri)
                 _uiState.update { it.copy(isImportingImage = false, imageUri = stored) }
             }
         }
     }
 
-    /** Deletes the current photo if it was picked in this form and never saved. */
-    private fun discardUnsavedImage() {
-        val current = _uiState.value.imageUri
-        if (current != savedImageUri) imageStore.deleteIfOwned(current)
+    private fun importStepImage(sourceUri: String, stepKey: Long) {
+        _uiState.update { it.copy(importingStepKeys = it.importingStepKeys + stepKey) }
+        viewModelScope.launch {
+            val stored = imageStore.importImage(sourceUri)
+            val step = _uiState.value.steps.firstOrNull { it.key == stepKey }
+            when {
+                stored == null -> _uiState.update { it.copy(showImageError = true) }
+                // The card was joined to another one meanwhile: its new photo has no place left.
+                step == null -> imageStore.deleteIfOwned(stored)
+                else -> {
+                    discardIfUnsaved(step.imageUri)
+                    _uiState.update { it.copy(steps = StepList.setImage(it.steps, stepKey, stored)) }
+                }
+            }
+            _uiState.update { it.copy(importingStepKeys = it.importingStepKeys - stepKey) }
+        }
+    }
+
+    /** Deletes [imageUri] if it was picked in this form and never saved. */
+    private fun discardIfUnsaved(imageUri: String?) {
+        if (imageUri != null && imageUri !in savedImages) imageStore.deleteIfOwned(imageUri)
     }
 
     override fun onCleared() {
-        if (!isSaved) discardUnsavedImage()
+        if (isSaved) return
+        val state = _uiState.value
+        (listOfNotNull(state.imageUri) + state.steps.mapNotNull { it.imageUri }).forEach(::discardIfUnsaved)
     }
 
     fun onSave() {
@@ -276,8 +324,9 @@ class RecipeEditViewModel(
                 val savedId = recipeRepository.saveRecipe(recipe)
                 isSaved = true
                 rememberTags(recipe.tags)
-                if (recipe.imageUri != savedImageUri) imageStore.deleteIfOwned(savedImageUri)
-                savedImageUri = recipe.imageUri
+                val kept = recipe.imageUris.toSet()
+                savedImages.filterNot { it in kept }.forEach(imageStore::deleteIfOwned)
+                savedImages = kept
                 _uiState.update { it.copy(isSaving = false, savedRecipeId = savedId) }
             } catch (e: CancellationException) {
                 throw e
@@ -309,9 +358,11 @@ class RecipeEditViewModel(
         prepTimeMinutes = state.prepTimeText.toIntOrNull() ?: 0,
         cookTimeMinutes = state.cookTimeText.toIntOrNull() ?: 0,
         rawIngredientLines = state.ingredientsText.lines(),
-        steps = state.steps.map { it.text },
         imageUri = state.imageUri,
         sourceUrl = existingSourceUrl,
         tags = state.selectedTags
-    ).toRecipe(id = recipeId)
+    )
+        .toRecipe(id = recipeId)
+        // The cards already split the lines, and they hold the photos.
+        .copy(steps = StepList.toRecipeSteps(state.steps))
 }
