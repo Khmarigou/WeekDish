@@ -28,7 +28,7 @@ Updates keep your data; you can also save everything from **Settings > Backup** 
 
 ### Recipes
 - Write recipes quickly: one line per ingredient (quantities and units are detected automatically), one
-  line per step, then servings, times, tags and description.
+  numbered card per step (with an optional photo), then servings, times, tags and description.
 - Import a recipe from a web page (Marmiton and other sites using schema.org data), with an editable
   preview before saving.
 - Import a recipe from text (pasted, shared from another app or a .txt file).
@@ -38,6 +38,7 @@ Updates keep your data; you can also save everything from **Settings > Backup** 
 - Scale ingredients to any number of people, with readable rounding and unit conversion.
 - Manage your own tags: add, rename, merge or delete them.
 - Browse recipes as a photo grid or a compact list.
+- Select several recipes with a long press to delete or share them at once.
 - Send, save or print a recipe as a PDF.
 - Focus mode while cooking: one step at a time, screen kept on.
 - Share a recipe as a `.weekdish` file (Quick Share, messaging apps…) and open shared files in the app.

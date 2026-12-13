@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Shown in Settings > About > What's new, newest version first (see ReleaseNotes.kt). -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
+    <string-array name="release_notes_1_4">
+        <item>Étapes : chaque étape s’écrit dans sa propre carte numérotée ; Entrée passe à la suivante, coller plusieurs lignes crée plusieurs étapes, et on les réordonne en glissant leur numéro.</item>
+        <item>Ajoutez une photo à chaque étape : elle s’affiche dans la recette et en grand dans le mode focus, et suit la recette dans les sauvegardes et les fichiers partagés.</item>
+        <item>Appui long sur une recette pour en sélectionner plusieurs, puis les supprimer d’un coup ou les partager (fichiers WeekDish, un seul PDF, texte ou impression).</item>
+        <item>Plusieurs fichiers .weekdish reçus en même temps sont importés directement.</item>
+        <item>La barre de recherche indique combien de recettes elle parcourt, selon le tag sélectionné.</item>
+    </string-array>
+
     <string-array name="release_notes_1_3_1">
         <item>Importez une recette depuis un lien Facebook public (publication, photo, vidéo ou reel), quand elle est écrite dans la publication.</item>
         <item>Import : les recettes qui commencent par « Recette : » ou dont les ingrédients sont séparés par des emojis sont mieux lues.</item>

@@ -1,7 +1,7 @@
 WeekDish vous aide à décider quoi cuisiner cette semaine, puis transforme ce planning en une liste de courses qui sait déjà ce qu'il y a dans vos placards. Gratuite, sans publicité et sans compte : tout reste sur votre téléphone.
 
 <b>Recettes</b>
-• Saisie rapide : une ligne par ingrédient (quantités et unités détectées automatiquement), une ligne par étape.
+• Saisie rapide : une ligne par ingrédient (quantités et unités détectées automatiquement), une carte numérotée par étape (photo facultative).
 • Import depuis une page web (Marmiton et autres sites compatibles schema.org), avec un aperçu modifiable avant d'enregistrer.
 • Import d'une recette depuis un texte (collé, partagé depuis une autre app ou fichier .txt).
 • Import depuis un lien YouTube, TikTok, Instagram ou Facebook public, quand la recette est dans la description.
@@ -9,6 +9,7 @@ WeekDish vous aide à décider quoi cuisiner cette semaine, puis transforme ce p
 • Photo depuis l'appareil photo ou la galerie.
 • Quantités recalculées pour n'importe quel nombre de personnes, avec des arrondis lisibles et la conversion d'unités.
 • Tags personnalisables : ajout, renommage, fusion, suppression.
+• Sélection de plusieurs recettes pour les supprimer ou les partager d'un coup.
 • Envoi, enregistrement ou impression d'une recette en PDF.
 • Mode focus pour cuisiner : une étape à la fois, écran allumé.
 • Partage d'une recette sous forme de fichier .weekdish (Quick Share, messageries…).

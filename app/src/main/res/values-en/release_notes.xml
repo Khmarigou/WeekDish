@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Shown in Settings > About > What's new, newest version first (see ReleaseNotes.kt). -->
 <resources>
+    <string-array name="release_notes_1_4">
+        <item>Steps: each step is written in its own numbered card; Enter moves to the next one, pasting several lines creates several steps, and you reorder them by dragging their number.</item>
+        <item>Add a photo to each step: it shows in the recipe and large in focus mode, and goes with the recipe in backups and shared files.</item>
+        <item>Long-press a recipe to select several, then delete them at once or share them (WeekDish files, a single PDF, text or print).</item>
+        <item>Several .weekdish files received at once are imported directly.</item>
+        <item>The search bar shows how many recipes it searches through, following the selected tag.</item>
+    </string-array>
+
     <string-array name="release_notes_1_3_1">
         <item>Import a recipe from a public Facebook link (post, photo, video or reel), when it is written in the post.</item>
         <item>Import: recipes that start with “Recipe:” or have emojis between their ingredients are read more accurately.</item>

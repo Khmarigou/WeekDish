@@ -1,0 +1,5 @@
+• Étapes en cartes numérotées, à réordonner en glissant leur numéro.
+• Une photo facultative par étape, visible dans le mode focus.
+• Sélection de plusieurs recettes par appui long : suppression ou partage groupés.
+• Import de plusieurs fichiers .weekdish à la fois.
+• Nombre de recettes affiché dans la barre de recherche.
