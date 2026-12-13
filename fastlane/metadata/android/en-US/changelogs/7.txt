@@ -1,0 +1,5 @@
+• Steps in numbered cards, reordered by dragging their number.
+• An optional photo for each step, shown in focus mode.
+• Long-press to select several recipes, then delete or share them together.
+• Import several .weekdish files at once.
+• Recipe count shown in the search bar.
