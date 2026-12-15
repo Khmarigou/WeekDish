@@ -458,6 +458,9 @@
     <!-- Provisional text: the author will provide the final description. -->
     <string name="about_privacy_title">Vie privée</string>
     <string name="about_privacy_text">Toutes vos données (recettes, photos, plannings, listes de courses et stocks) sont enregistrées sur votre téléphone. WeekDish ne collecte aucune donnée et n’envoie rien au développeur : pas de compte, pas de publicité, pas de traceur ni de statistiques d’utilisation. Internet sert seulement à importer ou rechercher une recette et, si l’option est activée, à vérifier une fois par jour sur GitHub si une nouvelle version existe. Pour une recherche ou un import, l’application contacte directement Google, le site de la recette ou le réseau social (Facebook, Instagram, TikTok, YouTube), qui applique ses propres règles et reçoit votre recherche ou le lien, ainsi que votre adresse IP. Les cookies et autres données que ces pages laissent dans l’application sont effacés dès que vous quittez la recherche ou que l’import se termine. Vos sauvegardes ou partages ne partent que lorsque vous le décidez. Les dons se font sur Ko-fi, en dehors de l’application : WeekDish ne transmet aucune information. Si la sauvegarde Android est activée sur votre téléphone, elle peut aussi copier ces données sur votre propre compte Google.</string>
+    <string name="about_privacy_policy">Lire la politique de confidentialité</string>
+    <!-- Public page also given to Google Play; the English one jumps to the English section. -->
+    <string name="privacy_policy_url">https://khmarigou.github.io/WeekDish/privacy.html</string>
     <string name="update_available_title">Mise à jour disponible</string>
     <string name="update_available_text">WeekDish %1$s est sortie. Le fichier se télécharge dans le navigateur : ouvrez-le ensuite pour installer la mise à jour, vos données sont conservées.</string>
     <string name="update_download">Télécharger la mise à jour</string>
