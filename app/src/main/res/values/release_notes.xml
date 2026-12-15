@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Shown in Settings > About > What's new, newest version first (see ReleaseNotes.kt). -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
+    <string-array name="release_notes_1_4_1">
+        <item>Réglages &gt; À propos : un bouton ouvre la politique de confidentialité complète de WeekDish.</item>
+    </string-array>
+
     <string-array name="release_notes_1_4">
         <item>Étapes : chaque étape s’écrit dans sa propre carte numérotée ; Entrée passe à la suivante, coller plusieurs lignes crée plusieurs étapes, et on les réordonne en glissant leur numéro.</item>
         <item>Ajoutez une photo à chaque étape : elle s’affiche dans la recette et en grand dans le mode focus, et suit la recette dans les sauvegardes et les fichiers partagés.</item>

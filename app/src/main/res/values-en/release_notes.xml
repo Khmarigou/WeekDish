@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Shown in Settings > About > What's new, newest version first (see ReleaseNotes.kt). -->
 <resources>
+    <string-array name="release_notes_1_4_1">
+        <item>Settings &gt; About: a button opens WeekDish’s full privacy policy.</item>
+    </string-array>
+
     <string-array name="release_notes_1_4">
         <item>Steps: each step is written in its own numbered card; Enter moves to the next one, pasting several lines creates several steps, and you reorder them by dragging their number.</item>
         <item>Add a photo to each step: it shows in the recipe and large in focus mode, and goes with the recipe in backups and shared files.</item>
