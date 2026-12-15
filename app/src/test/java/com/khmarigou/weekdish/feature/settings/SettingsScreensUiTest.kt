@@ -117,6 +117,26 @@ class SettingsScreensUiTest {
     }
 
     @Test
+    fun `about page opens the privacy policy`() {
+        val openedUris = mutableListOf<String>()
+        val uriHandler = object : UriHandler {
+            override fun openUri(uri: String) {
+                openedUris += uri
+            }
+        }
+        composeRule.setContent {
+            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                WeekDishTheme {
+                    AboutScreenContent(appVersion = "1.0", onBackClick = {})
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Lire la politique de confidentialité").performScrollTo().performClick()
+        assertEquals(listOf("https://khmarigou.github.io/WeekDish/privacy.html"), openedUris)
+    }
+
+    @Test
     @Config(sdk = [34], qualifiers = "en")
     fun `settings are in English on an English device and offer the language choice`() {
         var chosen: AppLanguage? = null
