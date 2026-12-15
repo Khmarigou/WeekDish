@@ -15,6 +15,20 @@ val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) keystorePropertiesFile.inputStream().use { load(it) }
 }
 
+// Where the app looks for a newer version: "github" (latest release of the repository) or "none".
+// The Google Play build is an app bundle built with ./gradlew bundleRelease -PupdateSource=none.
+val updateSource: String = providers.gradleProperty("updateSource").getOrElse("github")
+
+// Google Play forbids an app from updating itself outside the store: stop before building a bundle that checks GitHub.
+if (updateSource == "github" &&
+    gradle.startParameter.taskNames.any { it.substringAfterLast(':') == "bundleRelease" }
+) {
+    throw GradleException(
+        "Le bundle Google Play ne doit pas vérifier les mises à jour sur GitHub : " +
+            "lancez ./gradlew bundleRelease -PupdateSource=none"
+    )
+}
+
 android {
     androidResources {
         // Lists the app languages for Android 13+ (Settings > App languages).
@@ -36,9 +50,6 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Where the app looks for a newer version: "github" (latest release of the repository) or "none".
-        // A store build will add its own value. Example: ./gradlew assembleRelease -PupdateSource=none
-        val updateSource = providers.gradleProperty("updateSource").getOrElse("github")
         buildConfigField("String", "UPDATE_SOURCE", "\"$updateSource\"")
     }
 
