@@ -64,6 +64,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -536,6 +538,11 @@ fun PantryEditorContent(
     onShoppingQuantityTextChange: (String) -> Unit = {}
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
+    val nameFocusRequester = remember { FocusRequester() }
+    // A new product is typed right away; when editing, the keyboard would hide the quick actions.
+    if (!editor.isEditing) {
+        LaunchedEffect(Unit) { nameFocusRequester.requestFocus() }
+    }
 
     // Scrollable: with the quick actions, the sheet can exceed a small screen or one with the keyboard open.
     Column(
@@ -574,7 +581,9 @@ fun PantryEditorContent(
                 imeAction = ImeAction.Done
             ),
             keyboardActions = KeyboardActions(onDone = { onSave() }),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(nameFocusRequester)
         )
 
         Row(verticalAlignment = Alignment.CenterVertically) {
