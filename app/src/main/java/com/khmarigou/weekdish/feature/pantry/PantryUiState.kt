@@ -11,14 +11,22 @@ data class PantryUiState(
     val hasAnyItems: Boolean = false,
     val searchQuery: String = "",
     val editor: PantryEditorState? = null,
-    val message: PantryMessage? = null
-)
+    val message: PantryMessage? = null,
+    /** Products picked with a long press, among those shown; not empty means the list is in selection mode. */
+    val selectedItemIds: Set<Long> = emptySet()
+) {
+    val isSelectionMode: Boolean get() = selectedItemIds.isNotEmpty()
+}
 
-/** Confirmation shown once the editor has closed. */
+/** Result of an action, shown once the editor or the selection has closed. */
 sealed interface PantryMessage {
     data class QuantityAdded(val name: String, val total: String) : PantryMessage
     /** [quantity] is the formatted amount to buy, empty when none was given. */
     data class AddedToShopping(val name: String, val quantity: String = "") : PantryMessage
+    data class SelectionAddedToShopping(val added: Int, val alreadyListed: Int) : PantryMessage
+    /** Carries the deleted [items], to put them back if the user cancels. */
+    data class SelectionDeleted(val items: List<PantryItem>) : PantryMessage
+    data object Error : PantryMessage
 }
 
 enum class AddQuantityError {

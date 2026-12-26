@@ -62,6 +62,25 @@ class PantryDaoAndMigrationTest {
     )
 
     @Test
+    fun `deleted items are restored exactly as they were, without merging`() = runTest {
+        repository.addItem(pantryItem("Lait", 1.0, MeasurementUnit.LITER, LocalDate.of(2026, 12, 12)))
+        repository.addItem(pantryItem("Sel", null, MeasurementUnit.NONE))
+        repository.addItem(pantryItem("Riz", 500.0, MeasurementUnit.GRAM))
+        val before = repository.observePantry().first()
+        val deleted = before.filter { it.ingredient.name != "Riz" }
+
+        repository.deleteItems(deleted.map { it.id })
+        assertEquals(listOf("Riz"), repository.observePantry().first().map { it.ingredient.name })
+
+        // Bought again in the meantime: the restored line stays apart.
+        repository.addItem(pantryItem("Sel", null, MeasurementUnit.NONE))
+        repository.restoreItems(deleted)
+        val after = repository.observePantry().first()
+        assertEquals(4, after.size)
+        assertTrue(after.containsAll(before))
+    }
+
+    @Test
     fun `migration 3 to 4 creates pantry table and drops app_meta`() = runTest {
         val dbName = "migration_3_to_4_test.db"
         context.deleteDatabase(dbName)

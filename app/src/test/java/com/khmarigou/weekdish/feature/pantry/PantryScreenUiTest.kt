@@ -1,10 +1,13 @@
 package com.khmarigou.weekdish.feature.pantry
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -38,7 +41,7 @@ class PantryScreenUiTest {
     @Test
     fun `user adds a product through the sheet then deletes it`() {
         val repository = FakePantryRepository()
-        val viewModel = PantryViewModel(repository, FakeShoppingRepository(), testClock)
+        val viewModel = pantryViewModel(repository, FakeShoppingRepository())
         composeRule.setContent {
             WeekDishTheme {
                 PantryScreen(viewModel = viewModel)
@@ -98,7 +101,7 @@ class PantryScreenUiTest {
                 PantryItem(id = 2L, ingredient = Ingredient(name = "Riz"), quantity = 1.0, unit = MeasurementUnit.KILOGRAM)
             )
         )
-        val viewModel = PantryViewModel(repository, FakeShoppingRepository(), testClock)
+        val viewModel = pantryViewModel(repository, FakeShoppingRepository())
         composeRule.setContent {
             WeekDishTheme {
                 PantryScreen(viewModel = viewModel)
@@ -161,6 +164,28 @@ class PantryScreenUiTest {
         // The second "Ajouter" belongs to the shopping form; the first one adds to the stock.
         composeRule.onAllNodesWithText("Ajouter")[1].performScrollTo().performClick()
         assertTrue(addedToShopping)
+    }
+
+    @Test
+    fun `the product field is focused when adding but not when editing`() {
+        var editor by mutableStateOf(PantryEditorState(editingItemId = 1L, text = "500 g farine"))
+        composeRule.setContent {
+            WeekDishTheme {
+                key(editor.editingItemId) {
+                    PantryEditorContent(
+                        editor = editor,
+                        onTextChange = {},
+                        onExpiryDateChange = {},
+                        onSave = {},
+                        onDelete = {}
+                    )
+                }
+            }
+        }
+        composeRule.onAllNodes(hasSetTextAction())[0].assertIsNotFocused()
+
+        editor = PantryEditorState()
+        composeRule.onNode(hasSetTextAction()).assertIsFocused()
     }
 
     @Test

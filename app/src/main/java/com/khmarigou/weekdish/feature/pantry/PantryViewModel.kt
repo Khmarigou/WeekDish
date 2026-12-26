@@ -12,7 +12,9 @@ import com.khmarigou.weekdish.domain.model.normalizeIngredientName
 import com.khmarigou.weekdish.domain.planner.startOfWeek
 import com.khmarigou.weekdish.domain.repository.PantryRepository
 import com.khmarigou.weekdish.domain.repository.ShoppingRepository
+import com.khmarigou.weekdish.domain.shopping.AddPantryItemsToShoppingUseCase
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,19 +28,23 @@ import java.time.LocalDate
 class PantryViewModel(
     private val pantryRepository: PantryRepository,
     private val shoppingRepository: ShoppingRepository,
+    private val addPantryItemsToShopping: AddPantryItemsToShoppingUseCase,
     private val clock: Clock
 ) : ViewModel() {
 
     private val editor = MutableStateFlow<PantryEditorState?>(null)
     private val searchQuery = MutableStateFlow("")
     private val message = MutableStateFlow<PantryMessage?>(null)
+    private val selection = MutableStateFlow<Set<Long>>(emptySet())
+    private var selectionJob: Job? = null
 
     val uiState: StateFlow<PantryUiState> = combine(
         pantryRepository.observePantry(),
         searchQuery,
         editor,
-        message
-    ) { items, query, editorState, pendingMessage ->
+        message,
+        selection
+    ) { items, query, editorState, pendingMessage, picked ->
         val normalizedQuery = normalizeIngredientName(query)
         val visibleItems = if (normalizedQuery.isEmpty()) {
             items
@@ -51,7 +57,9 @@ class PantryViewModel(
             hasAnyItems = items.isNotEmpty(),
             searchQuery = query,
             editor = editorState,
-            message = pendingMessage
+            message = pendingMessage,
+            // A selected product deleted or hidden by the search simply leaves the selection.
+            selectedItemIds = visibleItems.map { it.id }.filterTo(LinkedHashSet()) { it in picked }
         )
     }.stateIn(
         scope = viewModelScope,
@@ -224,6 +232,69 @@ class PantryViewModel(
                 quantity = quantity,
                 unit = unit
             )
+        }
+    }
+
+    /** A long press, and the drag that follows, set the whole selection. */
+    fun onSelectionChange(itemIds: Set<Long>) {
+        // On wide screens the editor sits next to the list: it makes room for the selection.
+        onDismissEditor()
+        selection.value = itemIds
+    }
+
+    /** A tap while selecting checks or unchecks the product; unchecking the last one ends the selection. */
+    fun onToggleSelection(itemId: Long) {
+        val picked = uiState.value.selectedItemIds
+        selection.value = if (itemId in picked) picked - itemId else picked + itemId
+    }
+
+    /** Selects the products on screen, so the search still applies. */
+    fun onSelectAll() {
+        selection.value = uiState.value.items.mapTo(LinkedHashSet()) { it.id }
+    }
+
+    fun onClearSelection() {
+        selection.value = emptySet()
+    }
+
+    /** Puts every selected product on this week's shopping list, without quantity. */
+    fun onAddSelectionToShoppingList() = runSelectionAction { items ->
+        val result = addPantryItemsToShopping(LocalDate.now(clock).startOfWeek(), items)
+        PantryMessage.SelectionAddedToShopping(added = result.added, alreadyListed = result.alreadyListed)
+    }
+
+    fun onDeleteSelection() = runSelectionAction { items ->
+        pantryRepository.deleteItems(items.map { it.id })
+        PantryMessage.SelectionDeleted(items)
+    }
+
+    fun onUndoDelete(items: List<PantryItem>) {
+        viewModelScope.launch {
+            try {
+                pantryRepository.restoreItems(items)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                message.value = PantryMessage.Error
+            }
+        }
+    }
+
+    /** Runs [action] on the selected products, then ends the selection; a failure keeps it for another try. */
+    private fun runSelectionAction(action: suspend (List<PantryItem>) -> PantryMessage) {
+        if (selectionJob?.isActive == true) return
+        val state = uiState.value
+        val items = state.items.filter { it.id in state.selectedItemIds }
+        if (items.isEmpty()) return
+        selectionJob = viewModelScope.launch {
+            try {
+                message.value = action(items)
+                selection.value = emptySet()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                message.value = PantryMessage.Error
+            }
         }
     }
 

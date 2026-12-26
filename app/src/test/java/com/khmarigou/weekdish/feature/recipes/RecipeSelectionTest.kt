@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
+import com.khmarigou.weekdish.core.ui.SELECTION_COUNT_TAG
 import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
 import com.khmarigou.weekdish.data.share.IncomingRecipeContent
 import com.khmarigou.weekdish.domain.model.Recipe
@@ -39,6 +40,8 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import androidx.compose.ui.test.onRoot
+import com.khmarigou.weekdish.domain.model.RecipeViewMode
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -99,7 +102,7 @@ class RecipeSelectionTest {
         advanceUntilIdle()
         assertFalse(vm.uiState.value.isSelectionMode)
 
-        vm.onRecipeLongClick(1L)
+        vm.onRecipeSelectionChange(setOf(1L))
         vm.onToggleRecipeSelection(2L)
         advanceUntilIdle()
         assertEquals(setOf(1L, 2L), vm.uiState.value.selectedRecipeIds)
@@ -117,7 +120,7 @@ class RecipeSelectionTest {
         vm.onTagSelected("Dessert")
         advanceUntilIdle()
 
-        vm.onRecipeLongClick(1L)
+        vm.onRecipeSelectionChange(setOf(1L))
         vm.onSelectAllRecipes()
         advanceUntilIdle()
         assertEquals(setOf(1L, 3L), vm.uiState.value.selectedRecipeIds)
@@ -133,8 +136,7 @@ class RecipeSelectionTest {
         val vm = viewModel(repository(recipes))
         vm.uiState.launchIn(backgroundScope)
         advanceUntilIdle()
-        vm.onRecipeLongClick(1L)
-        vm.onRecipeLongClick(2L)
+        vm.onRecipeSelectionChange(setOf(1L, 2L))
         advanceUntilIdle()
 
         recipes.value = sample.drop(1)
@@ -154,8 +156,7 @@ class RecipeSelectionTest {
         val vm = viewModel(repository, imageStore)
         vm.uiState.launchIn(backgroundScope)
         advanceUntilIdle()
-        vm.onRecipeLongClick(1L)
-        vm.onRecipeLongClick(3L)
+        vm.onRecipeSelectionChange(setOf(1L, 3L))
         vm.onRequestDeleteSelection()
         advanceUntilIdle()
         assertTrue(vm.uiState.value.showDeleteSelectionDialog)
@@ -184,7 +185,7 @@ class RecipeSelectionTest {
         val vm = viewModel(repository, imageStore)
         vm.uiState.launchIn(backgroundScope)
         advanceUntilIdle()
-        vm.onRecipeLongClick(1L)
+        vm.onRecipeSelectionChange(setOf(1L))
         vm.onRequestDeleteSelection()
         vm.onConfirmDeleteSelection()
         advanceUntilIdle()
@@ -201,7 +202,7 @@ class RecipeSelectionTest {
         val vm = viewModel(repository(), sharing = sharing)
         vm.uiState.launchIn(backgroundScope)
         advanceUntilIdle()
-        vm.onRecipeLongClick(3L)
+        vm.onRecipeSelectionChange(setOf(3L))
         vm.onToggleRecipeSelection(1L)
         vm.onShareSelection(ShareFormat.WEEKDISH_FILE)
         advanceUntilIdle()
@@ -232,7 +233,7 @@ class RecipeSelectionTest {
         val vm = viewModel(repository(), pdfExporter = exporter)
         vm.uiState.launchIn(backgroundScope)
         advanceUntilIdle()
-        vm.onRecipeLongClick(3L)
+        vm.onRecipeSelectionChange(setOf(3L))
         vm.onToggleRecipeSelection(1L)
 
         vm.onShareSelection(ShareFormat.PDF)
@@ -260,7 +261,7 @@ class RecipeSelectionTest {
         val vm = viewModel(repository(), pdfExporter = exporter)
         vm.uiState.launchIn(backgroundScope)
         advanceUntilIdle()
-        vm.onRecipeLongClick(1L)
+        vm.onRecipeSelectionChange(setOf(1L))
         vm.onToggleRecipeSelection(2L)
         assertEquals("WeekDish - 2 recettes.pdf", vm.selectionPdfFileName())
         assertEquals(listOf("Tarte", "Riz cantonais"), vm.selectionTextContents().map { it.title })
@@ -285,7 +286,7 @@ class RecipeSelectionTest {
         val vm = viewModel(repository(), sharing = sharing)
         vm.uiState.launchIn(backgroundScope)
         advanceUntilIdle()
-        vm.onRecipeLongClick(2L)
+        vm.onRecipeSelectionChange(setOf(2L))
         vm.onShareSelection(ShareFormat.WEEKDISH_FILE)
         advanceUntilIdle()
 
@@ -316,7 +317,7 @@ class RecipeSelectionTest {
                     onTagSelected = {},
                     onRecipeClick = { opened = it },
                     onAddRecipeClick = {},
-                    onRecipeLongClick = { selected = selected + it },
+                    onRecipeSelectionChange = { selected = it },
                     onToggleRecipeSelection = { selected = if (it in selected) selected - it else selected + it },
                     onRequestDeleteSelection = { confirm = true },
                     onShareSelection = { shared = it },
@@ -326,10 +327,10 @@ class RecipeSelectionTest {
         }
 
         composeRule.onNodeWithText("Tarte").performTouchInput { longClick() }
-        composeRule.onNodeWithTag(RECIPES_SELECTION_COUNT_TAG).assertTextEquals("1 sélectionnée")
+        composeRule.onNodeWithTag(SELECTION_COUNT_TAG).assertTextEquals("1 sélectionnée")
 
         composeRule.onNodeWithText("Crumble").performClick()
-        composeRule.onNodeWithTag(RECIPES_SELECTION_COUNT_TAG).assertTextEquals("2 sélectionnées")
+        composeRule.onNodeWithTag(SELECTION_COUNT_TAG).assertTextEquals("2 sélectionnées")
         assertNull(opened)
 
         composeRule.onNodeWithContentDescription("Partager la sélection").performClick()
@@ -341,5 +342,54 @@ class RecipeSelectionTest {
         composeRule.onNodeWithText("Supprimer 2 recettes ?").assertIsDisplayed()
         composeRule.onNodeWithText("Supprimer").performClick()
         assertTrue(confirmed)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "fr-w400dp-h800dp")
+    fun `dragging over the grid selects recipes in reading order`() = assertDragSelects(RecipeViewMode.GRID)
+
+    @Test
+    @Config(sdk = [34], qualifiers = "fr-w400dp-h800dp")
+    fun `dragging over the list selects the range`() = assertDragSelects(RecipeViewMode.LIST)
+
+    private fun assertDragSelects(viewMode: RecipeViewMode) {
+        val recipes = (1L..6L).map { Recipe(id = it, title = "Recette $it") }
+        var selected by mutableStateOf(emptySet<Long>())
+        var opened: Long? = null
+        composeRule.setContent {
+            WeekDishTheme {
+                RecipesScreenContent(
+                    uiState = RecipesUiState(
+                        hasAnyRecipes = true,
+                        recipes = recipes,
+                        viewMode = viewMode,
+                        selectedRecipeIds = selected
+                    ),
+                    onSearchQueryChange = {},
+                    onTagSelected = {},
+                    onRecipeClick = { opened = it },
+                    onAddRecipeClick = {},
+                    onRecipeSelectionChange = { selected = it }
+                )
+            }
+        }
+        fun centerOf(id: Long) = composeRule.onNodeWithText("Recette $id").fetchSemanticsNode().boundsInRoot.center
+        val second = centerOf(2L)
+        val third = centerOf(3L)
+        val fourth = centerOf(4L)
+
+        composeRule.onRoot().performTouchInput {
+            down(second)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            moveTo(fourth)
+        }
+        composeRule.runOnIdle { assertEquals(setOf(2L, 3L, 4L), selected) }
+        composeRule.onRoot().performTouchInput { moveTo(third) }
+        composeRule.runOnIdle { assertEquals(setOf(2L, 3L), selected) }
+        composeRule.onRoot().performTouchInput { up() }
+        composeRule.runOnIdle {
+            assertEquals(setOf(2L, 3L), selected)
+            assertNull(opened)
+        }
     }
 }

@@ -38,4 +38,7 @@ interface PantryDao {
 
     @Query("DELETE FROM pantry_items WHERE id = :itemId")
     suspend fun deleteById(itemId: Long)
+
+    @Query("DELETE FROM pantry_items WHERE id IN (:itemIds)")
+    suspend fun deleteByIds(itemIds: List<Long>)
 }

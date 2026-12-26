@@ -13,9 +13,8 @@ import com.khmarigou.weekdish.domain.repository.RecipePdfExporter
 import androidx.activity.compose.BackHandler
 import androidx.core.net.toUri
 import com.khmarigou.weekdish.domain.repository.RecipeSharing
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -46,11 +45,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.Clear
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.SelectAll
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FileOpen
@@ -90,14 +84,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -113,6 +104,13 @@ import com.khmarigou.weekdish.core.ui.rememberRandomExample
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.EmptyTabContent
+import com.khmarigou.weekdish.core.ui.SelectionBar
+import com.khmarigou.weekdish.core.ui.SelectionMark
+import com.khmarigou.weekdish.core.ui.dragSelect
+import com.khmarigou.weekdish.core.ui.rememberDragSelectState
+import com.khmarigou.weekdish.core.ui.selectOnLongClick
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import com.khmarigou.weekdish.core.ui.ListMotion
 import com.khmarigou.weekdish.core.ui.ListSkeleton
 import com.khmarigou.weekdish.core.ui.RecipeGridMinCardWidth
@@ -221,7 +219,7 @@ fun RecipesScreen(
         onDismissTextImport = viewModel::onDismissTextImport,
         onImportTextChange = viewModel::onImportTextChange,
         onSubmitTextImport = viewModel::onSubmitTextImport,
-        onRecipeLongClick = viewModel::onRecipeLongClick,
+        onRecipeSelectionChange = viewModel::onRecipeSelectionChange,
         onToggleRecipeSelection = viewModel::onToggleRecipeSelection,
         onSelectAllRecipes = viewModel::onSelectAllRecipes,
         onClearSelection = viewModel::onClearSelection,
@@ -265,7 +263,7 @@ fun RecipesScreenContent(
     onDismissTextImport: () -> Unit = {},
     onImportTextChange: (String) -> Unit = {},
     onSubmitTextImport: () -> Unit = {},
-    onRecipeLongClick: (Long) -> Unit = {},
+    onRecipeSelectionChange: (Set<Long>) -> Unit = {},
     onToggleRecipeSelection: (Long) -> Unit = {},
     onSelectAllRecipes: () -> Unit = {},
     onClearSelection: () -> Unit = {},
@@ -336,28 +334,32 @@ fun RecipesScreenContent(
         }
     }
     BackHandler(enabled = uiState.isSelectionMode, onBack = onClearSelection)
-    val haptics = LocalHapticFeedback.current
     val onCardClick: (Long) -> Unit = { recipeId ->
         if (uiState.isSelectionMode) onToggleRecipeSelection(recipeId) else onRecipeClick(recipeId)
-    }
-    val onCardLongClick: (Long) -> Unit = { recipeId ->
-        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-        onRecipeLongClick(recipeId)
     }
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             val showSearch = uiState.hasAnyRecipes || uiState.searchQuery.isNotEmpty() || uiState.selectedTag != null
             if (uiState.isSelectionMode) {
+                val selectedCount = uiState.selectedRecipeIds.size
                 SelectionBar(
-                    selectedCount = uiState.selectedRecipeIds.size,
-                    allSelected = uiState.selectedRecipeIds.size == uiState.recipes.size,
+                    countText = pluralStringResource(R.plurals.recipes_selection_count, selectedCount, selectedCount),
+                    allSelected = selectedCount == uiState.recipes.size,
                     onClose = onClearSelection,
                     onSelectAll = onSelectAllRecipes,
-                    isPreparingShare = uiState.isPreparingSelectionShare,
-                    onShare = onShareSelection,
-                    onDelete = onRequestDeleteSelection
-                )
+                    onDelete = onRequestDeleteSelection,
+                    modifier = Modifier
+                        .heightIn(min = 76.dp)
+                        .padding(horizontal = 4.dp, vertical = 10.dp)
+                ) {
+                    RecipeShareMenuButton(
+                        enabled = true,
+                        contentDescription = stringResource(R.string.recipes_selection_share_cd),
+                        onShareClick = onShareSelection,
+                        isPreparing = uiState.isPreparingSelectionShare
+                    )
+                }
             } else {
                 Row(
                     modifier = Modifier
@@ -491,50 +493,75 @@ fun RecipesScreenContent(
                             modifier = Modifier.fillMaxSize()
                         )
                     }
-                    RecipesContent.GRID -> LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = RecipeGridMinCardWidth),
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 6.dp,
-                            bottom = 96.dp
-                        ),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(uiState.recipes, key = { it.id }) { recipe ->
-                            RecipeGridCard(
-                                recipe = recipe,
-                                selected = recipe.id == selectedRecipeId,
-                                checked = if (uiState.isSelectionMode) recipe.id in uiState.selectedRecipeIds else null,
-                                onClick = { onCardClick(recipe.id) },
-                                onLongClick = { onCardLongClick(recipe.id) },
-                                modifier = Modifier.animateItem(
-                                    fadeInSpec = ListMotion.fade(),
-                                    placementSpec = ListMotion.placement(),
-                                    fadeOutSpec = ListMotion.fade()
+                    RecipesContent.GRID -> {
+                        val gridState = rememberLazyGridState()
+                        val dragSelectState = rememberDragSelectState(
+                            gridState = gridState,
+                            orderedIds = uiState.recipes.map { it.id },
+                            selectedIds = uiState.selectedRecipeIds,
+                            onSelectionChange = onRecipeSelectionChange,
+                            startPadding = RecipeGridSidePadding
+                        )
+                        LazyVerticalGrid(
+                            columns = GridCells.Adaptive(minSize = RecipeGridMinCardWidth),
+                            state = gridState,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .dragSelect(dragSelectState),
+                            contentPadding = PaddingValues(
+                                start = RecipeGridSidePadding,
+                                end = RecipeGridSidePadding,
+                                top = 6.dp,
+                                bottom = 96.dp
+                            ),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items(uiState.recipes, key = { it.id }) { recipe ->
+                                RecipeGridCard(
+                                    recipe = recipe,
+                                    selected = recipe.id == selectedRecipeId,
+                                    checked = if (uiState.isSelectionMode) recipe.id in uiState.selectedRecipeIds else null,
+                                    onClick = { onCardClick(recipe.id) },
+                                    onSelect = { onRecipeSelectionChange(uiState.selectedRecipeIds + recipe.id) },
+                                    modifier = Modifier.animateItem(
+                                        fadeInSpec = ListMotion.fade(),
+                                        placementSpec = ListMotion.placement(),
+                                        fadeOutSpec = ListMotion.fade()
+                                    )
                                 )
-                            )
+                            }
                         }
                     }
-                    RecipesContent.LIST -> LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 96.dp)
-                    ) {
-                        items(uiState.recipes, key = { it.id }) { recipe ->
-                            RecipeListRow(
-                                recipe = recipe,
-                                selected = recipe.id == selectedRecipeId,
-                                checked = if (uiState.isSelectionMode) recipe.id in uiState.selectedRecipeIds else null,
-                                onClick = { onCardClick(recipe.id) },
-                                onLongClick = { onCardLongClick(recipe.id) },
-                                modifier = Modifier.animateItem(
-                                    fadeInSpec = ListMotion.fade(),
-                                    placementSpec = ListMotion.placement(),
-                                    fadeOutSpec = ListMotion.fade()
+                    RecipesContent.LIST -> {
+                        val listState = rememberLazyListState()
+                        val dragSelectState = rememberDragSelectState(
+                            listState = listState,
+                            orderedIds = uiState.recipes.map { it.id },
+                            selectedIds = uiState.selectedRecipeIds,
+                            onSelectionChange = onRecipeSelectionChange
+                        )
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .dragSelect(dragSelectState),
+                            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 96.dp)
+                        ) {
+                            items(uiState.recipes, key = { it.id }) { recipe ->
+                                RecipeListRow(
+                                    recipe = recipe,
+                                    selected = recipe.id == selectedRecipeId,
+                                    checked = if (uiState.isSelectionMode) recipe.id in uiState.selectedRecipeIds else null,
+                                    onClick = { onCardClick(recipe.id) },
+                                    onSelect = { onRecipeSelectionChange(uiState.selectedRecipeIds + recipe.id) },
+                                    modifier = Modifier.animateItem(
+                                        fadeInSpec = ListMotion.fade(),
+                                        placementSpec = ListMotion.placement(),
+                                        fadeOutSpec = ListMotion.fade()
+                                    )
                                 )
-                            )
+                            }
                         }
                     }
                 }
@@ -785,82 +812,9 @@ private fun ImportTextDialog(
     )
 }
 
+private val RecipeGridSidePadding = 16.dp
+
 private enum class RecipesContent { LOADING, EMPTY, GRID, LIST }
-
-/** Replaces the search bar while recipes are selected, like the action bar of a photo gallery. */
-@Composable
-private fun SelectionBar(
-    selectedCount: Int,
-    allSelected: Boolean,
-    onClose: () -> Unit,
-    onSelectAll: () -> Unit,
-    isPreparingShare: Boolean,
-    onShare: (ShareFormat) -> Unit,
-    onDelete: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 76.dp)
-            .padding(horizontal = 4.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onClose) {
-            Icon(
-                imageVector = Icons.Outlined.Close,
-                contentDescription = stringResource(R.string.recipes_selection_close_cd)
-            )
-        }
-        Text(
-            text = pluralStringResource(R.plurals.recipes_selection_count, selectedCount, selectedCount),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 4.dp)
-                .testTag(RECIPES_SELECTION_COUNT_TAG)
-        )
-        IconButton(onClick = onSelectAll, enabled = !allSelected) {
-            Icon(
-                imageVector = Icons.Outlined.SelectAll,
-                contentDescription = stringResource(R.string.recipes_selection_select_all_cd)
-            )
-        }
-        RecipeShareMenuButton(
-            enabled = true,
-            contentDescription = stringResource(R.string.recipes_selection_share_cd),
-            onShareClick = onShare,
-            isPreparing = isPreparingShare
-        )
-        IconButton(onClick = onDelete) {
-            Icon(
-                imageVector = Icons.Outlined.Delete,
-                contentDescription = stringResource(R.string.recipes_selection_delete_cd)
-            )
-        }
-    }
-}
-
-/** Check mark of a recipe in selection mode: filled when [checked], an empty circle otherwise. */
-@Composable
-private fun SelectionMark(checked: Boolean, modifier: Modifier = Modifier, onImage: Boolean = false) {
-    Icon(
-        imageVector = if (checked) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
-        // The card itself announces its selected state.
-        contentDescription = null,
-        tint = when {
-            checked -> MaterialTheme.colorScheme.primary
-            onImage -> Color.White
-            else -> MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        modifier = modifier
-            .size(28.dp)
-            .then(
-                if (checked) Modifier.background(MaterialTheme.colorScheme.onPrimary, CircleShape) else Modifier
-            )
-    )
-}
-
-const val RECIPES_SELECTION_COUNT_TAG = "recipes_selection_count"
 
 @Composable
 private fun filesImportSummaryText(summary: FilesImportSummary): String {
@@ -1015,7 +969,6 @@ private fun ImportRecipeDialog(
  * @param selected recipe shown in the detail pane next to the list.
  * @param checked state in selection mode; null outside of it.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RecipeGridCard(
     recipe: Recipe,
@@ -1023,7 +976,7 @@ private fun RecipeGridCard(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     checked: Boolean? = null,
-    onLongClick: () -> Unit = {}
+    onSelect: () -> Unit = {}
 ) {
     val cardShape = RoundedCornerShape(24.dp)
     // A checked card shrinks a little, as in a photo gallery.
@@ -1042,11 +995,8 @@ private fun RecipeGridCard(
                     Modifier
                 }
             )
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick,
-                onLongClickLabel = stringResource(R.string.recipes_selection_long_click_label)
-            )
+            .clickable(onClick = onClick)
+            .selectOnLongClick(stringResource(R.string.selection_long_click_label), onSelect)
             .semantics { this.selected = checked ?: selected }
     ) {
         RecipeVisualBackground(
@@ -1086,7 +1036,6 @@ private fun RecipeGridCard(
 }
 
 /** Same parameters as [RecipeGridCard]. */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RecipeListRow(
     recipe: Recipe,
@@ -1094,7 +1043,7 @@ private fun RecipeListRow(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     checked: Boolean? = null,
-    onLongClick: () -> Unit = {}
+    onSelect: () -> Unit = {}
 ) {
     val highlighted = checked ?: selected
     Row(
@@ -1103,11 +1052,8 @@ private fun RecipeListRow(
             .heightIn(min = 64.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(if (highlighted) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick,
-                onLongClickLabel = stringResource(R.string.recipes_selection_long_click_label)
-            )
+            .clickable(onClick = onClick)
+            .selectOnLongClick(stringResource(R.string.selection_long_click_label), onSelect)
             .semantics { this.selected = highlighted }
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
