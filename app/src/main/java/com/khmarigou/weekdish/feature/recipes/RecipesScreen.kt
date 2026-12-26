@@ -46,11 +46,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.Clear
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.SelectAll
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FileOpen
@@ -97,7 +92,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -113,6 +107,8 @@ import com.khmarigou.weekdish.core.ui.rememberRandomExample
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.EmptyTabContent
+import com.khmarigou.weekdish.core.ui.SelectionBar
+import com.khmarigou.weekdish.core.ui.SelectionMark
 import com.khmarigou.weekdish.core.ui.ListMotion
 import com.khmarigou.weekdish.core.ui.ListSkeleton
 import com.khmarigou.weekdish.core.ui.RecipeGridMinCardWidth
@@ -349,15 +345,24 @@ fun RecipesScreenContent(
         Column(modifier = Modifier.fillMaxSize()) {
             val showSearch = uiState.hasAnyRecipes || uiState.searchQuery.isNotEmpty() || uiState.selectedTag != null
             if (uiState.isSelectionMode) {
+                val selectedCount = uiState.selectedRecipeIds.size
                 SelectionBar(
-                    selectedCount = uiState.selectedRecipeIds.size,
-                    allSelected = uiState.selectedRecipeIds.size == uiState.recipes.size,
+                    countText = pluralStringResource(R.plurals.recipes_selection_count, selectedCount, selectedCount),
+                    allSelected = selectedCount == uiState.recipes.size,
                     onClose = onClearSelection,
                     onSelectAll = onSelectAllRecipes,
-                    isPreparingShare = uiState.isPreparingSelectionShare,
-                    onShare = onShareSelection,
-                    onDelete = onRequestDeleteSelection
-                )
+                    onDelete = onRequestDeleteSelection,
+                    modifier = Modifier
+                        .heightIn(min = 76.dp)
+                        .padding(horizontal = 4.dp, vertical = 10.dp)
+                ) {
+                    RecipeShareMenuButton(
+                        enabled = true,
+                        contentDescription = stringResource(R.string.recipes_selection_share_cd),
+                        onShareClick = onShareSelection,
+                        isPreparing = uiState.isPreparingSelectionShare
+                    )
+                }
             } else {
                 Row(
                     modifier = Modifier
@@ -787,81 +792,6 @@ private fun ImportTextDialog(
 
 private enum class RecipesContent { LOADING, EMPTY, GRID, LIST }
 
-/** Replaces the search bar while recipes are selected, like the action bar of a photo gallery. */
-@Composable
-private fun SelectionBar(
-    selectedCount: Int,
-    allSelected: Boolean,
-    onClose: () -> Unit,
-    onSelectAll: () -> Unit,
-    isPreparingShare: Boolean,
-    onShare: (ShareFormat) -> Unit,
-    onDelete: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 76.dp)
-            .padding(horizontal = 4.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onClose) {
-            Icon(
-                imageVector = Icons.Outlined.Close,
-                contentDescription = stringResource(R.string.recipes_selection_close_cd)
-            )
-        }
-        Text(
-            text = pluralStringResource(R.plurals.recipes_selection_count, selectedCount, selectedCount),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 4.dp)
-                .testTag(RECIPES_SELECTION_COUNT_TAG)
-        )
-        IconButton(onClick = onSelectAll, enabled = !allSelected) {
-            Icon(
-                imageVector = Icons.Outlined.SelectAll,
-                contentDescription = stringResource(R.string.recipes_selection_select_all_cd)
-            )
-        }
-        RecipeShareMenuButton(
-            enabled = true,
-            contentDescription = stringResource(R.string.recipes_selection_share_cd),
-            onShareClick = onShare,
-            isPreparing = isPreparingShare
-        )
-        IconButton(onClick = onDelete) {
-            Icon(
-                imageVector = Icons.Outlined.Delete,
-                contentDescription = stringResource(R.string.recipes_selection_delete_cd)
-            )
-        }
-    }
-}
-
-/** Check mark of a recipe in selection mode: filled when [checked], an empty circle otherwise. */
-@Composable
-private fun SelectionMark(checked: Boolean, modifier: Modifier = Modifier, onImage: Boolean = false) {
-    Icon(
-        imageVector = if (checked) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
-        // The card itself announces its selected state.
-        contentDescription = null,
-        tint = when {
-            checked -> MaterialTheme.colorScheme.primary
-            onImage -> Color.White
-            else -> MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        modifier = modifier
-            .size(28.dp)
-            .then(
-                if (checked) Modifier.background(MaterialTheme.colorScheme.onPrimary, CircleShape) else Modifier
-            )
-    )
-}
-
-const val RECIPES_SELECTION_COUNT_TAG = "recipes_selection_count"
-
 @Composable
 private fun filesImportSummaryText(summary: FilesImportSummary): String {
     val imported = pluralStringResource(R.plurals.recipes_import_files_imported, summary.imported, summary.imported)
@@ -1045,7 +975,7 @@ private fun RecipeGridCard(
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
-                onLongClickLabel = stringResource(R.string.recipes_selection_long_click_label)
+                onLongClickLabel = stringResource(R.string.selection_long_click_label)
             )
             .semantics { this.selected = checked ?: selected }
     ) {
@@ -1106,7 +1036,7 @@ private fun RecipeListRow(
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
-                onLongClickLabel = stringResource(R.string.recipes_selection_long_click_label)
+                onLongClickLabel = stringResource(R.string.selection_long_click_label)
             )
             .semantics { this.selected = highlighted }
             .padding(horizontal = 8.dp, vertical = 8.dp),

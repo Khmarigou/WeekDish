@@ -41,7 +41,7 @@ class PantryScreenUiTest {
     @Test
     fun `user adds a product through the sheet then deletes it`() {
         val repository = FakePantryRepository()
-        val viewModel = PantryViewModel(repository, FakeShoppingRepository(), testClock)
+        val viewModel = pantryViewModel(repository, FakeShoppingRepository())
         composeRule.setContent {
             WeekDishTheme {
                 PantryScreen(viewModel = viewModel)
@@ -101,7 +101,7 @@ class PantryScreenUiTest {
                 PantryItem(id = 2L, ingredient = Ingredient(name = "Riz"), quantity = 1.0, unit = MeasurementUnit.KILOGRAM)
             )
         )
-        val viewModel = PantryViewModel(repository, FakeShoppingRepository(), testClock)
+        val viewModel = pantryViewModel(repository, FakeShoppingRepository())
         composeRule.setContent {
             WeekDishTheme {
                 PantryScreen(viewModel = viewModel)

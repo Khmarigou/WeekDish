@@ -10,6 +10,7 @@ import com.khmarigou.weekdish.data.repository.RoomShoppingRepository
 import com.khmarigou.weekdish.domain.repository.ShoppingRepository
 import com.khmarigou.weekdish.domain.repository.TagRepository
 import com.khmarigou.weekdish.domain.shopping.ObserveWeekShoppingListUseCase
+import com.khmarigou.weekdish.domain.shopping.AddPantryItemsToShoppingUseCase
 import com.khmarigou.weekdish.domain.shopping.StorePurchasesUseCase
 import com.khmarigou.weekdish.feature.settings.SettingsViewModel
 import com.khmarigou.weekdish.feature.tags.TagsViewModel
@@ -84,6 +85,7 @@ val appModule = module {
     factoryOf(::ReplaceMealUseCase)
     factoryOf(::ObserveWeekShoppingListUseCase)
     factoryOf(::StorePurchasesUseCase)
+    factoryOf(::AddPantryItemsToShoppingUseCase)
 
     viewModelOf(::RecipesViewModel)
     viewModel {

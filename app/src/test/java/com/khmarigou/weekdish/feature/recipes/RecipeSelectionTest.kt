@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
+import com.khmarigou.weekdish.core.ui.SELECTION_COUNT_TAG
 import com.khmarigou.weekdish.data.remote.PendingRecipeImportStore
 import com.khmarigou.weekdish.data.share.IncomingRecipeContent
 import com.khmarigou.weekdish.domain.model.Recipe
@@ -326,10 +327,10 @@ class RecipeSelectionTest {
         }
 
         composeRule.onNodeWithText("Tarte").performTouchInput { longClick() }
-        composeRule.onNodeWithTag(RECIPES_SELECTION_COUNT_TAG).assertTextEquals("1 sélectionnée")
+        composeRule.onNodeWithTag(SELECTION_COUNT_TAG).assertTextEquals("1 sélectionnée")
 
         composeRule.onNodeWithText("Crumble").performClick()
-        composeRule.onNodeWithTag(RECIPES_SELECTION_COUNT_TAG).assertTextEquals("2 sélectionnées")
+        composeRule.onNodeWithTag(SELECTION_COUNT_TAG).assertTextEquals("2 sélectionnées")
         assertNull(opened)
 
         composeRule.onNodeWithContentDescription("Partager la sélection").performClick()

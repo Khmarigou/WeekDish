@@ -49,7 +49,7 @@ class PantryViewModelTest {
                 )
             )
         )
-        val viewModel = PantryViewModel(repository, FakeShoppingRepository(), testClock)
+        val viewModel = pantryViewModel(repository, FakeShoppingRepository())
         viewModel.uiState.launchIn(backgroundScope)
 
         viewModel.onAddClick()
@@ -71,7 +71,7 @@ class PantryViewModelTest {
 
     @Test
     fun `blank line shows an error and keeps the editor open`() = runTest {
-        val viewModel = PantryViewModel(FakePantryRepository(), FakeShoppingRepository(), testClock)
+        val viewModel = pantryViewModel(FakePantryRepository(), FakeShoppingRepository())
         viewModel.uiState.launchIn(backgroundScope)
 
         viewModel.onAddClick()
@@ -93,7 +93,7 @@ class PantryViewModelTest {
             unit = MeasurementUnit.LITER
         )
         val repository = FakePantryRepository(listOf(milk))
-        val viewModel = PantryViewModel(repository, FakeShoppingRepository(), testClock)
+        val viewModel = pantryViewModel(repository, FakeShoppingRepository())
         viewModel.uiState.launchIn(backgroundScope)
 
         viewModel.onItemClick(milk)
@@ -124,7 +124,7 @@ class PantryViewModelTest {
             unit = MeasurementUnit.GRAM
         )
         val repository = FakePantryRepository(listOf(rice))
-        val viewModel = PantryViewModel(repository, FakeShoppingRepository(), testClock)
+        val viewModel = pantryViewModel(repository, FakeShoppingRepository())
         viewModel.uiState.launchIn(backgroundScope)
 
         viewModel.onItemClick(rice)
@@ -144,7 +144,7 @@ class PantryViewModelTest {
 
     @Test
     fun `dismissing the editor closes it`() = runTest {
-        val viewModel = PantryViewModel(FakePantryRepository(), FakeShoppingRepository(), testClock)
+        val viewModel = pantryViewModel(FakePantryRepository(), FakeShoppingRepository())
         viewModel.uiState.launchIn(backgroundScope)
 
         viewModel.onAddClick()
@@ -164,7 +164,7 @@ class PantryViewModelTest {
                 PantryItem(id = 2L, ingredient = Ingredient(name = "Farine"), quantity = 1.0, unit = MeasurementUnit.KILOGRAM)
             )
         )
-        val viewModel = PantryViewModel(repository, FakeShoppingRepository(), testClock)
+        val viewModel = pantryViewModel(repository, FakeShoppingRepository())
         viewModel.uiState.launchIn(backgroundScope)
 
         viewModel.onSearchQueryChange("  CREME ")

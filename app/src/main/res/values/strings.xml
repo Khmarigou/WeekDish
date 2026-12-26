@@ -20,10 +20,10 @@
         <item quantity="many">%d sélectionnées</item>
         <item quantity="other">%d sélectionnées</item>
     </plurals>
-    <string name="recipes_selection_close_cd">Quitter la sélection</string>
-    <string name="recipes_selection_select_all_cd">Tout sélectionner</string>
-    <string name="recipes_selection_delete_cd">Supprimer la sélection</string>
-    <string name="recipes_selection_long_click_label">Sélectionner</string>
+    <string name="selection_close_cd">Quitter la sélection</string>
+    <string name="selection_select_all_cd">Tout sélectionner</string>
+    <string name="selection_delete_cd">Supprimer la sélection</string>
+    <string name="selection_long_click_label">Sélectionner</string>
     <plurals name="recipes_selection_delete_title">
         <item quantity="one">Supprimer %d recette ?</item>
         <item quantity="many">Supprimer %d recettes ?</item>
@@ -377,6 +377,33 @@
     <string name="pantry_message_added_to_shopping_quantity">Ajouté à la liste de courses : %1$s (%2$s)</string>
     <string name="pantry_shopping_quantity_placeholder">Quantité (facultatif)</string>
     <string name="pantry_shopping_add_button">Ajouter</string>
+    <plurals name="pantry_selection_count">
+        <item quantity="one">%d sélectionné</item>
+        <item quantity="many">%d sélectionnés</item>
+        <item quantity="other">%d sélectionnés</item>
+    </plurals>
+    <plurals name="pantry_selection_deleted">
+        <item quantity="one">%d produit supprimé</item>
+        <item quantity="many">%d produits supprimés</item>
+        <item quantity="other">%d produits supprimés</item>
+    </plurals>
+    <plurals name="pantry_selection_added">
+        <item quantity="one">%d produit ajouté à la liste de courses</item>
+        <item quantity="many">%d produits ajoutés à la liste de courses</item>
+        <item quantity="other">%d produits ajoutés à la liste de courses</item>
+    </plurals>
+    <plurals name="pantry_selection_added_partly">
+        <item quantity="one">%1$d produit ajouté, %2$d déjà dans la liste</item>
+        <item quantity="many">%1$d produits ajoutés, %2$d déjà dans la liste</item>
+        <item quantity="other">%1$d produits ajoutés, %2$d déjà dans la liste</item>
+    </plurals>
+    <plurals name="pantry_selection_already_listed">
+        <item quantity="one">Ce produit est déjà dans la liste de courses</item>
+        <item quantity="many">Ces %d produits sont déjà dans la liste de courses</item>
+        <item quantity="other">Ces %d produits sont déjà dans la liste de courses</item>
+    </plurals>
+    <string name="pantry_selection_undo">Annuler</string>
+    <string name="pantry_selection_error">Une erreur est survenue. Réessayez.</string>
     <string name="pantry_search_placeholder">Rechercher un produit…</string>
     <string name="pantry_search_clear_cd">Effacer la recherche</string>
     <string name="pantry_search_empty_title">Aucun produit trouvé</string>

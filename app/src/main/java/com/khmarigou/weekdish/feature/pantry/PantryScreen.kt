@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -47,8 +48,10 @@ import androidx.compose.material.icons.outlined.AddShoppingCart
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.SheetValue
@@ -67,6 +70,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -79,7 +83,12 @@ import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.EmptyTabContent
 import com.khmarigou.weekdish.core.ui.ListMotion
 import com.khmarigou.weekdish.core.ui.ListSkeleton
+import com.khmarigou.weekdish.core.ui.SelectionBar
+import com.khmarigou.weekdish.core.ui.SelectionMark
 import com.khmarigou.weekdish.core.ui.SoftTextField
+import com.khmarigou.weekdish.core.ui.dragSelect
+import com.khmarigou.weekdish.core.ui.rememberDragSelectState
+import com.khmarigou.weekdish.core.ui.selectOnLongClick
 import com.khmarigou.weekdish.core.ui.formatFullDate
 import com.khmarigou.weekdish.core.ui.formatIngredientMeasure
 import com.khmarigou.weekdish.core.ui.isWrittenOut
@@ -116,6 +125,13 @@ fun PantryScreen(
         onMessageShown = viewModel::onMessageShown,
         onToggleShoppingForm = viewModel::onToggleShoppingForm,
         onShoppingQuantityTextChange = viewModel::onShoppingQuantityTextChange,
+        onSelectionChange = viewModel::onSelectionChange,
+        onToggleSelection = viewModel::onToggleSelection,
+        onSelectAll = viewModel::onSelectAll,
+        onClearSelection = viewModel::onClearSelection,
+        onAddSelectionToShoppingList = viewModel::onAddSelectionToShoppingList,
+        onDeleteSelection = viewModel::onDeleteSelection,
+        onUndoDelete = viewModel::onUndoDelete,
         isTwoPane = isExpandedWindow()
     )
 }
@@ -139,6 +155,13 @@ fun PantryScreenContent(
     onMessageShown: () -> Unit = {},
     onToggleShoppingForm: () -> Unit = {},
     onShoppingQuantityTextChange: (String) -> Unit = {},
+    onSelectionChange: (Set<Long>) -> Unit = {},
+    onToggleSelection: (Long) -> Unit = {},
+    onSelectAll: () -> Unit = {},
+    onClearSelection: () -> Unit = {},
+    onAddSelectionToShoppingList: () -> Unit = {},
+    onDeleteSelection: () -> Unit = {},
+    onUndoDelete: (List<PantryItem>) -> Unit = {},
     /** Wide screens: the editor sits in a pane next to the list instead of a bottom sheet. */
     isTwoPane: Boolean = false
 ) {
@@ -150,14 +173,27 @@ fun PantryScreenContent(
         } else {
             stringResource(R.string.pantry_message_added_to_shopping_quantity, message.name, message.quantity)
         }
+        is PantryMessage.SelectionAddedToShopping -> selectionAddedText(message)
+        is PantryMessage.SelectionDeleted ->
+            pluralStringResource(R.plurals.pantry_selection_deleted, message.items.size, message.items.size)
+        PantryMessage.Error -> stringResource(R.string.pantry_selection_error)
         null -> null
     }
+    val undoLabel = stringResource(R.string.pantry_selection_undo)
     LaunchedEffect(uiState.message) {
         if (messageText != null) {
-            snackbarHostState.showSnackbar(messageText)
+            val deleted = uiState.message as? PantryMessage.SelectionDeleted
+            val result = snackbarHostState.showSnackbar(
+                message = messageText,
+                actionLabel = if (deleted != null) undoLabel else null,
+                // Deleting does not ask first: leave time to notice a mistake.
+                duration = if (deleted != null) SnackbarDuration.Long else SnackbarDuration.Short
+            )
             onMessageShown()
+            if (deleted != null && result == SnackbarResult.ActionPerformed) onUndoDelete(deleted.items)
         }
     }
+    BackHandler(enabled = uiState.isSelectionMode, onBack = onClearSelection)
 
     val editor = uiState.editor
     Row(
@@ -170,7 +206,27 @@ fun PantryScreenContent(
                 .fillMaxHeight()
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                if (uiState.hasAnyItems || uiState.searchQuery.isNotEmpty()) {
+                if (uiState.isSelectionMode) {
+                    val selectedCount = uiState.selectedItemIds.size
+                    SelectionBar(
+                        countText = pluralStringResource(R.plurals.pantry_selection_count, selectedCount, selectedCount),
+                        allSelected = selectedCount == uiState.items.size,
+                        onClose = onClearSelection,
+                        onSelectAll = onSelectAll,
+                        onDelete = onDeleteSelection,
+                        // As tall as the search field, so the list does not move under the finger.
+                        modifier = Modifier
+                            .padding(start = 4.dp, end = 4.dp, top = 10.dp)
+                            .heightIn(min = 56.dp)
+                    ) {
+                        IconButton(onClick = onAddSelectionToShoppingList) {
+                            Icon(
+                                imageVector = Icons.Outlined.AddShoppingCart,
+                                contentDescription = stringResource(R.string.pantry_add_to_shopping)
+                            )
+                        }
+                    }
+                } else if (uiState.hasAnyItems || uiState.searchQuery.isNotEmpty()) {
                     PantrySearchField(
                         query = uiState.searchQuery,
                         onQueryChange = onSearchQueryChange,
@@ -204,39 +260,57 @@ fun PantryScreenContent(
                             title = stringResource(R.string.pantry_search_empty_title),
                             subtitle = stringResource(R.string.pantry_search_empty_subtitle)
                         )
-                        PantryContent.LIST -> LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(uiState.items, key = { it.id }) { item ->
-                                PantryItemRow(
-                                    item = item,
-                                    selected = isTwoPane && item.id == editor?.editingItemId,
-                                    onClick = { onItemClick(item) },
-                                    modifier = Modifier.animateItem(
-                                        fadeInSpec = ListMotion.fade(),
-                                        placementSpec = ListMotion.placement(),
-                                        fadeOutSpec = ListMotion.fade()
+                        PantryContent.LIST -> {
+                            val listState = rememberLazyListState()
+                            val dragSelectState = rememberDragSelectState(
+                                listState = listState,
+                                orderedIds = uiState.items.map { it.id },
+                                selectedIds = uiState.selectedItemIds,
+                                onSelectionChange = onSelectionChange
+                            )
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .dragSelect(dragSelectState),
+                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(uiState.items, key = { it.id }) { item ->
+                                    PantryItemRow(
+                                        item = item,
+                                        selected = isTwoPane && item.id == editor?.editingItemId,
+                                        checked = if (uiState.isSelectionMode) item.id in uiState.selectedItemIds else null,
+                                        onClick = {
+                                            if (uiState.isSelectionMode) onToggleSelection(item.id) else onItemClick(item)
+                                        },
+                                        onSelect = { onSelectionChange(uiState.selectedItemIds + item.id) },
+                                        modifier = Modifier.animateItem(
+                                            fadeInSpec = ListMotion.fade(),
+                                            placementSpec = ListMotion.placement(),
+                                            fadeOutSpec = ListMotion.fade()
+                                        )
                                     )
-                                )
+                                }
                             }
                         }
                     }
                 }
             }
 
-            FloatingActionButton(
-                onClick = onAddClick,
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = stringResource(R.string.pantry_add_cd)
-                )
+            if (!uiState.isSelectionMode) {
+                FloatingActionButton(
+                    onClick = onAddClick,
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(16.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = stringResource(R.string.pantry_add_cd)
+                    )
+                }
             }
 
             SnackbarHost(
@@ -296,6 +370,16 @@ fun PantryScreenContent(
                 modifier = Modifier.imePadding()
             )
         }
+    }
+}
+
+@Composable
+private fun selectionAddedText(message: PantryMessage.SelectionAddedToShopping): String {
+    val (added, alreadyListed) = message
+    return when {
+        added == 0 -> pluralStringResource(R.plurals.pantry_selection_already_listed, alreadyListed, alreadyListed)
+        alreadyListed == 0 -> pluralStringResource(R.plurals.pantry_selection_added, added, added)
+        else -> pluralStringResource(R.plurals.pantry_selection_added_partly, added, added, alreadyListed)
     }
 }
 
@@ -379,31 +463,43 @@ private fun PantrySearchField(
     )
 }
 
+/**
+ * @param selected product open in the editor pane next to the list.
+ * @param checked state in selection mode; null outside of it.
+ */
 @Composable
 private fun PantryItemRow(
     item: PantryItem,
     onClick: () -> Unit,
+    onSelect: () -> Unit,
     modifier: Modifier = Modifier,
-    selected: Boolean = false
+    selected: Boolean = false,
+    checked: Boolean? = null
 ) {
+    val highlighted = checked ?: selected
     val measure = formatIngredientMeasure(
         quantity = item.quantity,
         unit = item.unit,
         unitLabel = unitLabel(item.unit, item.quantity)
     )
     Surface(
-        selected = selected,
+        selected = highlighted,
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
-        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+        color = if (highlighted) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
+            .selectOnLongClick(stringResource(R.string.selection_long_click_label), onSelect)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (checked != null) {
+                SelectionMark(checked = checked)
+                Spacer(modifier = Modifier.width(14.dp))
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.ingredient.name,
@@ -745,6 +841,29 @@ private fun PantryScreenPreview() {
     WeekDishTheme {
         PantryScreenContent(
             uiState = PantryUiState(isLoading = false, items = previewItems, hasAnyItems = true),
+            onSearchQueryChange = {},
+            onAddClick = {},
+            onItemClick = {},
+            onEditorTextChange = {},
+            onExpiryDateChange = {},
+            onDismissEditor = {},
+            onSave = {},
+            onDelete = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PantrySelectionPreview() {
+    WeekDishTheme {
+        PantryScreenContent(
+            uiState = PantryUiState(
+                isLoading = false,
+                items = previewItems,
+                hasAnyItems = true,
+                selectedItemIds = setOf(1L, 2L)
+            ),
             onSearchQueryChange = {},
             onAddClick = {},
             onItemClick = {},

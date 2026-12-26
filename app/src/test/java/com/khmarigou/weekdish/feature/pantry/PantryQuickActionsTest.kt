@@ -39,7 +39,7 @@ class PantryQuickActionsTest {
     @Test
     fun `an amount is added to the stored quantity and saved at once`() = runTest {
         val pantry = FakePantryRepository(listOf(flour))
-        val viewModel = PantryViewModel(pantry, FakeShoppingRepository(), testClock)
+        val viewModel = pantryViewModel(pantry, FakeShoppingRepository())
         viewModel.uiState.launchIn(backgroundScope)
 
         viewModel.onItemClick(flour)
@@ -58,7 +58,7 @@ class PantryQuickActionsTest {
     fun `spoons added to a product kept in grams are weighed first`() = runTest {
         val sugar = PantryItem(id = 4L, ingredient = Ingredient(name = "sucre"), quantity = 100.0, unit = MeasurementUnit.GRAM)
         val pantry = FakePantryRepository(listOf(sugar))
-        val viewModel = PantryViewModel(pantry, FakeShoppingRepository(), testClock)
+        val viewModel = pantryViewModel(pantry, FakeShoppingRepository())
         viewModel.uiState.launchIn(backgroundScope)
 
         viewModel.onItemClick(sugar)
@@ -75,7 +75,7 @@ class PantryQuickActionsTest {
     fun `an amount without unit uses the product's unit`() = runTest {
         val eggs = PantryItem(id = 2L, ingredient = Ingredient(name = "œufs"), quantity = 4.0, unit = MeasurementUnit.PIECE)
         val pantry = FakePantryRepository(listOf(eggs))
-        val viewModel = PantryViewModel(pantry, FakeShoppingRepository(), testClock)
+        val viewModel = pantryViewModel(pantry, FakeShoppingRepository())
         viewModel.uiState.launchIn(backgroundScope)
 
         viewModel.onItemClick(eggs)
@@ -90,7 +90,7 @@ class PantryQuickActionsTest {
     fun `a product without quantity takes the added amount`() = runTest {
         val salt = PantryItem(id = 3L, ingredient = Ingredient(name = "sel"), quantity = null, unit = MeasurementUnit.NONE)
         val pantry = FakePantryRepository(listOf(salt))
-        val viewModel = PantryViewModel(pantry, FakeShoppingRepository(), testClock)
+        val viewModel = pantryViewModel(pantry, FakeShoppingRepository())
         viewModel.uiState.launchIn(backgroundScope)
 
         viewModel.onItemClick(salt)
@@ -106,7 +106,7 @@ class PantryQuickActionsTest {
     @Test
     fun `invalid or incompatible amounts keep the editor open with an error`() = runTest {
         val pantry = FakePantryRepository(listOf(flour))
-        val viewModel = PantryViewModel(pantry, FakeShoppingRepository(), testClock)
+        val viewModel = pantryViewModel(pantry, FakeShoppingRepository())
         viewModel.uiState.launchIn(backgroundScope)
         viewModel.onItemClick(flour)
 
@@ -128,7 +128,7 @@ class PantryQuickActionsTest {
     @Test
     fun `a product is put back on this week's shopping list`() = runTest {
         val shopping = FakeShoppingRepository()
-        val viewModel = PantryViewModel(FakePantryRepository(listOf(flour)), shopping, testClock)
+        val viewModel = pantryViewModel(FakePantryRepository(listOf(flour)), shopping)
         viewModel.uiState.launchIn(backgroundScope)
 
         viewModel.onItemClick(flour)
@@ -149,7 +149,7 @@ class PantryQuickActionsTest {
     @Test
     fun `typing the quantity after the name fills it in`() = runTest {
         val pantry = FakePantryRepository()
-        val viewModel = PantryViewModel(pantry, FakeShoppingRepository(), testClock)
+        val viewModel = pantryViewModel(pantry, FakeShoppingRepository())
         viewModel.uiState.launchIn(backgroundScope)
 
         viewModel.onAddClick()
@@ -167,7 +167,7 @@ class PantryQuickActionsTest {
     @Test
     fun `a quantity to buy can be given, in any unit or in the product's one`() = runTest {
         val shopping = FakeShoppingRepository()
-        val viewModel = PantryViewModel(FakePantryRepository(listOf(flour)), shopping, testClock)
+        val viewModel = pantryViewModel(FakePantryRepository(listOf(flour)), shopping)
         viewModel.uiState.launchIn(backgroundScope)
 
         viewModel.onItemClick(flour)
@@ -194,7 +194,7 @@ class PantryQuickActionsTest {
     @Test
     fun `an unreadable quantity to buy keeps the form open with an error`() = runTest {
         val shopping = FakeShoppingRepository()
-        val viewModel = PantryViewModel(FakePantryRepository(listOf(flour)), shopping, testClock)
+        val viewModel = pantryViewModel(FakePantryRepository(listOf(flour)), shopping)
         viewModel.uiState.launchIn(backgroundScope)
 
         viewModel.onItemClick(flour)

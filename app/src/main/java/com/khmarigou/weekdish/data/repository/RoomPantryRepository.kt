@@ -47,4 +47,22 @@ class RoomPantryRepository(
     override suspend fun deleteItem(itemId: Long) {
         pantryDao.deleteById(itemId)
     }
+
+    override suspend fun deleteItems(itemIds: Collection<Long>) {
+        if (itemIds.isEmpty()) return
+        // Chunked to stay under SQLite's limit on query parameters on older devices.
+        database.withTransaction {
+            itemIds.distinct().chunked(MAX_QUERY_PARAMETERS).forEach { pantryDao.deleteByIds(it) }
+        }
+    }
+
+    override suspend fun restoreItems(items: List<PantryItem>) = database.withTransaction {
+        for (item in items) {
+            pantryDao.insert(item.toEntity(ingredientId = ingredientDao.resolveOrInsert(item.ingredient)))
+        }
+    }
+
+    private companion object {
+        const val MAX_QUERY_PARAMETERS = 900
+    }
 }

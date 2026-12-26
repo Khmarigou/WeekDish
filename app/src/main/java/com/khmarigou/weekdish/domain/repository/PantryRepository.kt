@@ -12,4 +12,9 @@ interface PantryRepository {
     suspend fun updateItem(item: PantryItem)
 
     suspend fun deleteItem(itemId: Long)
+
+    suspend fun deleteItems(itemIds: Collection<Long>)
+
+    /** Puts deleted [items] back exactly as they were, without merging them into other lines. */
+    suspend fun restoreItems(items: List<PantryItem>)
 }

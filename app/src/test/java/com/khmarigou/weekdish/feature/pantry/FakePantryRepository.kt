@@ -38,6 +38,16 @@ class FakePantryRepository(initial: List<PantryItem> = emptyList()) : PantryRepo
         items.update { list -> list.filterNot { it.id == itemId } }
     }
 
+    override suspend fun deleteItems(itemIds: Collection<Long>) {
+        failIfRequested()
+        items.update { list -> list.filterNot { it.id in itemIds } }
+    }
+
+    override suspend fun restoreItems(items: List<PantryItem>) {
+        failIfRequested()
+        this.items.update { list -> (list + items).sortedBy { it.id } }
+    }
+
     private fun failIfRequested() {
         if (failNextWrite) {
             failNextWrite = false
