@@ -267,6 +267,10 @@
     <string name="week_go_to_current">Revenir à cette semaine</string>
     <string name="week_previous_cd">Semaine précédente</string>
     <string name="week_next_cd">Semaine suivante</string>
+    <string name="week_open_calendar">Afficher le calendrier</string>
+    <string name="calendar_previous_month_cd">Mois précédent</string>
+    <string name="calendar_next_month_cd">Mois suivant</string>
+    <string name="calendar_today">Aujourd’hui</string>
     <string name="planner_servings_label">Personnes</string>
     <string name="planner_decrease_servings_cd">Diminuer le nombre de personnes de la semaine</string>
     <string name="planner_increase_servings_cd">Augmenter le nombre de personnes de la semaine</string>

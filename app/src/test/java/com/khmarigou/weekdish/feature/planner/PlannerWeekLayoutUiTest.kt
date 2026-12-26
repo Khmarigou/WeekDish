@@ -28,7 +28,7 @@ class PlannerWeekLayoutUiTest {
         composeRule.setContent {
             WeekDishTheme {
                 PlannerScreenContent(
-                    uiState = PlannerUiState(isLoading = false, weekStart = LocalDate.of(2026, 11, 30)),
+                    uiState = PlannerUiState(isLoading = false, weekStart = LocalDate.of(2026, 11, 30), today = LocalDate.of(2026, 12, 2)),
                     actions = PlannerActions()
                 )
             }

@@ -10,6 +10,7 @@ data class PlannerUiState(
     val isLoading: Boolean = true,
     val hasRecipes: Boolean = false,
     val weekStart: LocalDate,
+    val today: LocalDate,
     val isCurrentWeek: Boolean = true,
     val defaultServings: Int = WeekPlan.DEFAULT_SERVINGS,
     val selectedSlots: Set<MealSlot> = WeekPlan.DEFAULT_SLOTS,

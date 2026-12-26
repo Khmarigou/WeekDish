@@ -33,7 +33,7 @@ class PlannerViewModel(
     private val plannerPreferences: PlannerPreferencesRepository,
     private val generateWeekPlan: GenerateWeekPlanUseCase,
     private val replaceMeal: ReplaceMealUseCase,
-    clock: Clock
+    private val clock: Clock
 ) : ViewModel() {
 
     private data class Overlays(
@@ -43,8 +43,7 @@ class PlannerViewModel(
         val pickerQuery: String
     )
 
-    private val currentWeekStart: LocalDate = LocalDate.now(clock).startOfWeek()
-    private val weekStart = MutableStateFlow(currentWeekStart)
+    private val weekStart = MutableStateFlow(today().startOfWeek())
     private val generator = MutableStateFlow<GeneratorSheetState?>(null)
     private val selectedMealId = MutableStateFlow<Long?>(null)
     private val pickerSlot = MutableStateFlow<MealSlot?>(null)
@@ -63,11 +62,13 @@ class PlannerViewModel(
         overlays,
         message
     ) { weekPlan, tags, recipes, overlay, currentMessage ->
+        val today = today()
         PlannerUiState(
             isLoading = false,
             hasRecipes = recipes.isNotEmpty(),
             weekStart = weekPlan.weekStart,
-            isCurrentWeek = weekPlan.weekStart == currentWeekStart,
+            today = today,
+            isCurrentWeek = weekPlan.weekStart == today.startOfWeek(),
             defaultServings = weekPlan.defaultServings,
             selectedSlots = weekPlan.selectedSlots,
             meals = weekPlan.meals.associateBy { it.slot },
@@ -87,16 +88,22 @@ class PlannerViewModel(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = PlannerUiState(weekStart = currentWeekStart)
+        initialValue = PlannerUiState(weekStart = weekStart.value, today = today())
     )
+
+    /** Read again on each use: the app can stay open past midnight. */
+    private fun today(): LocalDate = LocalDate.now(clock)
 
     fun onPreviousWeek() = moveWeek(-1)
 
     fun onNextWeek() = moveWeek(1)
 
-    fun onGoToCurrentWeek() {
+    fun onGoToCurrentWeek() = onDateSelected(today())
+
+    /** Shows the week that contains [date]. */
+    fun onDateSelected(date: LocalDate) {
         selectedMealId.value = null
-        weekStart.value = currentWeekStart
+        weekStart.value = date.startOfWeek()
     }
 
     private fun moveWeek(offset: Long) {

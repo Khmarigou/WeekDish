@@ -1,6 +1,7 @@
 package com.khmarigou.weekdish.core.ui
 
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -14,3 +15,12 @@ fun LocalDate.formatDayMonth(locale: Locale = Locale.getDefault()): String =
 /** "12 déc. 2026" or "Dec 12, 2026" */
 fun LocalDate.formatFullDate(locale: Locale = Locale.getDefault()): String =
     DateTimeFormatter.ofPattern(if (isEnglish(locale)) "MMM d, yyyy" else "d MMM yyyy", locale).format(this)
+
+/** "lundi 7 décembre 2026" or "Monday, December 7, 2026" */
+fun LocalDate.formatLongDate(locale: Locale = Locale.getDefault()): String =
+    DateTimeFormatter.ofPattern(if (isEnglish(locale)) "EEEE, MMMM d, yyyy" else "EEEE d MMMM yyyy", locale).format(this)
+
+/** "Décembre 2026" or "December 2026", capitalized as a title */
+fun YearMonth.formatMonthYear(locale: Locale = Locale.getDefault()): String =
+    DateTimeFormatter.ofPattern("MMMM yyyy", locale).format(this)
+        .replaceFirstChar { it.titlecase(locale) }

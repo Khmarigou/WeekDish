@@ -98,6 +98,23 @@ class PlannerViewModelTest {
     }
 
     @Test
+    fun `picking a date shows its week`() = runTest {
+        val (viewModel, _) = createViewModel()
+        assertEquals(LocalDate.of(2026, 12, 2), viewModel.uiState.value.today)
+
+        // A Sunday belongs to the week of the Monday before it.
+        viewModel.onDateSelected(LocalDate.of(2027, 1, 17))
+        advanceUntilIdle()
+        assertEquals(LocalDate.of(2027, 1, 11), viewModel.uiState.value.weekStart)
+        assertFalse(viewModel.uiState.value.isCurrentWeek)
+
+        viewModel.onDateSelected(LocalDate.of(2026, 12, 6))
+        advanceUntilIdle()
+        assertEquals(currentWeek, viewModel.uiState.value.weekStart)
+        assertTrue(viewModel.uiState.value.isCurrentWeek)
+    }
+
+    @Test
     fun `generating with filters fills selected slots and closes the sheet`() = runTest {
         val (viewModel, repository) = createViewModel()
 

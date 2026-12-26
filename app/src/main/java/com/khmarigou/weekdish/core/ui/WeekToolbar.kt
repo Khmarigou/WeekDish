@@ -1,9 +1,13 @@
 package com.khmarigou.weekdish.core.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -21,10 +25,16 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -44,7 +54,7 @@ class WeekToolbarAction(
 
 /**
  * Material 3 Expressive floating toolbar centred at the bottom of the planner and the shopping list:
- * previous / next week around the current week, a shortcut back to this week, and the screen's main
+ * previous / next week around the current week, which opens a calendar to jump to any week, a shortcut back to this week, and the screen's main
  * action as the attached floating action button.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -52,13 +62,24 @@ class WeekToolbarAction(
 fun WeekToolbar(
     weekStart: LocalDate,
     isCurrentWeek: Boolean,
+    today: LocalDate,
     onPreviousWeek: () -> Unit,
     onNextWeek: () -> Unit,
+    onDateSelected: (LocalDate) -> Unit,
     onGoToCurrentWeek: () -> Unit,
     modifier: Modifier = Modifier,
     action: WeekToolbarAction? = null,
     scrollBehavior: FloatingToolbarScrollBehavior? = null
 ) {
+    var showCalendar by rememberSaveable { mutableStateOf(false) }
+    if (showCalendar) {
+        WeekCalendarSheet(
+            weekStart = weekStart,
+            today = today,
+            onDateSelected = onDateSelected,
+            onDismiss = { showCalendar = false }
+        )
+    }
     val content: @Composable RowScope.() -> Unit = {
         IconButton(onClick = onPreviousWeek) {
             Icon(
@@ -66,7 +87,7 @@ fun WeekToolbar(
                 contentDescription = stringResource(R.string.week_previous_cd)
             )
         }
-        WeekLabel(weekStart = weekStart, isCurrentWeek = isCurrentWeek)
+        WeekLabel(weekStart = weekStart, isCurrentWeek = isCurrentWeek, onClick = { showCalendar = true })
         IconButton(onClick = onNextWeek) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
@@ -115,15 +136,23 @@ fun WeekToolbar(
 }
 
 @Composable
-private fun WeekLabel(weekStart: LocalDate, isCurrentWeek: Boolean) {
+private fun WeekLabel(weekStart: LocalDate, isCurrentWeek: Boolean, onClick: () -> Unit) {
     val fullLabel = stringResource(R.string.week_of, weekStart.formatDayMonth())
     val thisWeek = stringResource(R.string.week_this_week)
     Column(
         modifier = Modifier
+            .clip(CircleShape)
+            .clickable(
+                onClickLabel = stringResource(R.string.week_open_calendar),
+                role = Role.Button,
+                onClick = onClick
+            )
             .widthIn(min = 96.dp)
+            .heightIn(min = 48.dp)
             .clearAndSetSemantics {
                 contentDescription = if (isCurrentWeek) "$fullLabel, $thisWeek" else fullLabel
             },
+        verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
@@ -157,8 +186,10 @@ private fun WeekToolbarPreview() {
         WeekToolbar(
             weekStart = LocalDate.of(2026, 11, 30),
             isCurrentWeek = false,
+            today = LocalDate.of(2026, 11, 25),
             onPreviousWeek = {},
             onNextWeek = {},
+            onDateSelected = {},
             onGoToCurrentWeek = {},
             action = WeekToolbarAction(Icons.Rounded.AutoAwesome, stringResource(R.string.planner_generate), {})
         )

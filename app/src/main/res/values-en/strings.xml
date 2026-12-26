@@ -247,6 +247,10 @@
     <string name="week_go_to_current">Back to this week</string>
     <string name="week_previous_cd">Previous week</string>
     <string name="week_next_cd">Next week</string>
+    <string name="week_open_calendar">Show the calendar</string>
+    <string name="calendar_previous_month_cd">Previous month</string>
+    <string name="calendar_next_month_cd">Next month</string>
+    <string name="calendar_today">Today</string>
     <string name="planner_servings_label">People</string>
     <string name="planner_decrease_servings_cd">Decrease the number of people for the week</string>
     <string name="planner_increase_servings_cd">Increase the number of people for the week</string>

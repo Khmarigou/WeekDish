@@ -111,6 +111,7 @@ import org.koin.androidx.compose.koinViewModel
 data class PlannerActions(
     val onPreviousWeek: () -> Unit = {},
     val onNextWeek: () -> Unit = {},
+    val onDateSelected: (LocalDate) -> Unit = {},
     val onGoToCurrentWeek: () -> Unit = {},
     val onIncrementServings: () -> Unit = {},
     val onDecrementServings: () -> Unit = {},
@@ -159,6 +160,7 @@ fun PlannerScreen(
             onDecrementMealServings = viewModel::onDecrementMealServings,
             onPreviousWeek = viewModel::onPreviousWeek,
             onNextWeek = viewModel::onNextWeek,
+            onDateSelected = viewModel::onDateSelected,
             onGoToCurrentWeek = viewModel::onGoToCurrentWeek,
             onIncrementServings = viewModel::onIncrementServings,
             onDecrementServings = viewModel::onDecrementServings,
@@ -244,8 +246,10 @@ fun PlannerScreenContent(
         WeekToolbar(
             weekStart = uiState.weekStart,
             isCurrentWeek = uiState.isCurrentWeek,
+            today = uiState.today,
             onPreviousWeek = actions.onPreviousWeek,
             onNextWeek = actions.onNextWeek,
+            onDateSelected = actions.onDateSelected,
             onGoToCurrentWeek = actions.onGoToCurrentWeek,
             action = WeekToolbarAction(
                 icon = Icons.Rounded.AutoAwesome,
@@ -1050,6 +1054,7 @@ private fun PlannerScreenPreview() {
                 isLoading = false,
                 hasRecipes = true,
                 weekStart = previewWeekStart,
+                today = previewWeekStart,
                 meals = previewMeals
             ),
             actions = PlannerActions()

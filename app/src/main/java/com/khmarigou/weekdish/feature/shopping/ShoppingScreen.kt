@@ -81,6 +81,7 @@ import org.koin.androidx.compose.koinViewModel
 data class ShoppingActions(
     val onPreviousWeek: () -> Unit = {},
     val onNextWeek: () -> Unit = {},
+    val onDateSelected: (LocalDate) -> Unit = {},
     val onGoToCurrentWeek: () -> Unit = {},
     val onToggleRow: (ShoppingRowUi) -> Unit = {},
     val onRemoveRow: (ShoppingRowUi) -> Unit = {},
@@ -101,6 +102,7 @@ fun ShoppingScreen(
         ShoppingActions(
             onPreviousWeek = viewModel::onPreviousWeek,
             onNextWeek = viewModel::onNextWeek,
+            onDateSelected = viewModel::onDateSelected,
             onGoToCurrentWeek = viewModel::onGoToCurrentWeek,
             onToggleRow = viewModel::onToggleRow,
             onRemoveRow = viewModel::onRemoveRow,
@@ -247,8 +249,10 @@ fun ShoppingScreenContent(
         WeekToolbar(
             weekStart = uiState.weekStart,
             isCurrentWeek = uiState.isCurrentWeek,
+            today = uiState.today,
             onPreviousWeek = actions.onPreviousWeek,
             onNextWeek = actions.onNextWeek,
+            onDateSelected = actions.onDateSelected,
             onGoToCurrentWeek = actions.onGoToCurrentWeek,
             action = if (uiState.checkedCount > 0) {
                 WeekToolbarAction(
@@ -384,6 +388,7 @@ private fun ShoppingScreenPreview() {
             uiState = ShoppingUiState(
                 isLoading = false,
                 weekStart = previewWeek,
+                today = previewWeek,
                 hasPlannedMeals = true,
                 rows = listOf(
                     ShoppingRowUi(
@@ -412,6 +417,7 @@ private fun ShoppingWithoutPlannerAndPantryPreview() {
             uiState = ShoppingUiState(
                 isLoading = false,
                 weekStart = previewWeek,
+                today = previewWeek,
                 usesPlanner = false,
                 usesPantry = false,
                 rows = listOf(
@@ -429,7 +435,7 @@ private fun ShoppingWithoutPlannerAndPantryPreview() {
 private fun ShoppingEmptyPreview() {
     WeekDishTheme {
         ShoppingScreenContent(
-            uiState = ShoppingUiState(isLoading = false, weekStart = previewWeek),
+            uiState = ShoppingUiState(isLoading = false, weekStart = previewWeek, today = previewWeek),
             actions = ShoppingActions()
         )
     }

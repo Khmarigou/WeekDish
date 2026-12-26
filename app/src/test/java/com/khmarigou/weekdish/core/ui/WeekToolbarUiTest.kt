@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
+import com.khmarigou.weekdish.domain.planner.startOfWeek
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -42,6 +43,8 @@ class WeekToolbarUiTest {
                 WeekToolbar(
                     weekStart = weekStart,
                     isCurrentWeek = weekStart == currentWeek,
+                    today = currentWeek,
+                    onDateSelected = { weekStart = it.startOfWeek() },
                     onPreviousWeek = { weekStart = weekStart.minusWeeks(1) },
                     onNextWeek = { weekStart = weekStart.plusWeeks(1) },
                     onGoToCurrentWeek = { weekStart = currentWeek },
@@ -63,6 +66,12 @@ class WeekToolbarUiTest {
         composeRule.onNodeWithContentDescription("Semaine précédente").performClick()
         assertEquals(currentWeek.minusWeeks(1), weekStart)
 
+        composeRule.onNodeWithContentDescription("Semaine du 23 novembre").performClick()
+        composeRule.onNodeWithContentDescription("mercredi 11 novembre 2026").performClick()
+        composeRule.waitForIdle()
+        assertEquals(LocalDate.of(2026, 11, 9), weekStart)
+        composeRule.onNodeWithContentDescription("mercredi 11 novembre 2026").assertDoesNotExist()
+
         composeRule.onNodeWithContentDescription("Ranger les achats (2)").performClick()
         assertTrue(actionClicked)
     }
@@ -74,6 +83,8 @@ class WeekToolbarUiTest {
                 WeekToolbar(
                     weekStart = currentWeek,
                     isCurrentWeek = true,
+                    today = currentWeek,
+                    onDateSelected = {},
                     onPreviousWeek = {},
                     onNextWeek = {},
                     onGoToCurrentWeek = {},
