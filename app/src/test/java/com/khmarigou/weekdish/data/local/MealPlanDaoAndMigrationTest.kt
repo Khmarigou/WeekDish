@@ -11,6 +11,7 @@ import com.khmarigou.weekdish.data.repository.RoomMealPlanRepository
 import com.khmarigou.weekdish.data.repository.RoomRecipeRepository
 import com.khmarigou.weekdish.domain.model.MealSlot
 import com.khmarigou.weekdish.domain.model.MealType
+import com.khmarigou.weekdish.domain.model.PlannedMeal
 import com.khmarigou.weekdish.domain.model.Recipe
 import com.khmarigou.weekdish.domain.model.WeekPlan
 import com.khmarigou.weekdish.feature.settings.FakeAppSettingsRepository
@@ -120,6 +121,35 @@ class MealPlanDaoAndMigrationTest {
         assertEquals(4, repository.observeWeek(week).first().defaultServings)
         repository.applyGeneration(week.plusWeeks(2), MealSlot.DINNERS, emptyMap())
         assertEquals(5, repository.observeWeek(week.plusWeeks(2)).first().defaultServings)
+    }
+
+    @Test
+    fun `saving a week replaces its settings and meals but keeps the ids of the kept ones`() = runTest {
+        val gratin = recipeRepository.saveRecipe(Recipe(title = "Gratin"))
+        val risotto = recipeRepository.saveRecipe(Recipe(title = "Risotto"))
+        val otherWeek = week.plusWeeks(1)
+        repository.setMeal(week, mondayDinner, gratin, locked = true, servingsOverride = 5)
+        repository.setMeal(week, tuesdayDinner, gratin, locked = false)
+        repository.setMeal(otherWeek, mondayDinner, gratin, locked = false)
+        val before = repository.observeWeek(week).first()
+        val kept = before.meals.first { it.slot == mondayDinner }
+
+        repository.saveWeek(
+            before.copy(
+                defaultServings = 3,
+                selectedSlots = setOf(saturdayLunch),
+                meals = listOf(kept, PlannedMeal(slot = saturdayLunch, recipeId = risotto, servingsOverride = 6))
+            )
+        )
+
+        val saved = repository.observeWeek(week).first()
+        assertEquals(3, saved.defaultServings)
+        assertEquals(setOf(saturdayLunch), saved.selectedSlots)
+        assertEquals(listOf(mondayDinner, saturdayLunch), saved.meals.map { it.slot })
+        assertEquals(kept, saved.meals.first())
+        assertEquals("Risotto", saved.meals.last().recipeTitle)
+        assertEquals(6, saved.meals.last().servingsOverride)
+        assertEquals(1, repository.observeWeek(otherWeek).first().meals.size)
     }
 
     @Test

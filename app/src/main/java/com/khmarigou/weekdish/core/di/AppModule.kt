@@ -15,6 +15,7 @@ import com.khmarigou.weekdish.domain.shopping.StorePurchasesUseCase
 import com.khmarigou.weekdish.feature.settings.SettingsViewModel
 import com.khmarigou.weekdish.feature.tags.TagsViewModel
 import com.khmarigou.weekdish.feature.shopping.ShoppingViewModel
+import com.khmarigou.weekdish.domain.planner.CopyWeekUseCase
 import com.khmarigou.weekdish.domain.planner.GenerateWeekPlanUseCase
 import com.khmarigou.weekdish.domain.planner.MealPlanGenerator
 import com.khmarigou.weekdish.domain.planner.ReplaceMealUseCase
@@ -82,6 +83,7 @@ val appModule = module {
     single<Random> { Random.Default }
     singleOf(::MealPlanGenerator)
     factoryOf(::GenerateWeekPlanUseCase)
+    factoryOf(::CopyWeekUseCase)
     factoryOf(::ReplaceMealUseCase)
     factoryOf(::ObserveWeekShoppingListUseCase)
     factoryOf(::StorePurchasesUseCase)
