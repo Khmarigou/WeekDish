@@ -2,6 +2,9 @@ package com.khmarigou.weekdish.feature.planner
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -10,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -85,12 +87,16 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.FrauncesFamily
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
+import com.khmarigou.weekdish.core.ui.CurrentWeekButton
 import com.khmarigou.weekdish.core.ui.ListMotion
 import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
 import com.khmarigou.weekdish.core.ui.SkeletonBlock
@@ -111,6 +117,7 @@ import org.koin.androidx.compose.koinViewModel
 data class PlannerActions(
     val onPreviousWeek: () -> Unit = {},
     val onNextWeek: () -> Unit = {},
+    val onDateSelected: (LocalDate) -> Unit = {},
     val onGoToCurrentWeek: () -> Unit = {},
     val onIncrementServings: () -> Unit = {},
     val onDecrementServings: () -> Unit = {},
@@ -159,6 +166,7 @@ fun PlannerScreen(
             onDecrementMealServings = viewModel::onDecrementMealServings,
             onPreviousWeek = viewModel::onPreviousWeek,
             onNextWeek = viewModel::onNextWeek,
+            onDateSelected = viewModel::onDateSelected,
             onGoToCurrentWeek = viewModel::onGoToCurrentWeek,
             onIncrementServings = viewModel::onIncrementServings,
             onDecrementServings = viewModel::onDecrementServings,
@@ -210,33 +218,38 @@ fun PlannerScreenContent(
             .fillMaxSize()
             .nestedScroll(toolbarScrollBehavior)
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val layout = plannerLayoutFor(maxWidth)
-            LazyVerticalGrid(
-                columns = layout.columns,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .weekSwipe(uiState.weekStart, actions.onPreviousWeek, actions.onNextWeek)
-                    .testTag(PLANNER_WEEK_TAG),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
-                horizontalArrangement = Arrangement.spacedBy(DAY_SPACING),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
-                    ServingsHeader(uiState = uiState, actions = actions)
-                }
-                gridItems(DayOfWeek.entries, key = { it.name }) { day ->
-                    DayRow(
-                        day = day,
-                        date = uiState.weekStart.plusDays(day.value - 1L),
-                        meals = uiState.meals,
-                        selectedSlots = uiState.selectedSlots,
-                        onMealClick = actions.onMealClick,
-                        onToggleLock = actions.onToggleLock,
-                        onEmptySlotClick = actions.onEmptySlotClick,
-                        isLoading = uiState.isLoading,
-                        stackedSlots = layout.stackedSlots
-                    )
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Outside the grid: it stays in place while the days slide to another week.
+            PlannerHeader(
+                uiState = uiState,
+                actions = actions,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)
+            )
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val layout = plannerLayoutFor(maxWidth)
+                LazyVerticalGrid(
+                    columns = layout.columns,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .weekSwipe(uiState.weekStart, actions.onPreviousWeek, actions.onNextWeek)
+                        .testTag(PLANNER_WEEK_TAG),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DAY_SPACING),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    gridItems(DayOfWeek.entries, key = { it.name }) { day ->
+                        DayRow(
+                            day = day,
+                            date = uiState.weekStart.plusDays(day.value - 1L),
+                            meals = uiState.meals,
+                            selectedSlots = uiState.selectedSlots,
+                            onMealClick = actions.onMealClick,
+                            onToggleLock = actions.onToggleLock,
+                            onEmptySlotClick = actions.onEmptySlotClick,
+                            isLoading = uiState.isLoading,
+                            stackedSlots = layout.stackedSlots
+                        )
+                    }
                 }
             }
         }
@@ -244,9 +257,10 @@ fun PlannerScreenContent(
         WeekToolbar(
             weekStart = uiState.weekStart,
             isCurrentWeek = uiState.isCurrentWeek,
+            today = uiState.today,
             onPreviousWeek = actions.onPreviousWeek,
             onNextWeek = actions.onNextWeek,
-            onGoToCurrentWeek = actions.onGoToCurrentWeek,
+            onDateSelected = actions.onDateSelected,
             action = WeekToolbarAction(
                 icon = Icons.Rounded.AutoAwesome,
                 contentDescription = stringResource(R.string.planner_generate),
@@ -315,36 +329,80 @@ fun PlannerScreenContent(
     }
 }
 
+/**
+ * The servings sit in the middle, and slide to the right edge to make room for the button back to the
+ * current week.
+ */
 @Composable
-private fun ServingsHeader(uiState: PlannerUiState, actions: PlannerActions) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.planner_servings_label),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+private fun PlannerHeader(uiState: PlannerUiState, actions: PlannerActions, modifier: Modifier = Modifier) {
+    // Same spring as the button's own animation, so that both move together.
+    val toEnd by animateFloatAsState(
+        targetValue = if (uiState.isCurrentWeek) 0f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "servingsPosition"
+    )
+    Row(
+        // Tall enough for the button, so that the days do not move when it appears.
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp),
+        horizontalArrangement = CenterToEnd(toEnd),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Weighted so that the servings are measured first and never squeezed by the button.
+        Box(modifier = Modifier.weight(1f, fill = false)) {
+            CurrentWeekButton(
+                isCurrentWeek = uiState.isCurrentWeek,
+                onClick = actions.onGoToCurrentWeek,
+                endSpacing = 8.dp
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            IconButton(onClick = actions.onDecrementServings, enabled = uiState.defaultServings > 1) {
-                Icon(
-                    imageVector = Icons.Rounded.Remove,
-                    contentDescription = stringResource(R.string.planner_decrease_servings_cd)
-                )
-            }
-            Text(
-                text = uiState.defaultServings.toString(),
-                style = MaterialTheme.typography.titleMedium
+        }
+        ServingsStepper(servings = uiState.defaultServings, actions = actions)
+    }
+}
+
+/** First child at the start, last one moving from the centre of the row (0) to its end (1). */
+private class CenterToEnd(private val fraction: Float) : Arrangement.Horizontal {
+    override fun Density.arrange(
+        totalSize: Int,
+        sizes: IntArray,
+        layoutDirection: LayoutDirection,
+        outPositions: IntArray
+    ) {
+        val end = totalSize - sizes.last()
+        // Never over the first child, even halfway through the animation.
+        val last = lerp(end / 2, end, fraction).coerceAtLeast(sizes.first())
+        sizes.forEachIndexed { index, size ->
+            val position = if (index == sizes.lastIndex) last else 0
+            outPositions[index] = if (layoutDirection == LayoutDirection.Ltr) position else totalSize - position - size
+        }
+    }
+}
+
+@Composable
+private fun ServingsStepper(servings: Int, actions: PlannerActions) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = stringResource(R.string.planner_servings_label),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        IconButton(onClick = actions.onDecrementServings, enabled = servings > 1) {
+            Icon(
+                imageVector = Icons.Rounded.Remove,
+                contentDescription = stringResource(R.string.planner_decrease_servings_cd)
             )
-            IconButton(onClick = actions.onIncrementServings) {
-                Icon(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = stringResource(R.string.planner_increase_servings_cd)
-                )
-            }
+        }
+        Text(
+            text = servings.toString(),
+            style = MaterialTheme.typography.titleMedium
+        )
+        IconButton(onClick = actions.onIncrementServings) {
+            Icon(
+                imageVector = Icons.Rounded.Add,
+                contentDescription = stringResource(R.string.planner_increase_servings_cd)
+            )
         }
     }
 }
@@ -1050,6 +1108,7 @@ private fun PlannerScreenPreview() {
                 isLoading = false,
                 hasRecipes = true,
                 weekStart = previewWeekStart,
+                today = previewWeekStart,
                 meals = previewMeals
             ),
             actions = PlannerActions()

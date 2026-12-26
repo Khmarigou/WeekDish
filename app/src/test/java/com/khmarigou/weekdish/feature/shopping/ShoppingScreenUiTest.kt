@@ -87,6 +87,14 @@ class ShoppingScreenUiTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Pommes de terre").assertIsOn()
 
+        composeRule.onNodeWithContentDescription("Revenir à cette semaine").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Semaine suivante").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Pommes de terre").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Revenir à cette semaine").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Pommes de terre").assertIsOn()
+
         composeRule.onNode(hasSetTextAction()).performTextInput("1 l de lait")
         composeRule.onNodeWithContentDescription("Ajouter l’article à la liste").performClick()
         composeRule.waitForIdle()

@@ -65,6 +65,7 @@ import com.khmarigou.weekdish.core.ui.rememberRandomExample
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.EmptyTabContent
+import com.khmarigou.weekdish.core.ui.CurrentWeekButton
 import com.khmarigou.weekdish.core.ui.ListMotion
 import com.khmarigou.weekdish.core.ui.ListSkeleton
 import com.khmarigou.weekdish.core.ui.SoftTextField
@@ -81,6 +82,7 @@ import org.koin.androidx.compose.koinViewModel
 data class ShoppingActions(
     val onPreviousWeek: () -> Unit = {},
     val onNextWeek: () -> Unit = {},
+    val onDateSelected: (LocalDate) -> Unit = {},
     val onGoToCurrentWeek: () -> Unit = {},
     val onToggleRow: (ShoppingRowUi) -> Unit = {},
     val onRemoveRow: (ShoppingRowUi) -> Unit = {},
@@ -101,6 +103,7 @@ fun ShoppingScreen(
         ShoppingActions(
             onPreviousWeek = viewModel::onPreviousWeek,
             onNextWeek = viewModel::onNextWeek,
+            onDateSelected = viewModel::onDateSelected,
             onGoToCurrentWeek = viewModel::onGoToCurrentWeek,
             onToggleRow = viewModel::onToggleRow,
             onRemoveRow = viewModel::onRemoveRow,
@@ -152,31 +155,42 @@ fun ShoppingScreenContent(
             .nestedScroll(toolbarScrollBehavior)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            SoftTextField(
-                value = uiState.newItemText,
-                onValueChange = actions.onNewItemTextChange,
-                placeholder = stringResource(R.string.shopping_add_placeholder, rememberRandomExample(R.array.examples_ingredient_lines)),
-                singleLine = true,
-                shape = CircleShape,
-                trailingIcon = {
-                    if (uiState.newItemText.isNotBlank()) {
-                        IconButton(onClick = actions.onAddManualItem) {
-                            Icon(
-                                imageVector = Icons.Rounded.Add,
-                                contentDescription = stringResource(R.string.shopping_add_cd)
-                            )
-                        }
-                    }
-                },
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Sentences,
-                    imeAction = ImeAction.Done
-                ),
-                keyboardActions = KeyboardActions(onDone = { actions.onAddManualItem() }),
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp)
-            )
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CurrentWeekButton(
+                    isCurrentWeek = uiState.isCurrentWeek,
+                    onClick = actions.onGoToCurrentWeek,
+                    showLabel = false,
+                    endSpacing = 8.dp
+                )
+                SoftTextField(
+                    value = uiState.newItemText,
+                    onValueChange = actions.onNewItemTextChange,
+                    placeholder = stringResource(R.string.shopping_add_placeholder, rememberRandomExample(R.array.examples_ingredient_lines)),
+                    singleLine = true,
+                    shape = CircleShape,
+                    trailingIcon = {
+                        if (uiState.newItemText.isNotBlank()) {
+                            IconButton(onClick = actions.onAddManualItem) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Add,
+                                    contentDescription = stringResource(R.string.shopping_add_cd)
+                                )
+                            }
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { actions.onAddManualItem() }),
+                    modifier = Modifier.weight(1f)
+                )
+            }
 
             val content = when {
                 uiState.isLoading -> ShoppingContent.LOADING
@@ -247,9 +261,10 @@ fun ShoppingScreenContent(
         WeekToolbar(
             weekStart = uiState.weekStart,
             isCurrentWeek = uiState.isCurrentWeek,
+            today = uiState.today,
             onPreviousWeek = actions.onPreviousWeek,
             onNextWeek = actions.onNextWeek,
-            onGoToCurrentWeek = actions.onGoToCurrentWeek,
+            onDateSelected = actions.onDateSelected,
             action = if (uiState.checkedCount > 0) {
                 WeekToolbarAction(
                     icon = if (uiState.usesPantry) Icons.Rounded.Inventory2 else Icons.Rounded.RemoveShoppingCart,
@@ -384,6 +399,7 @@ private fun ShoppingScreenPreview() {
             uiState = ShoppingUiState(
                 isLoading = false,
                 weekStart = previewWeek,
+                today = previewWeek,
                 hasPlannedMeals = true,
                 rows = listOf(
                     ShoppingRowUi(
@@ -412,6 +428,7 @@ private fun ShoppingWithoutPlannerAndPantryPreview() {
             uiState = ShoppingUiState(
                 isLoading = false,
                 weekStart = previewWeek,
+                today = previewWeek,
                 usesPlanner = false,
                 usesPantry = false,
                 rows = listOf(
@@ -429,7 +446,7 @@ private fun ShoppingWithoutPlannerAndPantryPreview() {
 private fun ShoppingEmptyPreview() {
     WeekDishTheme {
         ShoppingScreenContent(
-            uiState = ShoppingUiState(isLoading = false, weekStart = previewWeek),
+            uiState = ShoppingUiState(isLoading = false, weekStart = previewWeek, today = previewWeek),
             actions = ShoppingActions()
         )
     }

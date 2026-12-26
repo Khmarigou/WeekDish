@@ -97,6 +97,22 @@ class ShoppingViewModelTest {
     }
 
     @Test
+    fun `picking a date shows its week and the shortcut comes back to the current one`() = runTest {
+        val viewModel = createFixture().viewModel
+        assertEquals(LocalDate.of(2026, 12, 2), viewModel.uiState.value.today)
+
+        viewModel.onDateSelected(LocalDate.of(2027, 1, 17))
+        advanceUntilIdle()
+        assertEquals(LocalDate.of(2027, 1, 11), viewModel.uiState.value.weekStart)
+        assertFalse(viewModel.uiState.value.isCurrentWeek)
+
+        viewModel.onGoToCurrentWeek()
+        advanceUntilIdle()
+        assertEquals(week, viewModel.uiState.value.weekStart)
+        assertTrue(viewModel.uiState.value.isCurrentWeek)
+    }
+
+    @Test
     fun `hidden planner and pantry tabs leave the plan and the stock out, and count again once shown`() = runTest {
         val fixture = createFixture(FakeAppSettingsRepository(AppSettings(hiddenTabs = setOf(OptionalTab.PLANNER))))
         val state = fixture.viewModel.uiState

@@ -20,6 +20,7 @@ data class ShoppingRowUi(
 data class ShoppingUiState(
     val isLoading: Boolean = true,
     val weekStart: LocalDate,
+    val today: LocalDate,
     val isCurrentWeek: Boolean = true,
     val hasPlannedMeals: Boolean = false,
     val rows: List<ShoppingRowUi> = emptyList(),

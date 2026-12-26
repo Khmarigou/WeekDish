@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
+import com.khmarigou.weekdish.domain.planner.startOfWeek
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -34,7 +35,7 @@ class WeekToolbarUiTest {
     private val currentWeek = LocalDate.of(2026, 11, 30)
 
     @Test
-    fun `toolbar changes week and offers a shortcut back to the current week`() {
+    fun `toolbar changes week with the arrows or the calendar`() {
         var weekStart by mutableStateOf(currentWeek)
         var actionClicked = false
         composeRule.setContent {
@@ -42,26 +43,31 @@ class WeekToolbarUiTest {
                 WeekToolbar(
                     weekStart = weekStart,
                     isCurrentWeek = weekStart == currentWeek,
+                    today = currentWeek,
+                    onDateSelected = { weekStart = it.startOfWeek() },
                     onPreviousWeek = { weekStart = weekStart.minusWeeks(1) },
                     onNextWeek = { weekStart = weekStart.plusWeeks(1) },
-                    onGoToCurrentWeek = { weekStart = currentWeek },
                     action = WeekToolbarAction(Icons.Rounded.Inventory2, "Ranger les achats (2)", { actionClicked = true }, 2)
                 )
             }
         }
 
         composeRule.onNodeWithContentDescription("Semaine du 30 novembre, Cette semaine").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Revenir à cette semaine").assertDoesNotExist()
 
         composeRule.onNodeWithContentDescription("Semaine suivante").performClick()
         assertEquals(currentWeek.plusWeeks(1), weekStart)
         composeRule.onNodeWithContentDescription("Semaine du 7 décembre").assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("Revenir à cette semaine").performClick()
+        composeRule.onNodeWithContentDescription("Semaine précédente").performClick()
         assertEquals(currentWeek, weekStart)
-
         composeRule.onNodeWithContentDescription("Semaine précédente").performClick()
         assertEquals(currentWeek.minusWeeks(1), weekStart)
+
+        composeRule.onNodeWithContentDescription("Semaine du 23 novembre").performClick()
+        composeRule.onNodeWithContentDescription("mercredi 11 novembre 2026").performClick()
+        composeRule.waitForIdle()
+        assertEquals(LocalDate.of(2026, 11, 9), weekStart)
+        composeRule.onNodeWithContentDescription("mercredi 11 novembre 2026").assertDoesNotExist()
 
         composeRule.onNodeWithContentDescription("Ranger les achats (2)").performClick()
         assertTrue(actionClicked)
@@ -74,9 +80,10 @@ class WeekToolbarUiTest {
                 WeekToolbar(
                     weekStart = currentWeek,
                     isCurrentWeek = true,
+                    today = currentWeek,
+                    onDateSelected = {},
                     onPreviousWeek = {},
                     onNextWeek = {},
-                    onGoToCurrentWeek = {},
                     modifier = Modifier.testTag("toolbar")
                 )
             }

@@ -32,12 +32,11 @@ class ShoppingViewModel(
     observeWeekShoppingList: ObserveWeekShoppingListUseCase,
     private val shoppingRepository: ShoppingRepository,
     private val storePurchases: StorePurchasesUseCase,
-    clock: Clock,
+    private val clock: Clock,
     settingsRepository: AppSettingsRepository
 ) : ViewModel() {
 
-    private val currentWeekStart: LocalDate = LocalDate.now(clock).startOfWeek()
-    private val weekStart = MutableStateFlow(currentWeekStart)
+    private val weekStart = MutableStateFlow(today().startOfWeek())
     private val newItemText = MutableStateFlow("")
     private val isStoring = MutableStateFlow(false)
     private val message = MutableStateFlow<ShoppingMessage?>(null)
@@ -57,10 +56,12 @@ class ShoppingViewModel(
         isStoring,
         message
     ) { (week, source, list), text, storing, currentMessage ->
+        val today = today()
         ShoppingUiState(
             isLoading = false,
             weekStart = week,
-            isCurrentWeek = week == currentWeekStart,
+            today = today,
+            isCurrentWeek = week == today.startOfWeek(),
             hasPlannedMeals = list.hasPlannedMeals,
             hasRemovedNeeds = list.hasRemovedNeeds,
             rows = list.toRows(),
@@ -73,15 +74,21 @@ class ShoppingViewModel(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = ShoppingUiState(weekStart = currentWeekStart)
+        initialValue = ShoppingUiState(weekStart = weekStart.value, today = today())
     )
+
+    /** Read again on each use: the app can stay open past midnight. */
+    private fun today(): LocalDate = LocalDate.now(clock)
 
     fun onPreviousWeek() = weekStart.update { it.minusWeeks(1) }
 
     fun onNextWeek() = weekStart.update { it.plusWeeks(1) }
 
-    fun onGoToCurrentWeek() {
-        weekStart.value = currentWeekStart
+    fun onGoToCurrentWeek() = onDateSelected(today())
+
+    /** Shows the week that contains [date]. */
+    fun onDateSelected(date: LocalDate) {
+        weekStart.value = date.startOfWeek()
     }
 
     fun onToggleRow(row: ShoppingRowUi) {
