@@ -164,7 +164,6 @@ fun ShoppingScreenContent(
                 CurrentWeekButton(
                     isCurrentWeek = uiState.isCurrentWeek,
                     onClick = actions.onGoToCurrentWeek,
-                    showLabel = false,
                     endSpacing = 8.dp
                 )
                 SoftTextField(
