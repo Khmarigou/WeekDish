@@ -2,6 +2,7 @@ package com.khmarigou.weekdish.core.ui
 
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -27,13 +28,15 @@ class WeekCalendarUiTest {
 
     private var picked: LocalDate? = null
 
-    private fun setCalendar() {
+    private fun setCalendar(title: String? = null, shownWeekEnabled: Boolean = true) {
         composeRule.setContent {
             WeekDishTheme {
                 WeekCalendarContent(
                     weekStart = LocalDate.of(2026, 11, 30),
                     today = LocalDate.of(2026, 12, 9),
-                    onDateSelected = { picked = it }
+                    onDateSelected = { picked = it },
+                    title = title,
+                    shownWeekEnabled = shownWeekEnabled
                 )
             }
         }
@@ -67,6 +70,16 @@ class WeekCalendarUiTest {
         composeRule.onNodeWithText("Janvier 2027").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("jeudi 14 janvier 2027").performClick()
         assertEquals(LocalDate.of(2027, 1, 14), picked)
+    }
+
+    @Test
+    fun `the shown week can be highlighted without being pickable`() {
+        setCalendar(title = "Copier vers", shownWeekEnabled = false)
+
+        composeRule.onNodeWithText("Copier vers").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("mardi 1 décembre 2026").assertIsSelected().assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("mardi 8 décembre 2026").performClick()
+        assertEquals(LocalDate.of(2026, 12, 8), picked)
     }
 
     @Test

@@ -64,6 +64,22 @@ class RoomMealPlanRepository(
         }
     }
 
+    override suspend fun saveWeek(plan: WeekPlan) {
+        database.withTransaction {
+            updateWeekSettings(plan.weekStart, plan.defaultServings, plan.selectedSlots)
+            mealPlanDao.deleteMeals(plan.weekStart.toEpochDay())
+            mealPlanDao.insertMeals(
+                plan.meals.map { meal ->
+                    newPlannedMealEntity(plan.weekStart, meal.slot, meal.recipeId).copy(
+                        id = meal.id,
+                        servingsOverride = meal.servingsOverride,
+                        locked = meal.locked
+                    )
+                }
+            )
+        }
+    }
+
     override suspend fun setMeal(
         weekStart: LocalDate,
         slot: MealSlot,

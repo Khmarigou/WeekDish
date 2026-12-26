@@ -59,14 +59,19 @@ private val DAY_HEIGHT = 52.dp
 private val TODAY_SIZE = 40.dp
 private const val OTHER_MONTH_ALPHA = 0.6f
 
-/** Bottom sheet with a month calendar. Tapping any day reports it and closes the sheet. */
+/**
+ * Bottom sheet with a month calendar. Tapping any day reports it and closes the sheet.
+ * [shownWeekEnabled] is false when the highlighted week itself cannot be picked.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WeekCalendarSheet(
     weekStart: LocalDate,
     today: LocalDate,
     onDateSelected: (LocalDate) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    title: String? = null,
+    shownWeekEnabled: Boolean = true
 ) {
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -80,7 +85,9 @@ fun WeekCalendarSheet(
             onDateSelected = { date ->
                 onDateSelected(date)
                 scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
-            }
+            },
+            title = title,
+            shownWeekEnabled = shownWeekEnabled
         )
     }
 }
@@ -90,7 +97,9 @@ fun WeekCalendarContent(
     weekStart: LocalDate,
     today: LocalDate,
     onDateSelected: (LocalDate) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    shownWeekEnabled: Boolean = true
 ) {
     // Fixed while the calendar is open: picking a day must not move the pages during the closing animation.
     val firstShownMonth = remember { weekStart.monthOfWeek() }
@@ -110,6 +119,14 @@ fun WeekCalendarContent(
             .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        if (title != null) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { scrollBy(-1) }) {
                 Icon(
@@ -147,6 +164,7 @@ fun WeekCalendarContent(
                 month = monthAt(page),
                 weekStart = weekStart,
                 today = today,
+                shownWeekEnabled = shownWeekEnabled,
                 onDateSelected = onDateSelected
             )
         }
@@ -158,6 +176,7 @@ private fun MonthPage(
     month: YearMonth,
     weekStart: LocalDate,
     today: LocalDate,
+    shownWeekEnabled: Boolean,
     onDateSelected: (LocalDate) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -176,6 +195,7 @@ private fun MonthPage(
                         isToday = date == today,
                         isInMonth = YearMonth.from(date) == month,
                         isInShownWeek = isShownWeek,
+                        enabled = shownWeekEnabled || !isShownWeek,
                         onClick = { onDateSelected(date) },
                         modifier = Modifier.weight(1f)
                     )
@@ -191,6 +211,7 @@ private fun DayCell(
     isToday: Boolean,
     isInMonth: Boolean,
     isInShownWeek: Boolean,
+    enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -206,7 +227,7 @@ private fun DayCell(
         modifier = modifier
             .height(DAY_HEIGHT)
             .clip(CircleShape)
-            .selectable(selected = isInShownWeek, role = Role.Button, onClick = onClick)
+            .selectable(selected = isInShownWeek, enabled = enabled, role = Role.Button, onClick = onClick)
             .clearAndSetSemantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {

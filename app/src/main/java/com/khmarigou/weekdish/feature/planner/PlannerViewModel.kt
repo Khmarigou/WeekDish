@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.khmarigou.weekdish.domain.model.MealSlot
 import com.khmarigou.weekdish.domain.model.MealType
 import com.khmarigou.weekdish.domain.model.PlannedMeal
+import com.khmarigou.weekdish.domain.planner.CopyWeekMode
+import com.khmarigou.weekdish.domain.planner.CopyWeekUseCase
 import com.khmarigou.weekdish.domain.planner.GenerateWeekPlanUseCase
 import com.khmarigou.weekdish.domain.planner.GenerationOutcome
 import com.khmarigou.weekdish.domain.planner.MealPlanFilters
@@ -33,6 +35,7 @@ class PlannerViewModel(
     private val plannerPreferences: PlannerPreferencesRepository,
     private val generateWeekPlan: GenerateWeekPlanUseCase,
     private val replaceMeal: ReplaceMealUseCase,
+    private val copyWeek: CopyWeekUseCase,
     private val clock: Clock
 ) : ViewModel() {
 
@@ -40,7 +43,8 @@ class PlannerViewModel(
         val generator: GeneratorSheetState?,
         val selectedMealId: Long?,
         val pickerSlot: MealSlot?,
-        val pickerQuery: String
+        val pickerQuery: String,
+        val weekCopy: WeekCopyState
     )
 
     private val weekStart = MutableStateFlow(today().startOfWeek())
@@ -48,12 +52,13 @@ class PlannerViewModel(
     private val selectedMealId = MutableStateFlow<Long?>(null)
     private val pickerSlot = MutableStateFlow<MealSlot?>(null)
     private val pickerQuery = MutableStateFlow("")
+    private val weekCopy = MutableStateFlow(WeekCopyState())
     private val message = MutableStateFlow<PlannerMessage?>(null)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val week = weekStart.flatMapLatest { mealPlanRepository.observeWeek(it) }
 
-    private val overlays = combine(generator, selectedMealId, pickerSlot, pickerQuery, ::Overlays)
+    private val overlays = combine(generator, selectedMealId, pickerSlot, pickerQuery, weekCopy, ::Overlays)
 
     val uiState: StateFlow<PlannerUiState> = combine(
         week,
@@ -83,6 +88,7 @@ class PlannerViewModel(
                     results = recipes.filter { query.isEmpty() || it.title.contains(query, ignoreCase = true) }
                 )
             },
+            weekCopy = overlay.weekCopy,
             message = currentMessage
         )
     }.stateIn(
@@ -109,6 +115,48 @@ class PlannerViewModel(
     private fun moveWeek(offset: Long) {
         selectedMealId.value = null
         weekStart.update { it.plusWeeks(offset) }
+    }
+
+    fun onOpenWeekCopy() {
+        val state = uiState.value
+        if (state.meals.isEmpty()) return
+        weekCopy.value = WeekCopyState(calendarSource = state.weekStart)
+    }
+
+    fun onDismissWeekCopyCalendar() {
+        weekCopy.update { it.copy(calendarSource = null) }
+    }
+
+    /** Copies straight onto a week without meals; otherwise asks what to do with the ones it has. */
+    fun onWeekCopyTargetSelected(date: LocalDate) {
+        val current = weekCopy.value
+        val source = current.calendarSource ?: return
+        val target = date.startOfWeek()
+        if (current.targetPicked || target == source) return
+        weekCopy.value = current.copy(targetPicked = true)
+        launchSafely {
+            if (mealPlanRepository.observeWeek(target).first().meals.isEmpty()) {
+                copyAndShow(source, target, CopyWeekMode.REPLACE)
+            } else {
+                weekCopy.update { it.copy(conflict = WeekCopyConflict(source, target)) }
+            }
+        }
+    }
+
+    fun onWeekCopyModeChosen(mode: CopyWeekMode) {
+        val conflict = weekCopy.value.conflict ?: return
+        onDismissWeekCopyConflict()
+        launchSafely { copyAndShow(conflict.source, conflict.target, mode) }
+    }
+
+    fun onDismissWeekCopyConflict() {
+        weekCopy.update { it.copy(conflict = null) }
+    }
+
+    private suspend fun copyAndShow(source: LocalDate, target: LocalDate, mode: CopyWeekMode) {
+        copyWeek(source, target, mode)
+        onDateSelected(target)
+        message.value = PlannerMessage.WEEK_COPIED
     }
 
     fun onIncrementServings() = changeServings(1)

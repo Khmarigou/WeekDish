@@ -15,6 +15,9 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
+import com.khmarigou.weekdish.domain.model.MealSlot
+import com.khmarigou.weekdish.domain.model.MealType
+import com.khmarigou.weekdish.domain.model.PlannedMeal
 import java.time.DayOfWeek
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -66,45 +69,50 @@ class PlannerWeekLayoutUiTest {
 
     @Test
     @Config(sdk = [34], qualifiers = "fr-w360dp-h800dp")
-    fun `the button back to this week pushes the servings from the middle to the right edge`() {
-        val today = LocalDate.of(2026, 12, 2)
+    fun `the servings stay in the middle whatever buttons surround them`() {
+        val mondayDinner = MealSlot(DayOfWeek.MONDAY, MealType.DINNER)
         var isCurrentWeek by mutableStateOf(true)
+        var meals by mutableStateOf(emptyMap<MealSlot, PlannedMeal>())
         composeRule.setContent {
             WeekDishTheme {
                 PlannerScreenContent(
                     uiState = PlannerUiState(
                         isLoading = false,
                         weekStart = LocalDate.of(2026, 11, 30),
-                        today = today,
-                        isCurrentWeek = isCurrentWeek
+                        today = LocalDate.of(2026, 12, 2),
+                        isCurrentWeek = isCurrentWeek,
+                        meals = meals
                     ),
                     actions = PlannerActions(onGoToCurrentWeek = { isCurrentWeek = true })
                 )
             }
         }
         val back = composeRule.onNodeWithContentDescription("Revenir à cette semaine")
-        val decrease = composeRule.onNodeWithContentDescription("Diminuer le nombre de personnes de la semaine")
-        back.assertDoesNotExist()
+        val copy = composeRule.onNodeWithContentDescription("Copier cette semaine vers une autre")
+        val label = composeRule.onNodeWithText("Personnes")
         val increase = composeRule.onNodeWithContentDescription("Augmenter le nombre de personnes de la semaine")
-        val servingsBefore = decrease.getUnclippedBoundsInRoot()
-        val label = composeRule.onNodeWithText("Personnes").getUnclippedBoundsInRoot()
+        back.assertDoesNotExist()
+        copy.assertDoesNotExist()
+        val labelBefore = label.getUnclippedBoundsInRoot()
+        val increaseBefore = increase.getUnclippedBoundsInRoot()
         // The touch target of the last button extends 4 dp past its bounds.
-        val center = (label.left + increase.getUnclippedBoundsInRoot().right + 4.dp) / 2
+        val center = (labelBefore.left + increaseBefore.right + 4.dp) / 2
         assertEquals(180f, center.value, 1f)
 
         isCurrentWeek = false
+        meals = mapOf(mondayDinner to PlannedMeal(id = 1L, slot = mondayDinner, recipeId = 1L))
         composeRule.waitForIdle()
-        val servingsAfter = decrease.getUnclippedBoundsInRoot()
-        assertTrue(servingsAfter.left > servingsBefore.left)
-        assertEquals(servingsBefore.top, servingsAfter.top)
-        assertTrue(back.getUnclippedBoundsInRoot().right < servingsAfter.left)
-        assertTrue(increase.getUnclippedBoundsInRoot().right >= 336.dp)
+        assertEquals(labelBefore, label.getUnclippedBoundsInRoot())
+        assertEquals(increaseBefore, increase.getUnclippedBoundsInRoot())
+        assertTrue(back.getUnclippedBoundsInRoot().right <= labelBefore.left)
+        assertTrue(copy.getUnclippedBoundsInRoot().left >= increaseBefore.right)
+        assertTrue(copy.getUnclippedBoundsInRoot().right >= 336.dp)
 
         back.performClick()
         composeRule.waitForIdle()
         assertTrue(isCurrentWeek)
         back.assertDoesNotExist()
-        assertEquals(servingsBefore, decrease.getUnclippedBoundsInRoot())
+        assertEquals(labelBefore, label.getUnclippedBoundsInRoot())
     }
 
     @Test

@@ -48,6 +48,11 @@ class FakeMealPlanRepository(
         }
     }
 
+    override suspend fun saveWeek(plan: WeekPlan) {
+        val meals = plan.meals.map { if (it.id == 0L) it.copy(id = nextMealId++) else it }
+        weeks.update { all -> all + (plan.weekStart to plan.copy(meals = meals)) }
+    }
+
     override suspend fun setMeal(
         weekStart: LocalDate,
         slot: MealSlot,

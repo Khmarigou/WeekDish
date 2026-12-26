@@ -3,6 +3,8 @@ package com.khmarigou.weekdish.feature.planner
 import com.khmarigou.weekdish.domain.model.MealSlot
 import com.khmarigou.weekdish.domain.model.MealType
 import com.khmarigou.weekdish.domain.model.Recipe
+import com.khmarigou.weekdish.domain.planner.CopyWeekMode
+import com.khmarigou.weekdish.domain.planner.CopyWeekUseCase
 import com.khmarigou.weekdish.domain.planner.GenerateWeekPlanUseCase
 import com.khmarigou.weekdish.domain.planner.MealPlanGenerator
 import com.khmarigou.weekdish.domain.planner.ReplaceMealUseCase
@@ -73,6 +75,7 @@ class PlannerViewModelTest {
             plannerPreferences = preferences,
             generateWeekPlan = GenerateWeekPlanUseCase(recipeRepository, mealPlanRepository, MealPlanGenerator(Random(11))),
             replaceMeal = ReplaceMealUseCase(recipeRepository, mealPlanRepository, preferences, MealPlanGenerator(Random(11))),
+            copyWeek = CopyWeekUseCase(mealPlanRepository),
             clock = clock
         )
         viewModel.uiState.launchIn(backgroundScope)
@@ -112,6 +115,79 @@ class PlannerViewModelTest {
         advanceUntilIdle()
         assertEquals(currentWeek, viewModel.uiState.value.weekStart)
         assertTrue(viewModel.uiState.value.isCurrentWeek)
+    }
+
+    @Test
+    fun `copying onto a week without meals is immediate and shows that week`() = runTest {
+        val (viewModel, repository) = createViewModel()
+        val target = currentWeek.plusWeeks(2)
+        viewModel.onOpenWeekCopy()
+        advanceUntilIdle()
+        assertNull("an empty week cannot be copied", viewModel.uiState.value.weekCopy.calendarSource)
+
+        val mondayDinner = MealSlot(DayOfWeek.MONDAY, MealType.DINNER)
+        repository.setMeal(currentWeek, mondayDinner, 1L, locked = true)
+        advanceUntilIdle()
+        viewModel.onOpenWeekCopy()
+        advanceUntilIdle()
+        assertEquals(currentWeek, viewModel.uiState.value.weekCopy.calendarSource)
+
+        // The copied week itself is ignored, and so is a second tap while the calendar closes.
+        viewModel.onWeekCopyTargetSelected(currentWeek.plusDays(3))
+        viewModel.onWeekCopyTargetSelected(target.plusDays(6))
+        viewModel.onWeekCopyTargetSelected(target.plusWeeks(1))
+        viewModel.onDismissWeekCopyCalendar()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(target, state.weekStart)
+        assertEquals(1L, state.meals.getValue(mondayDinner).recipeId)
+        assertFalse(state.meals.getValue(mondayDinner).locked)
+        assertEquals(PlannerMessage.WEEK_COPIED, state.message)
+        assertNull(state.weekCopy.calendarSource)
+        assertNull(state.weekCopy.conflict)
+        assertEquals(setOf(currentWeek, target), repository.weeks.value.keys)
+    }
+
+    @Test
+    fun `copying onto a week with meals asks what to do with them`() = runTest {
+        val (viewModel, repository) = createViewModel()
+        val target = currentWeek.plusWeeks(1)
+        val mondayDinner = MealSlot(DayOfWeek.MONDAY, MealType.DINNER)
+        val tuesdayDinner = MealSlot(DayOfWeek.TUESDAY, MealType.DINNER)
+        repository.setMeal(currentWeek, mondayDinner, 1L, locked = false)
+        repository.setMeal(currentWeek, tuesdayDinner, 2L, locked = false)
+        repository.setMeal(target, mondayDinner, 3L, locked = true)
+        fun targetRecipes() = repository.weeks.value.getValue(target).meals.map { it.recipeId }
+        fun TestScope.askToCopy() {
+            viewModel.onDateSelected(currentWeek)
+            advanceUntilIdle()
+            viewModel.onOpenWeekCopy()
+            viewModel.onWeekCopyTargetSelected(target)
+            viewModel.onDismissWeekCopyCalendar()
+            advanceUntilIdle()
+            assertEquals(WeekCopyConflict(currentWeek, target), viewModel.uiState.value.weekCopy.conflict)
+        }
+        advanceUntilIdle()
+
+        askToCopy()
+        viewModel.onDismissWeekCopyConflict()
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.weekCopy.conflict)
+        assertEquals(listOf(3L), targetRecipes())
+        assertEquals(currentWeek, viewModel.uiState.value.weekStart)
+
+        askToCopy()
+        viewModel.onWeekCopyModeChosen(CopyWeekMode.FILL_FREE_SLOTS)
+        advanceUntilIdle()
+        assertEquals(listOf(3L, 2L), targetRecipes())
+        assertEquals(target, viewModel.uiState.value.weekStart)
+
+        askToCopy()
+        viewModel.onWeekCopyModeChosen(CopyWeekMode.REPLACE)
+        advanceUntilIdle()
+        assertEquals(listOf(1L, 2L), targetRecipes())
+        assertNull(viewModel.uiState.value.weekCopy.conflict)
     }
 
     @Test

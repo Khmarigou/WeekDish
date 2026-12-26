@@ -318,6 +318,14 @@
     <string name="planner_unlock">Déverrouiller</string>
     <string name="planner_lock_cd">Verrouiller ce repas</string>
     <string name="planner_unlock_cd">Déverrouiller ce repas</string>
+    <string name="planner_copy_week_cd">Copier cette semaine vers une autre</string>
+    <string name="planner_copy_calendar_title">Copier vers quelle semaine ?</string>
+    <string name="planner_copy_conflict_title">Cette semaine a déjà des repas</string>
+    <string name="planner_copy_conflict_message">Que faire des repas déjà prévus la semaine du %1$s ?</string>
+    <string name="planner_copy_replace">Tout remplacer</string>
+    <string name="planner_copy_fill">Remplir les cases libres</string>
+    <string name="planner_copy_cancel">Annuler</string>
+    <string name="planner_message_week_copied">Semaine copiée.</string>
     <string name="planner_remove_meal">Retirer du planning</string>
     <string name="day_monday">Lundi</string>
     <string name="day_tuesday">Mardi</string>

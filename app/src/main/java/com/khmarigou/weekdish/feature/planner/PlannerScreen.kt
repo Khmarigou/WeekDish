@@ -2,9 +2,11 @@ package com.khmarigou.weekdish.feature.planner
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -45,10 +47,12 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -87,11 +91,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.FrauncesFamily
@@ -101,14 +102,17 @@ import com.khmarigou.weekdish.core.ui.ListMotion
 import com.khmarigou.weekdish.core.ui.RecipeVisualBackground
 import com.khmarigou.weekdish.core.ui.SkeletonBlock
 import com.khmarigou.weekdish.core.ui.SoftTextField
+import com.khmarigou.weekdish.core.ui.WeekCalendarSheet
 import com.khmarigou.weekdish.core.ui.WeekToolbar
 import com.khmarigou.weekdish.core.ui.WeekToolbarAction
+import com.khmarigou.weekdish.core.ui.formatDayMonth
 import com.khmarigou.weekdish.core.ui.weekSwipe
 import com.khmarigou.weekdish.core.ui.recipeTitleScrimBrush
 import com.khmarigou.weekdish.domain.model.MealSlot
 import com.khmarigou.weekdish.domain.model.MealType
 import com.khmarigou.weekdish.domain.model.PlannedMeal
 import com.khmarigou.weekdish.domain.model.Recipe
+import com.khmarigou.weekdish.domain.planner.CopyWeekMode
 import java.time.DayOfWeek
 import java.time.LocalDate
 import org.koin.androidx.compose.koinViewModel
@@ -119,6 +123,11 @@ data class PlannerActions(
     val onNextWeek: () -> Unit = {},
     val onDateSelected: (LocalDate) -> Unit = {},
     val onGoToCurrentWeek: () -> Unit = {},
+    val onOpenWeekCopy: () -> Unit = {},
+    val onDismissWeekCopyCalendar: () -> Unit = {},
+    val onWeekCopyTargetSelected: (LocalDate) -> Unit = {},
+    val onWeekCopyModeChosen: (CopyWeekMode) -> Unit = {},
+    val onDismissWeekCopyConflict: () -> Unit = {},
     val onIncrementServings: () -> Unit = {},
     val onDecrementServings: () -> Unit = {},
     val onOpenGenerator: () -> Unit = {},
@@ -168,6 +177,11 @@ fun PlannerScreen(
             onNextWeek = viewModel::onNextWeek,
             onDateSelected = viewModel::onDateSelected,
             onGoToCurrentWeek = viewModel::onGoToCurrentWeek,
+            onOpenWeekCopy = viewModel::onOpenWeekCopy,
+            onDismissWeekCopyCalendar = viewModel::onDismissWeekCopyCalendar,
+            onWeekCopyTargetSelected = viewModel::onWeekCopyTargetSelected,
+            onWeekCopyModeChosen = viewModel::onWeekCopyModeChosen,
+            onDismissWeekCopyConflict = viewModel::onDismissWeekCopyConflict,
             onIncrementServings = viewModel::onIncrementServings,
             onDecrementServings = viewModel::onDecrementServings,
             onOpenGenerator = viewModel::onOpenGenerator,
@@ -327,54 +341,98 @@ fun PlannerScreenContent(
             RecipePickerSheetContent(state = picker, actions = actions)
         }
     }
-}
 
-/**
- * The servings sit in the middle, and slide to the right edge to make room for the button back to the
- * current week.
- */
-@Composable
-private fun PlannerHeader(uiState: PlannerUiState, actions: PlannerActions, modifier: Modifier = Modifier) {
-    // Same spring as the button's own animation, so that both move together.
-    val toEnd by animateFloatAsState(
-        targetValue = if (uiState.isCurrentWeek) 0f else 1f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "servingsPosition"
-    )
-    Row(
-        // Tall enough for the button, so that the days do not move when it appears.
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp),
-        horizontalArrangement = CenterToEnd(toEnd),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // Weighted so that the servings are measured first and never squeezed by the button.
-        Box(modifier = Modifier.weight(1f, fill = false)) {
-            CurrentWeekButton(
-                isCurrentWeek = uiState.isCurrentWeek,
-                onClick = actions.onGoToCurrentWeek,
-                endSpacing = 8.dp
-            )
-        }
-        ServingsStepper(servings = uiState.defaultServings, actions = actions)
+    val copySource = uiState.weekCopy.calendarSource
+    if (copySource != null) {
+        WeekCalendarSheet(
+            weekStart = copySource,
+            today = uiState.today,
+            onDateSelected = actions.onWeekCopyTargetSelected,
+            onDismiss = actions.onDismissWeekCopyCalendar,
+            title = stringResource(R.string.planner_copy_calendar_title),
+            shownWeekEnabled = false
+        )
+    }
+
+    val copyConflict = uiState.weekCopy.conflict
+    if (copyConflict != null) {
+        WeekCopyConflictDialog(
+            target = copyConflict.target,
+            onModeChosen = actions.onWeekCopyModeChosen,
+            onDismiss = actions.onDismissWeekCopyConflict
+        )
     }
 }
 
-/** First child at the start, last one moving from the centre of the row (0) to its end (1). */
-private class CenterToEnd(private val fraction: Float) : Arrangement.Horizontal {
-    override fun Density.arrange(
-        totalSize: Int,
-        sizes: IntArray,
-        layoutDirection: LayoutDirection,
-        outPositions: IntArray
+@Composable
+private fun WeekCopyConflictDialog(
+    target: LocalDate,
+    onModeChosen: (CopyWeekMode) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
+        title = { Text(stringResource(R.string.planner_copy_conflict_title)) },
+        text = { Text(stringResource(R.string.planner_copy_conflict_message, target.formatDayMonth())) },
+        confirmButton = {
+            // Stacked: the three labels do not fit side by side.
+            Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                TextButton(onClick = { onModeChosen(CopyWeekMode.REPLACE) }) {
+                    Text(stringResource(R.string.planner_copy_replace))
+                }
+                TextButton(onClick = { onModeChosen(CopyWeekMode.FILL_FREE_SLOTS) }) {
+                    Text(stringResource(R.string.planner_copy_fill))
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.planner_copy_cancel))
+                }
+            }
+        }
+    )
+}
+
+/**
+ * The servings always stay in the middle, between the button back to the current week and, for weeks
+ * that have meals, the copy button.
+ */
+@Composable
+private fun PlannerHeader(uiState: PlannerUiState, actions: PlannerActions, modifier: Modifier = Modifier) {
+    Box(
+        // Tall enough for the buttons, so that the days do not move when they appear.
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
     ) {
-        val end = totalSize - sizes.last()
-        // Never over the first child, even halfway through the animation.
-        val last = lerp(end / 2, end, fraction).coerceAtLeast(sizes.first())
-        sizes.forEachIndexed { index, size ->
-            val position = if (index == sizes.lastIndex) last else 0
-            outPositions[index] = if (layoutDirection == LayoutDirection.Ltr) position else totalSize - position - size
+        CurrentWeekButton(
+            isCurrentWeek = uiState.isCurrentWeek,
+            onClick = actions.onGoToCurrentWeek,
+            modifier = Modifier.align(Alignment.CenterStart)
+        )
+        Box(modifier = Modifier.align(Alignment.Center)) {
+            ServingsStepper(servings = uiState.defaultServings, actions = actions)
+        }
+        CopyWeekButton(
+            visible = uiState.meals.isNotEmpty(),
+            onClick = actions.onOpenWeekCopy,
+            modifier = Modifier.align(Alignment.CenterEnd)
+        )
+    }
+}
+
+@Composable
+private fun CopyWeekButton(visible: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = fadeIn() + expandHorizontally(),
+        exit = fadeOut() + shrinkHorizontally()
+    ) {
+        IconButton(onClick = onClick) {
+            Icon(
+                imageVector = Icons.Rounded.ContentCopy,
+                contentDescription = stringResource(R.string.planner_copy_week_cd)
+            )
         }
     }
 }
@@ -1072,6 +1130,7 @@ private fun PlannerMessage.textRes(): Int = when (this) {
     PlannerMessage.GENERATED_WITH_DUPLICATES -> R.string.planner_message_duplicates
     PlannerMessage.NO_RECIPES -> R.string.planner_message_no_recipes
     PlannerMessage.NO_OTHER_RECIPE -> R.string.planner_message_no_other_recipe
+    PlannerMessage.WEEK_COPIED -> R.string.planner_message_week_copied
     PlannerMessage.ERROR -> R.string.planner_message_error
 }
 
@@ -1113,6 +1172,14 @@ private fun PlannerScreenPreview() {
             ),
             actions = PlannerActions()
         )
+    }
+}
+
+@Preview
+@Composable
+private fun WeekCopyConflictDialogPreview() {
+    WeekDishTheme {
+        WeekCopyConflictDialog(target = previewWeekStart, onModeChosen = {}, onDismiss = {})
     }
 }
 

@@ -34,6 +34,9 @@ interface MealPlanDao {
     @Query("DELETE FROM planned_meals WHERE weekStartEpochDay = :weekStartEpochDay AND locked = 0")
     suspend fun deleteUnlockedMeals(weekStartEpochDay: Long)
 
+    @Query("DELETE FROM planned_meals WHERE weekStartEpochDay = :weekStartEpochDay")
+    suspend fun deleteMeals(weekStartEpochDay: Long)
+
     @Query(
         """
         DELETE FROM planned_meals

@@ -297,6 +297,14 @@
     <string name="planner_unlock">Unlock</string>
     <string name="planner_lock_cd">Lock this meal</string>
     <string name="planner_unlock_cd">Unlock this meal</string>
+    <string name="planner_copy_week_cd">Copy this week to another one</string>
+    <string name="planner_copy_calendar_title">Copy to which week?</string>
+    <string name="planner_copy_conflict_title">This week already has meals</string>
+    <string name="planner_copy_conflict_message">What should happen to the meals already planned for the week of %1$s?</string>
+    <string name="planner_copy_replace">Replace all</string>
+    <string name="planner_copy_fill">Fill free slots</string>
+    <string name="planner_copy_cancel">Cancel</string>
+    <string name="planner_message_week_copied">Week copied.</string>
     <string name="planner_remove_meal">Remove from plan</string>
     <string name="day_monday">Monday</string>
     <string name="day_tuesday">Tuesday</string>

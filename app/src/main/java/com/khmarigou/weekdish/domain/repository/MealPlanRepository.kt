@@ -21,6 +21,9 @@ interface MealPlanRepository {
         assignments: Map<MealSlot, Long>
     )
 
+    /** Saves [plan] as its whole week, settings and meals, atomically. Meals missing from it are removed. */
+    suspend fun saveWeek(plan: WeekPlan)
+
     /** Puts [recipeId] in [slot] of the week, replacing any meal already planned there. */
     suspend fun setMeal(
         weekStart: LocalDate,
