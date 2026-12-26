@@ -1,6 +1,9 @@
 package com.khmarigou.weekdish.core.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -20,13 +23,17 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** How far the content travels when a week leaves or arrives, as a fraction of its width. */
 private const val TRAVEL_FRACTION = 0.25f
 
 /** The content follows the finger at half its speed, to feel attached but resistant. */
 private const val DRAG_RESISTANCE = 0.5f
-private const val SLIDE_MILLIS = 180
+
+/** Leaving and arriving follow each other after a swipe: both are short so that the change feels immediate. */
+private const val SLIDE_OUT_MILLIS = 80
+private const val SLIDE_IN_MILLIS = 120
 
 /**
  * Swipe right for the previous week, left for the next one. The content follows the finger, then
@@ -53,7 +60,7 @@ fun Modifier.weekSwipe(
         val travel = width * TRAVEL_FRACTION
         // The next week arrives from the right, the previous one from the left.
         offset.snapTo(if (weekStart.isAfter(old)) travel else -travel)
-        offset.animateTo(0f, tween(SLIDE_MILLIS))
+        offset.animateTo(0f, tween(SLIDE_IN_MILLIS, easing = LinearOutSlowInEasing))
     }
 
     var dragged by remember { mutableFloatStateOf(0f) }
@@ -72,11 +79,11 @@ fun Modifier.weekSwipe(
                 val travel = width * TRAVEL_FRACTION
                 when {
                     distance > threshold || (distance > 0f && velocity > flingVelocity) -> {
-                        offset.animateTo(travel, tween(SLIDE_MILLIS))
+                        offset.slideOut(travel)
                         currentOnPrevious()
                     }
                     distance < -threshold || (distance < 0f && velocity < -flingVelocity) -> {
-                        offset.animateTo(-travel, tween(SLIDE_MILLIS))
+                        offset.slideOut(-travel)
                         currentOnNext()
                     }
                     else -> offset.animateTo(0f)
@@ -89,6 +96,14 @@ fun Modifier.weekSwipe(
             val travel = width * TRAVEL_FRACTION
             alpha = if (travel > 0f) (1f - abs(position) / travel).coerceIn(0f, 1f) else 1f
         }
+}
+
+/** Finishes the exit started by the finger, without waiting when the content is already out of sight. */
+private suspend fun Animatable<Float, AnimationVector1D>.slideOut(target: Float) {
+    val remaining = if (target == 0f) 0f else 1f - value / target
+    if (remaining <= 0f) return
+    val millis = (SLIDE_OUT_MILLIS * remaining).roundToInt().coerceAtMost(SLIDE_OUT_MILLIS)
+    animateTo(target, tween(millis, easing = FastOutLinearInEasing))
 }
 
 private class WeekHolder(var value: LocalDate)

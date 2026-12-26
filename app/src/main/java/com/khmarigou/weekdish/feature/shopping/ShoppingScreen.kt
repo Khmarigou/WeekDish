@@ -65,6 +65,7 @@ import com.khmarigou.weekdish.core.ui.rememberRandomExample
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.EmptyTabContent
+import com.khmarigou.weekdish.core.ui.CurrentWeekButton
 import com.khmarigou.weekdish.core.ui.ListMotion
 import com.khmarigou.weekdish.core.ui.ListSkeleton
 import com.khmarigou.weekdish.core.ui.SoftTextField
@@ -154,31 +155,42 @@ fun ShoppingScreenContent(
             .nestedScroll(toolbarScrollBehavior)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            SoftTextField(
-                value = uiState.newItemText,
-                onValueChange = actions.onNewItemTextChange,
-                placeholder = stringResource(R.string.shopping_add_placeholder, rememberRandomExample(R.array.examples_ingredient_lines)),
-                singleLine = true,
-                shape = CircleShape,
-                trailingIcon = {
-                    if (uiState.newItemText.isNotBlank()) {
-                        IconButton(onClick = actions.onAddManualItem) {
-                            Icon(
-                                imageVector = Icons.Rounded.Add,
-                                contentDescription = stringResource(R.string.shopping_add_cd)
-                            )
-                        }
-                    }
-                },
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Sentences,
-                    imeAction = ImeAction.Done
-                ),
-                keyboardActions = KeyboardActions(onDone = { actions.onAddManualItem() }),
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp)
-            )
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CurrentWeekButton(
+                    isCurrentWeek = uiState.isCurrentWeek,
+                    onClick = actions.onGoToCurrentWeek,
+                    showLabel = false,
+                    endSpacing = 8.dp
+                )
+                SoftTextField(
+                    value = uiState.newItemText,
+                    onValueChange = actions.onNewItemTextChange,
+                    placeholder = stringResource(R.string.shopping_add_placeholder, rememberRandomExample(R.array.examples_ingredient_lines)),
+                    singleLine = true,
+                    shape = CircleShape,
+                    trailingIcon = {
+                        if (uiState.newItemText.isNotBlank()) {
+                            IconButton(onClick = actions.onAddManualItem) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Add,
+                                    contentDescription = stringResource(R.string.shopping_add_cd)
+                                )
+                            }
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { actions.onAddManualItem() }),
+                    modifier = Modifier.weight(1f)
+                )
+            }
 
             val content = when {
                 uiState.isLoading -> ShoppingContent.LOADING
@@ -253,7 +265,6 @@ fun ShoppingScreenContent(
             onPreviousWeek = actions.onPreviousWeek,
             onNextWeek = actions.onNextWeek,
             onDateSelected = actions.onDateSelected,
-            onGoToCurrentWeek = actions.onGoToCurrentWeek,
             action = if (uiState.checkedCount > 0) {
                 WeekToolbarAction(
                     icon = if (uiState.usesPantry) Icons.Rounded.Inventory2 else Icons.Rounded.RemoveShoppingCart,

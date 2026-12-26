@@ -1,6 +1,5 @@
 package com.khmarigou.weekdish.core.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -54,8 +52,8 @@ class WeekToolbarAction(
 
 /**
  * Material 3 Expressive floating toolbar centred at the bottom of the planner and the shopping list:
- * previous / next week around the current week, which opens a calendar to jump to any week, a shortcut back to this week, and the screen's main
- * action as the attached floating action button.
+ * previous / next week around the displayed week, which opens a calendar to jump to any week, and the
+ * screen's main action as the attached floating action button.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -66,7 +64,6 @@ fun WeekToolbar(
     onPreviousWeek: () -> Unit,
     onNextWeek: () -> Unit,
     onDateSelected: (LocalDate) -> Unit,
-    onGoToCurrentWeek: () -> Unit,
     modifier: Modifier = Modifier,
     action: WeekToolbarAction? = null,
     scrollBehavior: FloatingToolbarScrollBehavior? = null
@@ -95,16 +92,6 @@ fun WeekToolbar(
             )
         }
     }
-    val currentWeekShortcut: @Composable RowScope.() -> Unit = {
-        AnimatedVisibility(visible = !isCurrentWeek) {
-            IconButton(onClick = onGoToCurrentWeek) {
-                Icon(
-                    imageVector = Icons.Rounded.Today,
-                    contentDescription = stringResource(R.string.week_go_to_current)
-                )
-            }
-        }
-    }
     val colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors()
     if (action == null) {
         HorizontalFloatingToolbar(
@@ -114,7 +101,7 @@ fun WeekToolbar(
             scrollBehavior = scrollBehavior,
             // Without trailing content the toolbar adds a "balancing" padding that is computed
             // from the first icon button and blows the toolbar up around our label.
-            trailingContent = currentWeekShortcut,
+            trailingContent = {},
             content = content
         )
     } else {
@@ -127,11 +114,9 @@ fun WeekToolbar(
             },
             modifier = modifier,
             colors = colors,
-            scrollBehavior = scrollBehavior
-        ) {
-            content()
-            currentWeekShortcut()
-        }
+            scrollBehavior = scrollBehavior,
+            content = content
+        )
     }
 }
 
@@ -190,7 +175,6 @@ private fun WeekToolbarPreview() {
             onPreviousWeek = {},
             onNextWeek = {},
             onDateSelected = {},
-            onGoToCurrentWeek = {},
             action = WeekToolbarAction(Icons.Rounded.AutoAwesome, stringResource(R.string.planner_generate), {})
         )
     }

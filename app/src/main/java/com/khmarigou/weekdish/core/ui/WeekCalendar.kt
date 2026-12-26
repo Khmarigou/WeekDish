@@ -50,8 +50,6 @@ import com.khmarigou.weekdish.domain.planner.monthOfWeek
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.TextStyle
-import java.util.Locale
 import kotlinx.coroutines.launch
 
 /** How many months can be browsed on each side of the displayed week: a century. */
@@ -136,7 +134,7 @@ fun WeekCalendarContent(
         Row(modifier = Modifier.clearAndSetSemantics {}) {
             DayOfWeek.entries.forEach { day ->
                 Text(
-                    text = day.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                    text = day.formatInitial(),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,

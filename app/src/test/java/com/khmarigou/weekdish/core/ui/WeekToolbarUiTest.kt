@@ -35,7 +35,7 @@ class WeekToolbarUiTest {
     private val currentWeek = LocalDate.of(2026, 11, 30)
 
     @Test
-    fun `toolbar changes week and offers a shortcut back to the current week`() {
+    fun `toolbar changes week with the arrows or the calendar`() {
         var weekStart by mutableStateOf(currentWeek)
         var actionClicked = false
         composeRule.setContent {
@@ -47,22 +47,19 @@ class WeekToolbarUiTest {
                     onDateSelected = { weekStart = it.startOfWeek() },
                     onPreviousWeek = { weekStart = weekStart.minusWeeks(1) },
                     onNextWeek = { weekStart = weekStart.plusWeeks(1) },
-                    onGoToCurrentWeek = { weekStart = currentWeek },
                     action = WeekToolbarAction(Icons.Rounded.Inventory2, "Ranger les achats (2)", { actionClicked = true }, 2)
                 )
             }
         }
 
         composeRule.onNodeWithContentDescription("Semaine du 30 novembre, Cette semaine").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Revenir à cette semaine").assertDoesNotExist()
 
         composeRule.onNodeWithContentDescription("Semaine suivante").performClick()
         assertEquals(currentWeek.plusWeeks(1), weekStart)
         composeRule.onNodeWithContentDescription("Semaine du 7 décembre").assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("Revenir à cette semaine").performClick()
+        composeRule.onNodeWithContentDescription("Semaine précédente").performClick()
         assertEquals(currentWeek, weekStart)
-
         composeRule.onNodeWithContentDescription("Semaine précédente").performClick()
         assertEquals(currentWeek.minusWeeks(1), weekStart)
 
@@ -87,7 +84,6 @@ class WeekToolbarUiTest {
                     onDateSelected = {},
                     onPreviousWeek = {},
                     onNextWeek = {},
-                    onGoToCurrentWeek = {},
                     modifier = Modifier.testTag("toolbar")
                 )
             }
