@@ -366,12 +366,9 @@ class RecipesViewModel(
         importState.update { it.copy(readyToPreview = false) }
     }
 
-    /** A long press starts the selection, or adds to it, like in a photo gallery. */
-    fun onRecipeLongClick(recipeId: Long) {
-        // Ids left from an ended selection (recipe hidden or deleted since) must not come back.
-        val shownIds = uiState.value.recipes.mapTo(HashSet()) { it.id }
-        val startsSelection = selection.value.ids.none { it in shownIds }
-        selection.update { it.copy(ids = if (startsSelection) setOf(recipeId) else it.ids + recipeId) }
+    /** A long press, and the drag that follows, set the whole selection, like in a photo gallery. */
+    fun onRecipeSelectionChange(recipeIds: Set<Long>) {
+        selection.update { it.copy(ids = recipeIds) }
     }
 
     /** A tap while selecting checks or unchecks the recipe; unchecking the last one ends the selection. */
