@@ -50,7 +50,7 @@ import java.time.Clock
 import kotlin.random.Random
 
 val appModule = module {
-    includes(databaseModule, networkModule, preferencesModule, updateModule)
+    includes(databaseModule, networkModule, preferencesModule, updateModule, timerModule)
 
     single<RecipeRepository> {
         RoomRecipeRepository(database = get(), recipeDao = get(), ingredientDao = get())

@@ -20,6 +20,7 @@ import com.khmarigou.weekdish.data.share.IncomingRecipeContent
 import com.khmarigou.weekdish.domain.model.AppSettings
 import com.khmarigou.weekdish.domain.model.ThemeMode
 import com.khmarigou.weekdish.domain.repository.AppSettingsRepository
+import com.khmarigou.weekdish.domain.repository.CookingTimerRepository
 import com.khmarigou.weekdish.domain.repository.UpdateRepository
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
@@ -33,6 +34,7 @@ class MainActivity : AppCompatActivity() {
     private val settingsRepository: AppSettingsRepository by inject()
     private val incomingRecipeContent: IncomingRecipeContent by inject()
     private val updateRepository: UpdateRepository by inject()
+    private val cookingTimerRepository: CookingTimerRepository by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,6 +42,8 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) handleIncomingContent(intent)
         // At most once a day (see UpdateCheckPolicy); the result shows up later as a badge on the settings button.
         lifecycleScope.launch { updateRepository.checkIfDue() }
+        // The system drops the alarms of an app that was force-stopped.
+        if (savedInstanceState == null) lifecycleScope.launch { cookingTimerRepository.restore() }
         enableEdgeToEdge()
         setContent {
             val settings by settingsRepository.observeSettings()
