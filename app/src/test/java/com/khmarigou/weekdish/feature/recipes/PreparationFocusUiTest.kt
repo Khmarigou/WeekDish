@@ -58,6 +58,7 @@ class PreparationFocusUiTest {
     private fun inFocusMode(text: String): SemanticsMatcher = hasText(text) and hasAnyAncestor(isDialog())
 
     private var timers by mutableStateOf(CookingTimersUiState())
+    private var stepToOpen by mutableStateOf<Int?>(null)
     private val started = mutableListOf<Pair<Int, Long>>()
     private val stopped = mutableListOf<Int>()
 
@@ -88,6 +89,8 @@ class PreparationFocusUiTest {
                     onIncrementServings = {},
                     onDecrementServings = {},
                     timers = timers,
+                    stepToOpen = stepToOpen,
+                    onStepOpened = { stepToOpen = null },
                     timerActions = CookingTimerActions(
                         onStart = { stepIndex, seconds -> started += stepIndex to seconds },
                         onStop = { stopped += it }
@@ -279,6 +282,21 @@ class PreparationFocusUiTest {
         composeRule.onNodeWithText(warning).assertDoesNotExist()
         timers = CookingTimersUiState(listOf(timer(0, 600)), isMuted = true)
         composeRule.onNodeWithText(warning).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the notification of a timer opens the focus mode on its step, even if already open`() {
+        stepToOpen = 1
+        setDetail(listOf(RecipeStep(1L, 1, "Couper."), RecipeStep(2L, 2, "Cuire."), RecipeStep(3L, 3, "Servir.")))
+        composeRule.onNodeWithText("Étape 2 / 3").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Suivant").performClick()
+        composeRule.onNodeWithText("Étape 3 / 3").assertIsDisplayed()
+        stepToOpen = 1
+        composeRule.onNodeWithText("Étape 2 / 3").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Quitter le mode focus").performClick()
+        composeRule.onNode(isDialog()).assertDoesNotExist()
     }
 
     @Test

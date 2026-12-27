@@ -5,6 +5,7 @@ import android.app.AlarmManager
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.Intent
 import android.media.AudioAttributes
 import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
@@ -16,6 +17,7 @@ import com.khmarigou.weekdish.domain.timer.CookingTimerState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -101,6 +103,19 @@ class AndroidCookingTimerAnnouncerTest {
 
         assertTrue(manager.activeNotifications.isEmpty())
         assertTrue(alarms.scheduledAlarms.isEmpty())
+    }
+
+    @Test
+    fun `a tap opens the step of the timer, once`() {
+        val running = timer(CookingTimerState.Running(end))
+        announcer.announce(running)
+
+        val intent = shadowOf(posted().contentIntent).savedIntent
+        assertEquals(CookingStepLink(recipeId = 7L, stepIndex = 1), CookingStepLink.from(intent))
+
+        intent.addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+        assertNull(CookingStepLink.from(intent))
+        assertNull(CookingStepLink.from(Intent(Intent.ACTION_MAIN)))
     }
 
     @Test

@@ -67,6 +67,7 @@ import com.khmarigou.weekdish.feature.donation.DonationReminderSheet
 import com.khmarigou.weekdish.feature.donation.DonationReminderViewModel
 import com.khmarigou.weekdish.feature.pantry.PantryScreen
 import com.khmarigou.weekdish.feature.planner.PlannerScreen
+import com.khmarigou.weekdish.data.timer.CookingStepLink
 import com.khmarigou.weekdish.feature.recipes.RecipesScreen
 import com.khmarigou.weekdish.feature.recipes.detail.RecipeDetailScreen
 import com.khmarigou.weekdish.feature.recipes.edit.RecipeEditScreen
@@ -83,7 +84,9 @@ fun WeekDishApp(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
     /** Tablets and other wide windows get a navigation rail on the left instead of the bottom bar. */
-    useNavigationRail: Boolean = isWideWindow()
+    useNavigationRail: Boolean = isWideWindow(),
+    cookingStepToOpen: CookingStepLink? = null,
+    onCookingStepOpened: () -> Unit = {}
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
@@ -93,6 +96,14 @@ fun WeekDishApp(
     val incomingContent by incomingRecipeContent.pending.collectAsStateWithLifecycle()
     LaunchedEffect(incomingContent) {
         if (incomingContent != null) navController.popBackStack(RecipesRoute, inclusive = false)
+    }
+    LaunchedEffect(cookingStepToOpen) {
+        val recipeId = cookingStepToOpen?.recipeId ?: return@LaunchedEffect
+        // Already on the recipe: it stays as it is, with the servings chosen for it.
+        val current = navController.currentBackStackEntry
+            ?.takeIf { it.destination.hasRoute(RecipeDetailRoute::class) }
+            ?.toRoute<RecipeDetailRoute>()
+        if (current?.recipeId != recipeId) navController.navigate(RecipeDetailRoute(recipeId))
     }
     val activeTopLevel = TopLevelDestination.entries.firstOrNull { destination ->
         currentDestination?.hierarchy?.any { it.hasRoute(destination.routeClass) } == true
@@ -146,7 +157,9 @@ fun WeekDishApp(
                     WeekDishNavHost(
                         navController = navController,
                         topLevelPadding = topLevelPadding,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
+                        cookingStepToOpen = cookingStepToOpen,
+                        onCookingStepOpened = onCookingStepOpened
                     )
                 }
             }
@@ -226,7 +239,9 @@ private fun AnimatedVisibilityScope.SharedElementsHost(content: @Composable () -
 fun WeekDishNavHost(
     navController: NavHostController,
     topLevelPadding: PaddingValues,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    cookingStepToOpen: CookingStepLink? = null,
+    onCookingStepOpened: () -> Unit = {}
 ) {
     // Badge on the settings button of the recipe list while a new version has not been looked at.
     val updateRepository = koinInject<UpdateRepository>()
@@ -297,6 +312,8 @@ fun WeekDishNavHost(
                 RecipeDetailScreen(
                     recipeId = route.recipeId,
                     initialServings = route.servings,
+                    stepToOpen = cookingStepToOpen?.takeIf { it.recipeId == route.recipeId }?.stepIndex,
+                    onStepOpened = onCookingStepOpened,
                     onBackClick = { navController.popBackStack() },
                     onEditClick = { recipeId ->
                         navController.navigate(RecipeEditRoute(recipeId))

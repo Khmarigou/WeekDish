@@ -15,7 +15,6 @@ import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.getSystemService
-import com.khmarigou.weekdish.MainActivity
 import com.khmarigou.weekdish.R
 import com.khmarigou.weekdish.core.ui.formatCountdown
 import com.khmarigou.weekdish.core.ui.formatTimerLength
@@ -181,8 +180,7 @@ class AndroidCookingTimerAnnouncer(private val context: Context) : CookingTimerA
     private fun openIntent(timer: CookingTimer): PendingIntent = PendingIntent.getActivity(
         context,
         timer.id,
-        Intent(context, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        CookingStepLink.intentFor(context, timer),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
