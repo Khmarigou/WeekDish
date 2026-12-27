@@ -144,9 +144,12 @@ fun RecipeDetailScreen(
         }
     }
 
+    val (timers, timerActions) = rememberCookingTimers(uiState.recipe)
     RecipeDetailContent(
         uiState = uiState,
         onBackClick = onBackClick,
+        timers = timers,
+        timerActions = timerActions,
         onEditClick = { onEditClick(recipeId) },
         onDeleteClick = viewModel::onRequestDelete,
         onDismissDelete = viewModel::onDismissDelete,
@@ -202,7 +205,9 @@ fun RecipeDetailContent(
     shareErrorFormat: ShareFormat = ShareFormat.WEEKDISH_FILE,
     onShareErrorShown: () -> Unit = {},
     showPdfSaved: Boolean = false,
-    onPdfSavedShown: () -> Unit = {}
+    onPdfSavedShown: () -> Unit = {},
+    timers: CookingTimersUiState = CookingTimersUiState(),
+    timerActions: CookingTimerActions = CookingTimerActions()
 ) {
     val recipe = uiState.recipe
     val snackbarHostState = remember { SnackbarHostState() }
@@ -523,7 +528,10 @@ fun RecipeDetailContent(
             ingredients = uiState.scaledIngredients,
             servings = uiState.desiredServings,
             onClose = { focusStep = null },
-            initialStep = openStep
+            initialStep = openStep,
+            recipeId = recipe.id,
+            timers = timers,
+            timerActions = timerActions
         )
     }
 

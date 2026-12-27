@@ -142,6 +142,15 @@
     <string name="timer_custom_minutes">Minutes</string>
     <string name="timer_custom_start">Lancer</string>
     <string name="timer_cancel">Annuler</string>
+    <plurals name="timer_leave_title">
+        <item quantity="one">Arrêter le minuteur ?</item>
+        <item quantity="other">Arrêter les minuteurs ?</item>
+    </plurals>
+    <plurals name="timer_leave_message">
+        <item quantity="one">%1$d minuteur de cette recette est en cours. Si vous le laissez tourner, il sonnera même l’app fermée.</item>
+        <item quantity="other">%1$d minuteurs de cette recette sont en cours. Si vous les laissez tourner, ils sonneront même l’app fermée.</item>
+    </plurals>
+    <string name="timer_leave_keep">Laisser tourner</string>
     <string name="timer_exact_title">Sonner à l’heure</string>
     <string name="timer_exact_message">Le minuteur est lancé. Pour qu’il sonne à la seconde près, même écran éteint, autorisez WeekDish à programmer des alarmes. Sans cela, il peut sonner avec quelques minutes de retard.</string>
     <string name="timer_exact_allow">Autoriser</string>

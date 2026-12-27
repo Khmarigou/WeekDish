@@ -132,6 +132,15 @@
     <string name="timer_custom_minutes">Minutes</string>
     <string name="timer_custom_start">Start</string>
     <string name="timer_cancel">Cancel</string>
+    <plurals name="timer_leave_title">
+        <item quantity="one">Stop the timer?</item>
+        <item quantity="other">Stop the timers?</item>
+    </plurals>
+    <plurals name="timer_leave_message">
+        <item quantity="one">%1$d timer for this recipe is active. If you keep it, it will ring even with the app closed.</item>
+        <item quantity="other">%1$d timers for this recipe are active. If you keep them, they will ring even with the app closed.</item>
+    </plurals>
+    <string name="timer_leave_keep">Keep running</string>
     <string name="timer_exact_title">Ring on time</string>
     <string name="timer_exact_message">The timer is running. To make it ring right on time, even with the screen off, allow WeekDish to set alarms. Otherwise it may ring a few minutes late.</string>
     <string name="timer_exact_allow">Allow</string>
