@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
@@ -42,6 +43,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -54,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.khmarigou.weekdish.R
+import com.khmarigou.weekdish.core.recipetext.StepDurationFinder
 import com.khmarigou.weekdish.core.theme.WeekDishTheme
 import com.khmarigou.weekdish.core.ui.ContentWidth
 import com.khmarigou.weekdish.core.ui.KeepScreenOn
@@ -71,10 +74,17 @@ fun PreparationFocusDialog(
     ingredients: List<ScaledIngredientUi>,
     servings: Int,
     onClose: () -> Unit,
-    initialStep: Int = 0
+    initialStep: Int = 0,
+    recipeId: Long = 0L,
+    timers: CookingTimersUiState = CookingTimersUiState(),
+    timerActions: CookingTimerActions = CookingTimerActions()
 ) {
+    // Timers of another recipe are not concerned by leaving this one.
+    val activeTimers = timers.timers.filter { it.recipeId == recipeId && it.status != CookingTimerStatus.FINISHED }
+    var askAboutTimers by rememberSaveable { mutableStateOf(false) }
+    val leave = { if (activeTimers.isEmpty()) onClose() else askAboutTimers = true }
     Dialog(
-        onDismissRequest = onClose,
+        onDismissRequest = leave,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         KeepScreenOn()
@@ -82,9 +92,23 @@ fun PreparationFocusDialog(
             steps = steps,
             ingredients = ingredients,
             servings = servings,
-            onClose = onClose,
-            initialStep = initialStep
+            onClose = leave,
+            initialStep = initialStep,
+            recipeId = recipeId,
+            timers = timers,
+            timerActions = timerActions
         )
+        if (askAboutTimers) {
+            LeaveWithTimersDialog(
+                timerCount = activeTimers.size.coerceAtLeast(1),
+                onKeep = onClose,
+                onStop = {
+                    activeTimers.forEach { timerActions.onStop(it.id) }
+                    onClose()
+                },
+                onDismiss = { askAboutTimers = false }
+            )
+        }
     }
 }
 
@@ -97,13 +121,18 @@ fun PreparationFocusContent(
     servings: Int,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    initialStep: Int = 0
+    initialStep: Int = 0,
+    recipeId: Long = 0L,
+    timers: CookingTimersUiState = CookingTimersUiState(),
+    timerActions: CookingTimerActions = CookingTimerActions()
 ) {
     val pagerState = rememberPagerState(initialPage = initialStep.coerceIn(0, (steps.size - 1).coerceAtLeast(0))) {
         steps.size
     }
     val scope = rememberCoroutineScope()
     var showIngredients by rememberSaveable { mutableStateOf(false) }
+    var showCustomTimer by rememberSaveable { mutableStateOf(false) }
+    val durations = remember(steps) { steps.map { StepDurationFinder.find(it.instruction) } }
     val current = pagerState.currentPage
     val isLast = current >= steps.lastIndex
 
@@ -125,6 +154,12 @@ fun PreparationFocusContent(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { showCustomTimer = true }) {
+                        Icon(
+                            imageVector = Icons.Outlined.Timer,
+                            contentDescription = stringResource(R.string.timer_custom_cd)
+                        )
+                    }
                     if (ingredients.isNotEmpty()) {
                         TextButton(onClick = { showIngredients = true }) {
                             Icon(
@@ -172,6 +207,15 @@ fun PreparationFocusContent(
                             style = MaterialTheme.typography.headlineMedium
                         )
                     }
+                    if (durations[page].isNotEmpty()) {
+                        StepTimers(
+                            durations = durations[page],
+                            recipeId = recipeId,
+                            stepIndex = page,
+                            timers = timers.timers,
+                            actions = timerActions
+                        )
+                    }
                     step.imageUri?.let { imageUri ->
                         // Large, but short enough to leave the text and the buttons in view.
                         AsyncImage(
@@ -186,6 +230,18 @@ fun PreparationFocusContent(
                         )
                     }
                 }
+            }
+            val shownByStep = durations.getOrElse(current) { emptyList() }
+                .mapNotNull { timers.timers.startedFrom(recipeId, current, it) }
+            val otherTimers = timers.timers - shownByStep.toSet()
+            val isMuted = timers.isMuted && timers.timers.isNotEmpty()
+            if (otherTimers.isNotEmpty() || isMuted) {
+                CookingTimersBand(
+                    timers = otherTimers,
+                    isMuted = isMuted,
+                    actions = timerActions,
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
             }
             Row(
                 modifier = Modifier
@@ -221,6 +277,22 @@ fun PreparationFocusContent(
                 }
             }
         }
+    }
+
+    if (showCustomTimer) {
+        CustomTimerDialog(
+            onStart = { seconds ->
+                showCustomTimer = false
+                timerActions.onStart(current, seconds)
+            },
+            onDismiss = { showCustomTimer = false }
+        )
+    }
+    if (timers.showExactAlarmPrompt) {
+        ExactAlarmDialog(
+            onAllow = timerActions.onAllowExactAlarms,
+            onDismiss = timerActions.onDismissExactAlarmPrompt
+        )
     }
 
     if (showIngredients) {
@@ -265,7 +337,7 @@ private fun PreparationFocusPreview() {
         PreparationFocusContent(
             steps = listOf(
                 RecipeStep(1L, 1, "Préchauffer le four à 180 °C."),
-                RecipeStep(2L, 2, "Mélanger les œufs et la crème, puis verser sur la pâte.", "file:///step.jpg")
+                RecipeStep(2L, 2, "Mélanger les œufs et la crème, puis verser sur la pâte. Cuire 30 à 35 min.", "file:///step.jpg")
             ),
             ingredients = listOf(ScaledIngredientUi("Farine", 300.0, MeasurementUnit.GRAM, null)),
             servings = 4,

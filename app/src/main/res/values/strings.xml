@@ -119,6 +119,44 @@
         <item quantity="many">Pour %1$d personnes</item>
         <item quantity="other">Pour %1$d personnes</item>
     </plurals>
+    <string name="timer_length_hours">%1$d h</string>
+    <string name="timer_length_minutes">%1$d min</string>
+    <string name="timer_length_seconds">%1$d s</string>
+    <string name="timer_channel_running">Minuteurs en cours</string>
+    <string name="timer_channel_ringing">Minuteur terminé</string>
+    <string name="timer_notification_step">Étape %1$d · %2$s</string>
+    <string name="timer_notification_ends">Fin à %1$s · %2$s</string>
+    <string name="timer_notification_paused">En pause, reste %1$s · %2$s</string>
+    <string name="timer_notification_finished">Terminé ! %1$s</string>
+    <string name="timer_pause">Pause</string>
+    <string name="timer_resume">Reprendre</string>
+    <string name="timer_extend">+1 min</string>
+    <string name="timer_stop">Arrêter</string>
+    <string name="timer_finished">Terminé !</string>
+    <string name="timer_start_cd">Lancer un minuteur de %1$s</string>
+    <string name="timer_extend_cd">Ajouter une minute</string>
+    <string name="timer_dismiss_cd">Retirer le minuteur</string>
+    <string name="timer_custom_cd">Minuteur libre</string>
+    <string name="timer_custom_title">Nouveau minuteur</string>
+    <string name="timer_custom_hours">Heures</string>
+    <string name="timer_custom_minutes">Minutes</string>
+    <string name="timer_custom_start">Lancer</string>
+    <string name="timer_cancel">Annuler</string>
+    <plurals name="timer_leave_title">
+        <item quantity="one">Arrêter le minuteur ?</item>
+        <item quantity="other">Arrêter les minuteurs ?</item>
+    </plurals>
+    <plurals name="timer_leave_message">
+        <item quantity="one">%1$d minuteur de cette recette est en cours. Si vous le laissez tourner, il sonnera même l’app fermée.</item>
+        <item quantity="other">%1$d minuteurs de cette recette sont en cours. Si vous les laissez tourner, ils sonneront même l’app fermée.</item>
+    </plurals>
+    <string name="timer_leave_keep">Laisser tourner</string>
+    <string name="timer_exact_title">Sonner à l’heure</string>
+    <string name="timer_exact_message">Le minuteur est lancé. Pour qu’il sonne à la seconde près, même écran éteint, autorisez WeekDish à programmer des alarmes. Sans cela, il peut sonner avec quelques minutes de retard.</string>
+    <string name="timer_exact_allow">Autoriser</string>
+    <string name="timer_exact_later">Plus tard</string>
+    <string name="timer_muted">Notifications désactivées : le minuteur ne sonnera pas.</string>
+    <string name="timer_muted_settings">Réglages</string>
     <string name="recipe_detail_no_ingredients">Aucun ingrédient renseigné.</string>
     <string name="recipe_detail_no_steps">Aucune étape renseignée.</string>
     <string name="recipe_detail_delete_title">Supprimer la recette ?</string>

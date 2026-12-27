@@ -50,6 +50,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -102,6 +104,9 @@ fun RecipeDetailScreen(
     initialServings: Int = 0,
     /** Shown next to the recipe list on a tablet: no back arrow, pane background. */
     inPane: Boolean = false,
+    /** Step to show at once in the focus mode, asked by the notification of a timer. */
+    stepToOpen: Int? = null,
+    onStepOpened: () -> Unit = {},
     viewModel: RecipeDetailViewModel = koinViewModel(key = "detail_${recipeId}_$initialServings") {
         parametersOf(recipeId, initialServings)
     }
@@ -144,9 +149,14 @@ fun RecipeDetailScreen(
         }
     }
 
+    val (timers, timerActions) = rememberCookingTimers(uiState.recipe)
     RecipeDetailContent(
         uiState = uiState,
         onBackClick = onBackClick,
+        timers = timers,
+        timerActions = timerActions,
+        stepToOpen = stepToOpen,
+        onStepOpened = onStepOpened,
         onEditClick = { onEditClick(recipeId) },
         onDeleteClick = viewModel::onRequestDelete,
         onDismissDelete = viewModel::onDismissDelete,
@@ -202,12 +212,25 @@ fun RecipeDetailContent(
     shareErrorFormat: ShareFormat = ShareFormat.WEEKDISH_FILE,
     onShareErrorShown: () -> Unit = {},
     showPdfSaved: Boolean = false,
-    onPdfSavedShown: () -> Unit = {}
+    onPdfSavedShown: () -> Unit = {},
+    timers: CookingTimersUiState = CookingTimersUiState(),
+    timerActions: CookingTimerActions = CookingTimerActions(),
+    stepToOpen: Int? = null,
+    onStepOpened: () -> Unit = {}
 ) {
     val recipe = uiState.recipe
     val snackbarHostState = remember { SnackbarHostState() }
     /** Step the focus mode is open on, or null while it is closed. */
     var focusStep by rememberSaveable { mutableStateOf<Int?>(null) }
+    /** Changes when a step is asked for while the focus mode is already open, to move it to that step. */
+    var focusSession by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(stepToOpen, uiState.isLoading) {
+        if (stepToOpen != null && !uiState.isLoading) {
+            focusStep = stepToOpen
+            focusSession++
+            onStepOpened()
+        }
+    }
     val shareErrorText = stringResource(
         when (shareErrorFormat) {
             ShareFormat.PRINT -> R.string.recipe_print_error
@@ -518,13 +541,18 @@ fun RecipeDetailContent(
 
     val openStep = focusStep
     if (openStep != null && recipe != null && recipe.steps.isNotEmpty()) {
-        PreparationFocusDialog(
-            steps = recipe.steps,
-            ingredients = uiState.scaledIngredients,
-            servings = uiState.desiredServings,
-            onClose = { focusStep = null },
-            initialStep = openStep
-        )
+        key(focusSession) {
+            PreparationFocusDialog(
+                steps = recipe.steps,
+                ingredients = uiState.scaledIngredients,
+                servings = uiState.desiredServings,
+                onClose = { focusStep = null },
+                initialStep = openStep,
+                recipeId = recipe.id,
+                timers = timers,
+                timerActions = timerActions
+            )
+        }
     }
 
     if (uiState.showDeleteDialog && recipe != null) {
