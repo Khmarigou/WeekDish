@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Shown in Settings > About > What's new, newest version first (see ReleaseNotes.kt). -->
 <resources>
+    <string-array name="release_notes_1_5">
+        <item>Cooking timers: in focus mode, start a timer for each duration written in the step, or one of any length. Several can run at once, and they ring even when the app is closed.</item>
+        <item>Planner and Shopping: tap “Week of…” to open a calendar and go to any week.</item>
+        <item>Planner: copy a week’s meals to another week, replacing the meals already planned or only filling the empty slots.</item>
+        <item>Pantry: long-press a product to select several, then add them to the shopping list or delete them at once.</item>
+        <item>Recipes and Pantry: after the long press, drag your finger to extend the selection.</item>
+        <item>Pantry: the keyboard opens right away when you add a product.</item>
+    </string-array>
+
     <string-array name="release_notes_1_4_1">
         <item>Settings &gt; About: a button opens WeekDish’s full privacy policy.</item>
     </string-array>

@@ -12,12 +12,14 @@ WeekDish vous aide à décider quoi cuisiner cette semaine, puis transforme ce p
 • Sélection de plusieurs recettes pour les supprimer ou les partager d'un coup.
 • Envoi, enregistrement ou impression d'une recette en PDF.
 • Mode focus pour cuisiner : une étape à la fois, écran allumé.
+• Minuteurs de cuisson lancés depuis les étapes, qui sonnent même l'app fermée.
 • Partage d'une recette sous forme de fichier .weekdish (Quick Share, messageries…).
 
 <b>Planning de la semaine</b>
 • Génération des déjeuners et dîners au hasard, ou selon vos préférences (healthy, rapide, végétarien…) et un temps maximum.
 • Verrouillez les repas qui vous plaisent, remplacez ou supprimez les autres, puis régénérez seulement le reste.
 • Nombre de personnes par semaine ou par repas.
+• Calendrier pour changer de semaine, et copie des repas d'une semaine vers une autre.
 
 <b>Liste de courses</b>
 • Construite automatiquement à partir des repas planifiés, ajustée au nombre de personnes et fusionnée par ingrédient.
@@ -27,6 +29,7 @@ WeekDish vous aide à décider quoi cuisiner cette semaine, puis transforme ce p
 <b>Stocks</b>
 • Suivez ce que vous avez à la maison, avec dates de péremption facultatives.
 • Saisie sur une ligne (« 500 g de farine »), fusion automatique des produits identiques, recherche et « racheter ».
+• Sélection de plusieurs produits pour les supprimer ou les ajouter aux courses.
 
 <b>Et aussi</b>
 • Design Material 3 Expressive, thèmes clair et sombre, couleurs Material You.

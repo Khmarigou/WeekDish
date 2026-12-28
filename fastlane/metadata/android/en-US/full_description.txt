@@ -12,12 +12,14 @@ WeekDish helps you decide what to cook this week, then turns that plan into a sh
 • Select several recipes to delete or share them at once.
 • Send, save or print a recipe as a PDF.
 • Focus mode while cooking: one step at a time, screen kept on.
+• Cooking timers started from the steps, ringing even when the app is closed.
 • Share a recipe as a .weekdish file (Quick Share, messaging apps…).
 
 <b>Weekly planner</b>
 • Generate a week of lunches and dinners at random, or filtered by tags (healthy, quick, vegetarian…) and maximum cooking time.
 • Lock the meals you like, replace or remove the others, then regenerate only the rest.
 • Set the number of people per week or per meal.
+• Pick any week in a calendar, and copy a week's meals to another one.
 
 <b>Shopping list</b>
 • Built automatically from the planned meals, scaled to the number of people and merged by ingredient.
@@ -27,6 +29,7 @@ WeekDish helps you decide what to cook this week, then turns that plan into a sh
 <b>Pantry</b>
 • Track what you have at home, with optional expiry dates.
 • One-line entry ("500 g flour"), automatic merging of identical products, search and "buy again".
+• Select several products to delete them or add them to the shopping list.
 
 <b>And also</b>
 • Material 3 Expressive design, light and dark themes, Material You colors.

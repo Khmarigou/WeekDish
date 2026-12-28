@@ -41,6 +41,7 @@ Updates keep your data; you can also save everything from **Settings > Backup** 
 - Select several recipes with a long press to delete or share them at once.
 - Send, save or print a recipe as a PDF.
 - Focus mode while cooking: one step at a time, screen kept on.
+- Cooking timers started from the steps, ringing even when the app is closed.
 - Share a recipe as a `.weekdish` file (Quick Share, messaging apps…) and open shared files in the app.
 
 ### Weekly planner
@@ -48,6 +49,7 @@ Updates keep your data; you can also save everything from **Settings > Backup** 
   and maximum cooking time.
 - Lock the meals you like, replace or remove the others, then regenerate only the rest.
 - Set the number of people per week or per meal, and swipe between weeks.
+- Pick any week in a calendar, and copy a week's meals to another one.
 
 ### Shopping list
 - Built automatically from the planned meals, scaled to the number of people and merged by ingredient.
@@ -59,6 +61,7 @@ Updates keep your data; you can also save everything from **Settings > Backup** 
 - Track what you have at home, with optional expiry dates.
 - Quick entry on one line ("500 g flour"), automatic merging of identical products, search, quick
   quantity changes and "buy again" to the shopping list.
+- Select several products to delete them or add them to the shopping list.
 
 ### And also
 - Material 3 Expressive design with light and dark themes and Material You colors.
