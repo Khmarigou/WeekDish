@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Shown in Settings > About > What's new, newest version first (see ReleaseNotes.kt). -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
+    <string-array name="release_notes_1_5">
+        <item>Minuteurs de cuisson : en mode focus, lancez un minuteur pour chaque durée écrite dans l’étape, ou un minuteur libre. Plusieurs peuvent tourner à la fois, et ils sonnent même l’app fermée.</item>
+        <item>Planning et Courses : touchez « Semaine du… » pour ouvrir un calendrier et aller à n’importe quelle semaine.</item>
+        <item>Planning : copiez les repas d’une semaine vers une autre, en remplaçant les repas déjà prévus ou en remplissant seulement les cases libres.</item>
+        <item>Stocks : appui long sur un produit pour en sélectionner plusieurs, puis les ajouter à la liste de courses ou les supprimer d’un coup.</item>
+        <item>Recettes et Stocks : après l’appui long, faites glisser le doigt pour étendre la sélection.</item>
+        <item>Stocks : le clavier s’ouvre directement quand vous ajoutez un produit.</item>
+    </string-array>
+
     <string-array name="release_notes_1_4_1">
         <item>Réglages &gt; À propos : un bouton ouvre la politique de confidentialité complète de WeekDish.</item>
     </string-array>

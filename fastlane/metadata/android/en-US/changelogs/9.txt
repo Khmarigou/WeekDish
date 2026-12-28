@@ -1,0 +1,6 @@
+• Cooking timers in focus mode, ringing even when the app is closed.
+• Calendar to go to any week.
+• Copy a week's meals to another week.
+• Pantry: select several products to delete them or add them to the shopping list.
+• Drag to extend the selection in Recipes and Pantry.
+• Keyboard opens right away when adding a pantry product.

@@ -1,0 +1,6 @@
+• Minuteurs de cuisson en mode focus, qui sonnent même l'app fermée.
+• Calendrier pour aller à n'importe quelle semaine.
+• Copie des repas d'une semaine vers une autre.
+• Stocks : sélection de plusieurs produits, à supprimer ou à ajouter aux courses.
+• Sélection étendue en glissant le doigt, dans Recettes et Stocks.
+• Clavier ouvert dès l'ajout d'un produit aux stocks.
